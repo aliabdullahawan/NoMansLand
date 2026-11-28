@@ -1,0 +1,114 @@
+using System;
+using EpicTransport;
+using kcp2k;
+using Mirror;
+using UnityEngine;
+
+[DefaultExecutionOrder(-10000)]
+public class TransportSelector : MonoBehaviour
+{
+    const string Tag = "[TRANSPORT] ";
+
+    static bool _kcpMode;
+    static int _port = 7777;
+    static string _address = "127.0.0.1";
+    static TransportSelector _instance;
+
+    bool _applied;
+
+    public static bool KcpMode { get { return _kcpMode; } }
+
+    public static void EnableKcp(int port, string address)
+    {
+        _port = port;
+        _address = address;
+        _kcpMode = true;
+
+        if (_instance == null)
+        {
+            GameObject go = new GameObject("TransportSelector");
+            go.hideFlags = HideFlags.HideInHierarchy;
+            DontDestroyOnLoad(go);
+            _instance = go.AddComponent<TransportSelector>();
+        }
+
+        _instance.Apply();
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void Bootstrap()
+    {
+        try
+        {
+            if (!ParseArgs()) return;
+
+            GameObject go = new GameObject("TransportSelector");
+            go.hideFlags = HideFlags.HideInHierarchy;
+            DontDestroyOnLoad(go);
+            go.AddComponent<TransportSelector>();
+        }
+        catch (Exception e)
+        {
+            Debug.LogError(Tag + "bootstrap failed: " + e);
+        }
+    }
+
+    static bool ParseArgs()
+    {
+        string[] args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (args[i] == "-transport" && i + 1 < args.Length && args[i + 1] == "kcp")
+                _kcpMode = true;
+            else if (args[i] == "-kcpPort" && i + 1 < args.Length)
+            {
+                int port;
+                if (int.TryParse(args[i + 1], out port)) _port = port;
+            }
+            else if (args[i] == "-kcpAddress" && i + 1 < args.Length)
+            {
+                _address = args[i + 1];
+            }
+        }
+        return _kcpMode;
+    }
+
+    void Awake()
+    {
+        _instance = this;
+        Apply();
+    }
+
+    void Start()
+    {
+        Apply();
+    }
+
+    void Apply()
+    {
+        if (_applied || !_kcpMode) return;
+
+        NetworkManager manager = NetworkManager.singleton;
+        if (manager == null) manager = GetComponent<NetworkManager>();
+        if (manager == null) return; // scene not loaded yet, Start retries
+
+        KcpTransport kcp = manager.GetComponent<KcpTransport>();
+        if (kcp == null) kcp = manager.gameObject.AddComponent<KcpTransport>();
+
+        EOSTransport eos = manager.GetComponent<EOSTransport>();
+        if (eos != null) eos.enabled = false;
+
+        EOSHUD eosHud = manager.GetComponent<EOSHUD>();
+        if (eosHud != null) eosHud.enabled = false;
+
+        kcp.port = (ushort)_port;
+        kcp.debugLog = true;
+
+        manager.transport = kcp;
+        Transport.active = kcp;
+        manager.networkAddress = _address;
+
+        _applied = true;
+        Debug.Log(Tag + "kcp port=" + _port + " address=" + _address);
+    }
+}

@@ -29,13 +29,27 @@ public class PlayerMotor : NetworkBehaviour
 
     CharacterController _cc;
     PlayerControls _controls;
+    Health _health;
     Vector2 _moveInput;
     Vector3 _velocity;
     bool _jumpQueued;
     bool _isGrounded;
 
     public bool IsSprinting { get; private set; }
-    public bool IsDead { get; set; }
+
+    // Death state is owned by Health.IsDead, which is a SyncVar, so every peer
+    // (including the owning client) stops moving on the same frame.
+    public bool IsDead
+    {
+        get => _health != null ? _health.IsDead : _deadFallback;
+        set
+        {
+            _deadFallback = value;
+            if (_health != null && isServer) _health.IsDead = value;
+        }
+    }
+
+    bool _deadFallback;
     public bool IsCrouching { get; private set; }
     public bool IsGrounded => _isGrounded;
     public float Speed01 { get; private set; }
@@ -44,6 +58,7 @@ public class PlayerMotor : NetworkBehaviour
     void Awake()
     {
         _cc = GetComponent<CharacterController>();
+        _health = GetComponent<Health>();
         _controls = new PlayerControls();
     }
 

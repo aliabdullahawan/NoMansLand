@@ -136,3 +136,7 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# EOS credentials
+/Assets/_Project/Settings/EOSCredentials.cs
+/Assets/_Project/Settings/EOSCredentials.cs.meta

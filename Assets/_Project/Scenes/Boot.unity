@@ -246,6 +246,121 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 50, y: -30, z: 0}
+--- !u!1001 &422957278
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2456833662188546381, guid: 95635b460ff500242a85d6afee8d7cef, type: 3}
+      propertyPath: m_Name
+      value: EOS Manager
+      objectReference: {fileID: 0}
+    - target: {fileID: 4701021119658615000, guid: 95635b460ff500242a85d6afee8d7cef, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4701021119658615000, guid: 95635b460ff500242a85d6afee8d7cef, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4701021119658615000, guid: 95635b460ff500242a85d6afee8d7cef, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4701021119658615000, guid: 95635b460ff500242a85d6afee8d7cef, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4701021119658615000, guid: 95635b460ff500242a85d6afee8d7cef, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4701021119658615000, guid: 95635b460ff500242a85d6afee8d7cef, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4701021119658615000, guid: 95635b460ff500242a85d6afee8d7cef, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4701021119658615000, guid: 95635b460ff500242a85d6afee8d7cef, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4701021119658615000, guid: 95635b460ff500242a85d6afee8d7cef, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4701021119658615000, guid: 95635b460ff500242a85d6afee8d7cef, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 95635b460ff500242a85d6afee8d7cef, type: 3}
+--- !u!1 &670280238
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 670280239}
+  - component: {fileID: 670280240}
+  m_Layer: 0
+  m_Name: EOSBootstrap
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &670280239
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 670280238}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &670280240
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 670280238}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 438c5e91c45cab045bf76bc5a080b2c1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EOSBootstrap
+  _productName: NoMansLand
+  _displayName: Chuza
+  _productId: fec7bb3af85b470bab119b58e8f09f47
+  _sandboxId: 640a3417654f49fb998ff6e5a2ae1bfe
+  _deploymentId: 5f2e330764fb4a4ba8d262ef900ca491
+  _clientId: xyza7891rGNDUH4Ez5BfgwC5ZWnPeWkn
+  _clientSecret: YN7ziNY9yiIs4dbxVZsLSY8icolmWc84q5iFO1VQ4Og
+  _encryptionKey: 50977a8423386bd3407469b1a483d1829619782a25e354ad0d41b9e81efe9de8
+  _mainPort: 8080
+  _clonePort: 8081
+  _mainCredential: Player1
+  _cloneCredential: Player2
+  _verboseEosLog: 1
+  _useDeviceIdLogin: 1
 --- !u!1 &859868973
 GameObject:
   m_ObjectHideFlags: 0
@@ -433,8 +548,8 @@ GameObject:
   m_Component:
   - component: {fileID: 1505528786}
   - component: {fileID: 1505528785}
-  - component: {fileID: 1505528784}
-  - component: {fileID: 1505528787}
+  - component: {fileID: 1505528788}
+  - component: {fileID: 1505528789}
   m_Layer: 0
   m_Name: NetworkManager
   m_TagString: Untagged
@@ -442,35 +557,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1505528784
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1505528783}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6b0fecffa3f624585964b0d0eb21b18e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror.Transports::kcp2k.KcpTransport
-  port: 7777
-  DualMode: 1
-  NoDelay: 1
-  Interval: 10
-  Timeout: 10000
-  RecvBufferSize: 7361536
-  SendBufferSize: 7361536
-  FastResend: 2
-  ReceiveWindowSize: 4096
-  SendWindowSize: 4096
-  MaxRetransmit: 40
-  MaximizeSocketBuffers: 1
-  ReliableMaxMessageSize: 297433
-  UnreliableMaxMessageSize: 1194
-  debugLog: 0
-  statisticsGUI: 0
-  statisticsLog: 0
 --- !u!114 &1505528785
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -491,7 +577,7 @@ MonoBehaviour:
   offlineScene: Assets/_Project/Scenes/MainMenu.unity
   onlineScene: Assets/_Project/Scenes/Map_Greybox.unity
   offlineSceneLoadDelay: 0
-  transport: {fileID: 1505528784}
+  transport: {fileID: 1505528788}
   networkAddress: localhost
   maxConnections: 16
   disconnectInactiveConnections: 0
@@ -532,7 +618,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1505528787
+--- !u!114 &1505528788
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -541,11 +627,26 @@ MonoBehaviour:
   m_GameObject: {fileID: 1505528783}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6442dc8070ceb41f094e44de0bf87274, type: 3}
+  m_Script: {fileID: 11500000, guid: 2b88cd5b204f54541ad3c5fa46a5cb3f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkManagerHUD
-  offsetX: 0
-  offsetY: 0
+  m_EditorClassIdentifier: Assembly-CSharp::EpicTransport.EOSTransport
+  timeout: 25
+  relayControl: 1
+  hostMigrationEnabled: 0
+--- !u!114 &1505528789
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1505528783}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 49a62baf4c681764d8638ad0b35f0968, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EpicTransport.EOSHUD
+  LobbyName: My Lobby
+  MaxPlayers: 10
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -554,3 +655,5 @@ SceneRoots:
   - {fileID: 203844589}
   - {fileID: 859868975}
   - {fileID: 1505528786}
+  - {fileID: 422957278}
+  - {fileID: 670280239}
