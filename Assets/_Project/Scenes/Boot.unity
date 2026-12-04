@@ -361,6 +361,7 @@ MonoBehaviour:
   _cloneCredential: Player2
   _verboseEosLog: 1
   _useDeviceIdLogin: 1
+  _useAccountPortalLogin: 0
 --- !u!1 &859868973
 GameObject:
   m_ObjectHideFlags: 0
@@ -550,6 +551,9 @@ GameObject:
   - component: {fileID: 1505528785}
   - component: {fileID: 1505528788}
   - component: {fileID: 1505528789}
+  - component: {fileID: 1505528790}
+  - component: {fileID: 1505528791}
+  - component: {fileID: 1505528792}
   m_Layer: 0
   m_Name: NetworkManager
   m_TagString: Untagged
@@ -582,7 +586,7 @@ MonoBehaviour:
   maxConnections: 16
   disconnectInactiveConnections: 0
   disconnectInactiveTimeout: 60
-  authenticator: {fileID: 0}
+  authenticator: {fileID: 1505528790}
   playerPrefab: {fileID: 4058508721641971822, guid: 7aa3efacb820c4e46b7fe4485eb6ca9b, type: 3}
   autoCreatePlayer: 1
   playerSpawnMethod: 0
@@ -647,6 +651,60 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EpicTransport.EOSHUD
   LobbyName: My Lobby
   MaxPlayers: 10
+--- !u!114 &1505528790
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1505528783}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97bcc854c1dc81446956fafb1cd272bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RoomAuthenticator
+  OnServerAuthenticated:
+    m_PersistentCalls:
+      m_Calls: []
+  OnClientAuthenticated:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &1505528791
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1505528783}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2694f2c8fabbffb44bc8db29e853fcda, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MatchManager
+  RemainingTime: 300
+  MatchOver: 0
+  WinnerTeam: -1
+  KillFeed: 
+  FeedUntil: 0
+--- !u!114 &1505528792
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1505528783}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 859232928c6816d499e1bfed8aba6860, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BotManager
+  _botPrefab: {fileID: 5061380211107252731, guid: ff10ba85deb1d7d41b842c871f46696c, type: 3}
+  _spawnPoints:
+  - {fileID: 6653289723245043722, guid: fde14acd08da8194ab3c2d092b4536c3, type: 3}
+  - {fileID: 8906477524900074919, guid: ab7c9816aa83b564a9ba334b4162d46b, type: 3}
+  - {fileID: 389771993647266129, guid: 3cc89277993fbe843b355d9c98d6186c, type: 3}
+  - {fileID: 6022254057335303253, guid: 56dd7975bd748af4bb48bf2237728c26, type: 3}
+  _reconcileInterval: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

@@ -47,6 +47,8 @@ MonoBehaviour:
   adsTime: 0.2
   viewModel: {fileID: 0}
   worldModel: {fileID: 0}
-  fireClose: []
-  fireDistant: []
-  reload: {fileID: 0}
+  fireClose:
+  - {fileID: 8300000, guid: 4d453d28bbae6db44bd968e0e839e8a1, type: 3}
+  fireDistant:
+  - {fileID: 8300000, guid: 07e78bdfe7b5644429c39c1042f3efcd, type: 3}
+  reload: {fileID: 8300000, guid: 9a0a49e048b7b344886228adfc676ca9, type: 3}

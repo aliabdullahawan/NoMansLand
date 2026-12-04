@@ -1,6 +1,7 @@
 using UnityEngine;
 using Mirror;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 
 public class PlayerLook : NetworkBehaviour
 {
@@ -14,13 +15,8 @@ public class PlayerLook : NetworkBehaviour
     [SerializeField] float _minPitch = -85f;
     [SerializeField] float _maxPitch = 85f;
 
-    [Header("Recoil Recovery")]
-    [SerializeField] float _recoilRecoverySpeed = 25f;
-
     float _pitch;
     PlayerControls _controls;
-
-    public Vector2 RecoilKick;
     public float Sensitivity { get => _sensitivity; set => _sensitivity = value; }
 
     void Awake()
@@ -42,19 +38,82 @@ public class PlayerLook : NetworkBehaviour
     void Update()
     {
         if (!isLocalPlayer) return;
+
+        // Esc frees the cursor (to use the Leave / weapon menus); Esc again re-captures it.
+        var kb = Keyboard.current;
+        if (kb != null && kb.escapeKey.wasPressedThisFrame)
+            LockCursor(Cursor.lockState != CursorLockMode.Locked);
+
         if (GetComponent<Health>() != null && GetComponent<Health>().IsDead) return;
         if (Cursor.lockState != CursorLockMode.Locked) return;
 
         Vector2 mouseDelta = _controls.Player.Look.ReadValue<Vector2>() * _sensitivity;
+        float dt = Time.deltaTime;
 
-        float yaw = mouseDelta.x + RecoilKick.x;
-        float pitchDelta = mouseDelta.y + RecoilKick.y;
+        // 1) Aim climb: each kick is applied ONCE in total, spread over ~50 ms (frame-rate independent).
+        //    (Old code re-applied the kick every frame while it faded: 2-10x too strong, worse at high FPS.)
+        float a = 1f - Mathf.Exp(-_climbSpeed * dt);
+        Vector2 step = _pendingKick * a;
+        _pendingKick -= step;
+        _climb += step;
 
-        RecoilKick = Vector2.Lerp(RecoilKick, Vector2.zero, _recoilRecoverySpeed * Time.deltaTime);
+        // 2) Recovery: after you stop firing, the view settles back by RecoverFraction of the climb.
+        //    Pulling the mouse down yourself counts as recovery, so it never over-corrects.
+        if (mouseDelta.y < 0f && _climb.y > 0f) _climb.y = Mathf.Max(0f, _climb.y + mouseDelta.y);
+        Vector2 back = Vector2.zero;
+        if (Time.time - _lastShotTime > _recoverDelay)
+        {
+            Vector2 target = _climb * (1f - _recoverFraction);
+            back = (_climb - target) * (1f - Mathf.Exp(-_recoverSpeed * dt));
+            _climb -= back;
+            if (_climb.sqrMagnitude < 0.0004f) { _climb = Vector2.zero; _recoverFraction = 0f; }
+        }
+
+        float yaw = mouseDelta.x + step.x - back.x;
+        float pitchDelta = mouseDelta.y + step.y - back.y;
 
         _pitch = Mathf.Clamp(_pitch - pitchDelta, _minPitch, _maxPitch);
         _pivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
         transform.Rotate(Vector3.up * yaw, Space.World);
+
+        // 3) Camera punch: visual only (camera is a child of the aim pivot), springs back fast.
+        //    Gives weight to each shot without moving where bullets go.
+        _punchVel += (-_punch * _punchStiffness - _punchVel * _punchDamping) * dt;
+        _punch += _punchVel * dt;
+        if (_camera != null)
+            _camera.transform.localRotation = Quaternion.Euler(-_punch.y, _punch.x, _punch.z);
+    }
+
+    // ---- recoil state ----
+    [Header("Recoil Feel")]
+    [SerializeField] float _climbSpeed = 40f;       // how fast a kick is applied
+    [SerializeField] float _recoverDelay = 0.12f;   // wait after last shot before settling
+    [SerializeField] float _recoverSpeed = 9f;
+    [SerializeField] float _punchStiffness = 180f;  // camera spring
+    [SerializeField] float _punchDamping = 18f;
+
+    Vector2 _pendingKick, _climb;
+    Vector3 _punch, _punchVel;
+    float _lastShotTime = -99f, _recoverFraction;
+
+    /// <param name="aimKick">degrees the aim really moves (x yaw, y pitch up)</param>
+    /// <param name="punch">degrees of visual camera kick (springs back)</param>
+    /// <param name="recover">0..1 how much of the climb settles back after firing</param>
+    public void AddRecoil(Vector2 aimKick, float punch, float recover)
+    {
+        if (!isLocalPlayer) return;
+        _pendingKick += aimKick;
+        _recoverFraction = Mathf.Max(_recoverFraction, Mathf.Clamp01(recover));
+        _lastShotTime = Time.time;
+        // punch: impulse up, a little sideways and a little roll
+        _punchVel += new Vector3(Random.Range(-0.35f, 0.35f) * punch, punch, Random.Range(-0.6f, 0.6f) * punch) * 22f;
+    }
+
+    public void ResetRecoil()
+    {
+        _pendingKick = _climb = Vector2.zero;
+        _punch = _punchVel = Vector3.zero;
+        if (_camera != null) _camera.transform.localRotation = Quaternion.identity;
     }
 
     public override void OnStartLocalPlayer()
@@ -62,10 +121,14 @@ public class PlayerLook : NetworkBehaviour
         _controls.Player.Enable();
         LockCursor(true);
         if (_camera != null) _camera.gameObject.SetActive(true);
-        if (_body != null) _body.SetActive(false);
+        if (_body != null)
+        {
+            foreach (Renderer bodyRenderer in _body.GetComponentsInChildren<Renderer>(true))
+                bodyRenderer.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+        }
     }
 
-    static void LockCursor(bool locked)
+    public static void LockCursor(bool locked)
     {
         Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
         Cursor.visible = !locked;

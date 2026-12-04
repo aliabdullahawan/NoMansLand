@@ -18,9 +18,9 @@ public class PlayerMotor : NetworkBehaviour
     [SerializeField] float _standHeight = 1.8f;
     [SerializeField] float _crouchHeight = 1.1f;
     [SerializeField] float _crouchLerpSpeed = 10f;
-    [SerializeField] Transform _cameraPivot; 
-    [SerializeField] float _standEyeHeight = 1.6f; 
-    [SerializeField] float _crouchEyeHeight = 0.9f; 
+    [SerializeField] Transform _cameraPivot;
+    [SerializeField] float _standEyeHeight = 1.6f;
+    [SerializeField] float _crouchEyeHeight = 0.9f;
 
 
     [Header("Ground Check")]
@@ -50,7 +50,11 @@ public class PlayerMotor : NetworkBehaviour
     }
 
     bool _deadFallback;
-    public bool IsCrouching { get; private set; }
+    [SyncVar(hook = nameof(OnCrouchChanged))]
+    public bool IsCrouching;
+
+    [SerializeField] Transform _visual;
+
     public bool IsGrounded => _isGrounded;
     public float Speed01 { get; private set; }
     public Vector3 Velocity => _cc != null ? _cc.velocity : Vector3.zero;
@@ -92,8 +96,22 @@ public class PlayerMotor : NetworkBehaviour
     void OnJump(InputAction.CallbackContext _) => _jumpQueued = true;
     void OnSprintStart(InputAction.CallbackContext _) => IsSprinting = true;
     void OnSprintEnd(InputAction.CallbackContext _) => IsSprinting = false;
-    void OnCrouchStart(InputAction.CallbackContext _) => IsCrouching = true;
-    void OnCrouchEnd(InputAction.CallbackContext _) => IsCrouching = false;
+    void OnCrouchStart(InputAction.CallbackContext _) { if (isLocalPlayer) CmdSetCrouch(true); }
+    void OnCrouchEnd(InputAction.CallbackContext _) { if (isLocalPlayer) CmdSetCrouch(false); }
+
+    [Command]
+    void CmdSetCrouch(bool value)
+    {
+        IsCrouching = value;
+    }
+
+    void OnCrouchChanged(bool oldValue, bool newValue)
+    {
+
+        // hook fires on every peer; nothing to do here, LateUpdate lerps
+    }
+
+
 
     void Update()
     {
@@ -127,16 +145,42 @@ public class PlayerMotor : NetworkBehaviour
         Vector3 motion = wish * targetSpeed + Vector3.up * _velocity.y;
         _cc.Move(motion * Time.deltaTime);
 
-        ApplyCrouchHeight();
+
 
         Vector3 flat = new Vector3(_cc.velocity.x, 0f, _cc.velocity.z);
         Speed01 = Mathf.Clamp01(flat.magnitude / _sprintSpeed);
     }
 
+    bool _inputEnabled = true;
+
+    void LateUpdate()
+    {
+        ApplyCrouchHeight();
+
+        if (!isLocalPlayer) return;
+
+        bool shouldEnable = !IsDead;
+        if (shouldEnable != _inputEnabled)
+        {
+            _inputEnabled = shouldEnable;
+            if (shouldEnable) _controls.Player.Enable();
+            else
+            {
+                _controls.Player.Disable();
+                // Disabling the map drops the Crouch "canceled" event, so stand up and stop sprinting explicitly.
+                IsSprinting = false;
+                _jumpQueued = false;
+                if (IsCrouching) CmdSetCrouch(false);
+            }
+        }
+    }
+
+
     void ApplyCrouchHeight()
     {
         float targetHeight = IsCrouching ? _crouchHeight : _standHeight;
-        if (!Mathf.Approximately(_cc.height, targetHeight))
+
+        if (_cc != null && !Mathf.Approximately(_cc.height, targetHeight))
         {
             _cc.height = Mathf.Lerp(_cc.height, targetHeight, _crouchLerpSpeed * Time.deltaTime);
             _cc.center = Vector3.up * _cc.height * 0.5f;
@@ -149,6 +193,38 @@ public class PlayerMotor : NetworkBehaviour
             p.y = Mathf.Lerp(p.y, targetEye, _crouchLerpSpeed * Time.deltaTime);
             _cameraPivot.localPosition = p;
         }
+
+        if (_visual != null)
+        {
+            float target = IsCrouching ? _crouchHeight / _standHeight : 1f;
+            Vector3 s = _visual.localScale;
+            s.y = Mathf.Lerp(s.y, target, _crouchLerpSpeed * Time.deltaTime);
+            _visual.localScale = s;
+        }
     }
+
+
+
+    [Server]
+    public void ServerTeleport(Vector3 position, Quaternion rotation)
+    {
+        ApplyTeleport(position, rotation);
+        TargetTeleport(position, rotation);
+    }
+
+    void ApplyTeleport(Vector3 position, Quaternion rotation)
+    {
+        if (_cc != null) _cc.enabled = false;
+        transform.SetPositionAndRotation(position, rotation);
+        _velocity = Vector3.zero;
+        if (_cc != null) _cc.enabled = true;
+    }
+
+    [TargetRpc]
+    void TargetTeleport(Vector3 position, Quaternion rotation)
+    {
+        ApplyTeleport(position, rotation);
+    }
+
 
 }
