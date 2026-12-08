@@ -68,6 +68,18 @@ public class WeaponData : ScriptableObject
     public float blastRadius = 6f;
     public float blastDamage = 110f;
 
+    // Aim-down-sights accuracy = the share of the reference cone (1.5 degrees) that aiming removes:
+    // single-shot guns (semi / bolt: snipers, DMRs, pistols) 95 %, automatic rifles and LMGs 90 %, SMGs 85 %.
+    // Shotguns only tighten their hip cone by 20 % when aimed; launchers keep their own number.
+    public const float AdsReferenceCone = 1.5f;
+    public const float ShotgunAdsTighten = 0.8f;
+    public float AdsAccuracy => weaponClass == WeaponClass.Shotgun || weaponClass == WeaponClass.Launcher || launcher ? 0f
+                              : weaponClass == WeaponClass.SMG ? 0.85f : fireMode == FireMode.Auto ? 0.90f : 0.95f;
+    /// <summary>Aimed cone in degrees for a gun whose (modded) hip cone is <paramref name="hipCone"/>.</summary>
+    public float AdsCone(float hipCone) => weaponClass == WeaponClass.Launcher || launcher ? adsSpread
+                                         : weaponClass == WeaponClass.Shotgun ? hipCone * ShotgunAdsTighten
+                                         : (1f - AdsAccuracy) * AdsReferenceCone;
+
     public float SecondsPerShot => 60f / Mathf.Max(1f, rpm);
     public GameObject Gun => worldModel != null ? worldModel : viewModel;
     public bool IsPistol => weaponClass == WeaponClass.Pistol;

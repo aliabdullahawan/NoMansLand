@@ -301,8 +301,14 @@ public static partial class MansLandBuilder
         AddMeshColliders(go);
         Vector3 head = TopPoint(go, 0.5f) - Vector3.up * 0.45f;
         var glow = GlowBall(go.transform, head, 0.16f, _glowMat);
-        AddLight(go.transform, "LampLight", head, LightType.Point, LampColor, 3.2f, 12f, MapLight.Kind.Lamp, glow);
+        float h = head.y - Ground(x, z);
+        var l = AddLight(go.transform, "LampLight", head, LightType.Point, LampColor, WoodLampIntensity(h), WoodLampRange(h), MapLight.Kind.Lamp, glow);
+        l.GetComponent<MapLight>().castShadows = false;   // the light sits inside the lamp box: its own shadow would black it out
     }
+
+    // the light of the tall Erbeilo post is ~4.5 m up: about 0.8 lux-ish on the ground below it (the moon gives ~0.27)
+    static float WoodLampIntensity(float h) => Mathf.Clamp(0.8f * h * h, 3.2f, 24f);
+    static float WoodLampRange(float h) => Mathf.Max(12f, h * 3.6f);
 
     // Erbeilo hanging lantern (porches, camps)
     static void StoreLantern(Transform parent, Vector3 pos)
@@ -311,6 +317,7 @@ public static partial class MansLandBuilder
         if (go == null) { Lantern(parent, pos); return; }
         go.transform.position = pos;
         var glow = GlowBall(go.transform, pos + Vector3.up * 0.1f, 0.12f, _glowMat);
-        AddLight(go.transform, "LanternLight", pos + Vector3.up * 0.1f, LightType.Point, new Color(1f, 0.7f, 0.4f), 2.6f, 9f, MapLight.Kind.Lantern, glow);
+        var l = AddLight(go.transform, "LanternLight", pos + Vector3.up * 0.1f, LightType.Point, new Color(1f, 0.7f, 0.4f), 2.6f, 9f, MapLight.Kind.Lantern, glow);
+        l.GetComponent<MapLight>().castShadows = false;
     }
 }

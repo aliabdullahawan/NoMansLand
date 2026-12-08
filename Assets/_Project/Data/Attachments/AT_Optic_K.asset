@@ -12,23 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
   m_Name: AT_Optic_K
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: Scope K
+  displayName: 3x Scope K
   slot: 0
   prefab: {fileID: 7712789843694170395, guid: 8f654946e6a2982459b87af9a9f47dd8, type: 3}
   fits: Rifle,Shotgun,Launcher
   anchor: {x: 0, y: 0, z: 0}
-  eye: {x: 0, y: 0.057500012, z: -0.0975}
+  eye: {x: 0, y: 0.057500012, z: -0.1085}
   hipSpread: 1
-  adsSpread: 0.75
-  moveSpread: 1.1
+  adsSpread: 1
+  moveSpread: 1
   recoil: 1
-  adsTime: 1.18
+  adsTime: 1.09
   range: 1
   reload: 1
   magBonus: 0
   reticle: 3
   lensRadius: 0.02100277
-  zoom: 25.276009
+  window: 0
+  windowAspect: 1
+  magnification: 3
+  tubeDepth: 0
+  zoom: 20
   suppressed: 0
   hidesFlash: 0
   bipod: 0

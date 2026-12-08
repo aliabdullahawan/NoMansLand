@@ -12,22 +12,26 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
   m_Name: AT_Optic_Pistol_H
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: Pistol Dot H
+  displayName: Red Dot Pistol H
   slot: 0
   prefab: {fileID: 5076145143669610166, guid: cdb9fcd4d440d2f43beebcf0c5f34f76, type: 3}
   fits: Pistol
   anchor: {x: 0, y: 0, z: 0}
   eye: {x: 0, y: 0.03135, z: 0.0017812517}
   hipSpread: 1
-  adsSpread: 0.85
+  adsSpread: 1
   moveSpread: 1
   recoil: 1
-  adsTime: 1.02
+  adsTime: 0.98
   range: 1
   reload: 1
   magBonus: 0
   reticle: 1
   lensRadius: 0.01141598
+  window: 0
+  windowAspect: 1
+  magnification: 1
+  tubeDepth: 0
   zoom: 0
   suppressed: 0
   hidesFlash: 0

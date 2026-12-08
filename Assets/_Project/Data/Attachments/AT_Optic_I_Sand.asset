@@ -12,23 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
   m_Name: AT_Optic_I_Sand
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: Holo I (Sand)
+  displayName: Holo I Sand
   slot: 0
   prefab: {fileID: 1147726752494361510, guid: a648398a150d31048a023ff8b44da9a7, type: 3}
   fits: Rifle,Shotgun,Launcher
   anchor: {x: 0, y: 0, z: 0}
   eye: {x: 0, y: 0.059624977, z: -0.021249998}
   hipSpread: 1
-  adsSpread: 0.92
+  adsSpread: 1
   moveSpread: 1
   recoil: 1
-  adsTime: 1.03
+  adsTime: 1.02
   range: 1
   reload: 1
   magBonus: 0
   reticle: 2
   lensRadius: 0.011154987
-  zoom: 44
+  window: 0
+  windowAspect: 1
+  magnification: 1
+  tubeDepth: 0
+  zoom: 0
   suppressed: 0
   hidesFlash: 0
   bipod: 0

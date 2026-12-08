@@ -12,23 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
   m_Name: AT_Optic_F
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: Holo F
+  displayName: Red Dot F
   slot: 0
   prefab: {fileID: 3479038631759689761, guid: 7cd576dcb7308294697c0073993b9040, type: 3}
   fits: Rifle,Shotgun,Launcher
   anchor: {x: 0, y: 0, z: 0}
   eye: {x: 0, y: 0.057625018, z: 0.046312504}
   hipSpread: 1
-  adsSpread: 0.92
+  adsSpread: 1
   moveSpread: 1
   recoil: 1
-  adsTime: 1.03
+  adsTime: 0.98
   range: 1
   reload: 1
   magBonus: 0
-  reticle: 2
+  reticle: 1
   lensRadius: 0.019551693
-  zoom: 44
+  window: 0
+  windowAspect: 1
+  magnification: 1
+  tubeDepth: 0
+  zoom: 0
   suppressed: 0
   hidesFlash: 0
   bipod: 0

@@ -12,23 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
   m_Name: AT_Optic_Z
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: Scope Z
+  displayName: 4x Scope Z
   slot: 0
   prefab: {fileID: 310790254400176512, guid: e6bc254010fcb524d941e59fdbe3ec78, type: 3}
   fits: Rifle,Shotgun,Launcher
   anchor: {x: 0, y: 0, z: 0}
-  eye: {x: 0, y: 0.06999998, z: -0.12625}
+  eye: {x: 0, y: 0.06999998, z: -0.13600002}
   hipSpread: 1
-  adsSpread: 0.75
-  moveSpread: 1.1
+  adsSpread: 1
+  moveSpread: 1
   recoil: 1
-  adsTime: 1.18
+  adsTime: 1.12
   range: 1
   reload: 1
   magBonus: 0
   reticle: 3
-  lensRadius: 0.026318932
-  zoom: 23.408077
+  lensRadius: 0.026
+  window: 0
+  windowAspect: 1
+  magnification: 4
+  tubeDepth: 0
+  zoom: 15
   suppressed: 0
   hidesFlash: 0
   bipod: 0

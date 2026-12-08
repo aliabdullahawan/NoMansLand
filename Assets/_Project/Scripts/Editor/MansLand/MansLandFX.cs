@@ -99,9 +99,9 @@ public static partial class MansLandBuilder
         _smokeMat = SaveMat("M_FX_Smoke", Shader.Find("NoMansLand/ParticleSmoke"));
         _smokeMat.SetTexture("_MainTex", smoke);
         _glowMat = SaveMat("M_LampGlow", Shader.Find("Universal Render Pipeline/Unlit"));
-        _glowMat.SetColor("_BaseColor", new Color(6f, 4.6f, 2.8f));
+        _glowMat.SetColor("_BaseColor", new Color(3.6f, 2.76f, 1.68f));
         _glowFireMat = SaveMat("M_FireGlow", Shader.Find("Universal Render Pipeline/Unlit"));
-        _glowFireMat.SetColor("_BaseColor", new Color(5f, 1.9f, 0.5f));
+        _glowFireMat.SetColor("_BaseColor", new Color(3.5f, 1.33f, 0.35f));
         foreach (var m in new[] { _fireMat, _smokeMat, _glowMat, _glowFireMat }) EditorUtility.SetDirty(m);
     }
 
@@ -161,7 +161,8 @@ public static partial class MansLandBuilder
         if (go == null) return;
         Vector3 head = TopPoint(go, 0.6f) - Vector3.up * 0.35f;
         var glow = GlowBall(go.transform, head, 0.22f, _glowMat);
-        AddLight(go.transform, "LampLight", head - Vector3.up * 0.15f, LightType.Point, LampColor, 16f, 22f, MapLight.Kind.Lamp, glow);
+        var l = AddLight(go.transform, "LampLight", head - Vector3.up * 0.15f, LightType.Point, LampColor, 16f, 22f, MapLight.Kind.Lamp, glow);
+        l.GetComponent<MapLight>().castShadows = false;   // light inside the glass head
     }
 
     static void Floodlight(Transform parent, float x, float z, float yaw)
@@ -193,7 +194,8 @@ public static partial class MansLandBuilder
         var go = PutAt("wooden_lantern_01", pos - Vector3.up * 0.26f, Quaternion.Euler(0f, Rf(0f, 360f), 0f), 1f, parent);
         Transform t = go != null ? go.transform : parent;
         var glow = GlowBall(t, pos, 0.12f, _glowMat);
-        AddLight(t, "LanternLight", pos + Vector3.up * 0.05f, LightType.Point, new Color(1f, 0.7f, 0.4f), 4.5f, 10f, MapLight.Kind.Lantern, glow);
+        var l = AddLight(t, "LanternLight", pos + Vector3.up * 0.05f, LightType.Point, new Color(1f, 0.7f, 0.4f), 4.5f, 10f, MapLight.Kind.Lantern, glow);
+        l.GetComponent<MapLight>().castShadows = false;   // light inside the lantern
     }
 
     static ParticleSystem Flames(Transform parent, Vector3 pos, float size)

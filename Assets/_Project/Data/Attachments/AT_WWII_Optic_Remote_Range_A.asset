@@ -12,23 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
   m_Name: AT_WWII_Optic_Remote_Range_A
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: Scope WWII Optic Remote Range A
+  displayName: 4x Scope WWII Remote Range A
   slot: 0
   prefab: {fileID: 9098247942822831858, guid: 44d59379fabe01844853ff5d03526c66, type: 3}
   fits: Rifle
   anchor: {x: 0, y: 0, z: 0}
-  eye: {x: 0, y: 0.049999997, z: -0.19750002}
+  eye: {x: 0, y: 0.049999997, z: -0.19850002}
   hipSpread: 1
-  adsSpread: 0.75
-  moveSpread: 1.1
+  adsSpread: 1
+  moveSpread: 1
   recoil: 1
-  adsTime: 1.18
+  adsTime: 1.12
   range: 1
   reload: 1
   magBonus: 0
   reticle: 3
   lensRadius: 0.014264294
-  zoom: 14
+  window: 0
+  windowAspect: 1
+  magnification: 4
+  tubeDepth: 0
+  zoom: 15
   suppressed: 0
   hidesFlash: 0
   bipod: 0

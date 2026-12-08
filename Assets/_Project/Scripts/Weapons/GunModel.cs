@@ -30,7 +30,9 @@ public class GunModel : MonoBehaviour
     public Renderer[] stockParts;  // hidden when a different stock is fitted
     public bool allowOptic = true, allowMag, allowStock;
     public bool builtInScope;      // the model has a scope (no rail): aiming shows the zoomed scope picture
-    public bool builtInHolo;       // the model has a holographic / red-dot sight (no rail): aiming shows its reticle
+    public bool builtInHolo;       // the model has a holographic sight: aiming shows its reticle
+    public bool builtInDot;        // the model has a small red-dot sight: aiming shows a red dot
+    public Renderer[] builtInLenses;   // glass of the built-in sight (hidden on the first-person gun, like an optic's)
     public float scopeRadius = 0.017f;   // built-in scope: rear lens radius (metres)
 
     readonly List<GameObject> _fitted = new List<GameObject>();
@@ -49,12 +51,23 @@ public class GunModel : MonoBehaviour
     public bool HasOptic => _opticEye != null;
     public AttachmentData Optic { get; private set; }
     /// <summary>Lens renderers of the fitted optic (the first-person gun hides them: the sight picture is drawn instead).</summary>
-    public Renderer[] Lenses { get; private set; } = new Renderer[0];
+    public Renderer[] Lenses => Optic != null ? _opticLenses : builtInLenses ?? _noLenses;
+    Renderer[] _opticLenses = _noLenses;
+    static readonly Renderer[] _noLenses = new Renderer[0];
     /// <summary>Rear lens radius in metres (gun space) of whatever scope/sight is in use.</summary>
     public float LensRadius => Optic != null && Optic.lensRadius > 0f ? Optic.lensRadius * transform.lossyScale.y : scopeRadius * transform.lossyScale.y;
+    /// <summary>Scope picture shape of the sight in use: 0 round eyepiece, 1 rectangular window.</summary>
+    public int SightWindow => Optic != null ? Optic.window : 0;
+    public float SightAspect => Optic != null && Optic.windowAspect > 0.2f ? Optic.windowAspect : 1f;
+    /// <summary>1x tube sight in use: how far its rear opening sits behind the eye point (metres); 0 = open sight.</summary>
+    public float TubeDepth => Optic != null && Optic.tubeDepth > 0f ? Optic.tubeDepth * transform.lossyScale.z : 0f;
+    /// <summary>Magnification of the sight in use (1 = irons / red dot / holo).</summary>
+    public float Magnification => Optic != null ? Mathf.Max(1f, Optic.magnification) : builtInScope ? 4f : 1f;
     public ScopeOverlay.Kind SightKind => Optic != null
         ? (Optic.reticle == 3 ? ScopeOverlay.Kind.Scope : Optic.reticle == 2 ? ScopeOverlay.Kind.Holo : Optic.reticle == 1 ? ScopeOverlay.Kind.Dot : ScopeOverlay.Kind.None)
-        : builtInHolo ? ScopeOverlay.Kind.Holo : builtInScope ? ScopeOverlay.Kind.Scope : ScopeOverlay.Kind.None;
+        : builtInHolo ? ScopeOverlay.Kind.Holo : builtInDot ? ScopeOverlay.Kind.Dot : builtInScope ? ScopeOverlay.Kind.Scope : ScopeOverlay.Kind.None;
+    /// <summary>A 1x reflex sight is in use (fitted optic or the model's own dot / holo): the eye sits closer than on irons.</summary>
+    public bool ReflexSight => HasOptic || builtInHolo || builtInDot;
 
     public bool Allows(AttachSlot s)
     {
@@ -95,7 +108,7 @@ public class GunModel : MonoBehaviour
     {
         foreach (var g in _fitted) if (g != null) Kill(g);
         _fitted.Clear();
-        _opticEye = null; Optic = null; Lenses = new Renderer[0]; _torch = null; _laser = null; _magOverride = null; _muzzleDev = null;
+        _opticEye = null; Optic = null; _opticLenses = _noLenses; _torch = null; _laser = null; _magOverride = null; _muzzleDev = null;
         VerticalGrip = false;
         Show(ironSights, true); Show(magParts, true); Show(stockParts, true);
         if (foregrip != null) { if (!_foreCached) { _forePos = foregrip.localPosition; _foreCached = true; } foregrip.localPosition = _forePos; }
@@ -138,7 +151,7 @@ public class GunModel : MonoBehaviour
                     _opticEye.SetParent(go.transform, false);
                     _opticEye.localPosition = a.eye;
                     Optic = a;
-                    Lenses = FindLenses(go);
+                    _opticLenses = FindLenses(go);
                     break;
                 case AttachSlot.Mag:
                     Show(magParts, false);

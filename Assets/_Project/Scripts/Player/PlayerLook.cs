@@ -17,6 +17,7 @@ public class PlayerLook : NetworkBehaviour
 
     float _pitch;
     PlayerControls _controls;
+    WeaponController _wc;
 
     // Aim pitch in degrees, + = up. Owner: live value; everyone else: synced, so the soldier's gun and head follow.
     [SyncVar] float _netPitch;
@@ -55,7 +56,8 @@ public class PlayerLook : NetworkBehaviour
         if (GetComponent<Health>() != null && GetComponent<Health>().IsDead) return;
         if (Cursor.lockState != CursorLockMode.Locked) return;
 
-        Vector2 mouseDelta = _controls.Player.Look.ReadValue<Vector2>() * _sensitivity;
+        if (_wc == null) _wc = GetComponent<WeaponController>();
+        Vector2 mouseDelta = _controls.Player.Look.ReadValue<Vector2>() * _sensitivity * (_wc != null ? _wc.LookScale : 1f);
         float dt = Time.deltaTime;
 
         // 1) Aim climb: each kick is applied ONCE in total, spread over ~50 ms (frame-rate independent).

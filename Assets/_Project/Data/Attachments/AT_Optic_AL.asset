@@ -12,23 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
   m_Name: AT_Optic_AL
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: Magnified AL
+  displayName: 4x Scope AL
   slot: 0
   prefab: {fileID: 1019964994431126492, guid: 5bae76f96c5e03b4a90a6c1d29d6709b, type: 3}
   fits: Rifle,Shotgun,Launcher
   anchor: {x: 0, y: 0, z: 0}
-  eye: {x: 0, y: 0.0795, z: -0.09375002}
+  eye: {x: 0, y: 0.0795, z: -0.094749995}
   hipSpread: 1
-  adsSpread: 0.85
+  adsSpread: 1
   moveSpread: 1
   recoil: 1
-  adsTime: 1.1
+  adsTime: 1.12
   range: 1
   reload: 1
   magBonus: 0
   reticle: 3
   lensRadius: 0.0144866025
-  zoom: 32
+  window: 0
+  windowAspect: 1
+  magnification: 4
+  tubeDepth: 0
+  zoom: 15
   suppressed: 0
   hidesFlash: 0
   bipod: 0

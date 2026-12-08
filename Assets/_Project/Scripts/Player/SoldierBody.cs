@@ -56,6 +56,10 @@ public class SoldierBody : MonoBehaviour
     float _crouch01, _sprint01, _pitch, _kick, _ikWeight;
     float _reloadStart = -99f, _reloadDur = 1f, _throwStart = -99f, _lastShot = -99f, _airTime;
     bool _dead, _hiddenForOwner;
+    // the body left behind at a respawn (Corpse): where it lies while down, and the fresh model kept out of sight
+    // until it has been moved off the body
+    Vector3 _corpsePos, _deathSpot; Quaternion _corpseRot = Quaternion.identity;
+    bool _corpseKnown, _corpseLeft, _modelHidden; float _hideUntil = -99f;
     int _ikLayer = 1, _upperLayer = 1;
 
     // sources (whatever this combatant has)
@@ -162,7 +166,49 @@ public class SoldierBody : MonoBehaviour
         _gunPrefab = null; // re-create the gun on the new model
         _hiddenForOwner = false;
         _fpLookApplied = false; _headHidden = false;
+        _modelHidden = false;
         foreach (var r in _model.GetComponentsInChildren<Renderer>(true)) { r.shadowCastingMode = ShadowCastingMode.On; r.receiveShadows = true; }
+    }
+
+    // ------------------------------------------------------------------ bodies left behind
+    // players and bots respawn elsewhere and leave their body; the training dummy gets up where it fell
+    bool LeavesCorpse => !standalone && (_motor != null || _bot != null);
+
+    void LeaveCorpse()
+    {
+        // the full skeleton (first person collapses the neck and arms only while drawing)
+        if (_neck != null) _neck.localScale = Vector3.one;
+        SetArmsScale(1f);
+        var body = _model;
+        _model = null; _modelPrefab = null; _anim = null;
+        _neck = _head = _rShoulder = _lUpper = _rUpper = null;
+        body.transform.SetParent(null, true);
+        body.transform.SetPositionAndRotation(_corpsePos, _corpseRot);
+        foreach (var r in body.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = false;
+        Corpse.Make(body);
+        _corpseLeft = true;
+        _deathSpot = _corpsePos;
+        _hideUntil = Time.time + 0.8f;
+    }
+
+    void SetModelVisible(bool on)
+    {
+        _modelHidden = !on;
+        if (_model == null) return;
+        foreach (var r in _model.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = !on;
+    }
+
+    // blood pooling under the body once it is down: hips first, then the chest
+    System.Collections.IEnumerator BleedOut()
+    {
+        yield return new WaitForSeconds(1.0f);
+        for (int k = 0; k < 2; k++)
+        {
+            if (!_dead || _anim == null) yield break;
+            var b = _anim.GetBoneTransform(k == 0 ? HumanBodyBones.Hips : HumanBodyBones.Chest);
+            if (b != null) Gore.Pool(b.position, k == 0 ? 1.9f : 1.35f, k == 0 ? 9f : 7f);
+            yield return new WaitForSeconds(0.8f);
+        }
     }
 
     void EnsureGun()
@@ -193,6 +239,11 @@ public class SoldierBody : MonoBehaviour
     // ------------------------------------------------------------------ per frame
     void Update()
     {
+        // a soldier taken away to respawn leaves the body where it fell (every client does this from the synced death
+        // and respawn): at the respawn, or as soon as it is moved while still down (whichever reaches us first)
+        bool downNow = standalone ? testDead : _health != null && _health.IsDead;
+        if (_dead && _model != null && _corpseKnown && !_corpseLeft && LeavesCorpse && (!downNow || (Feet() - _lastFeet).sqrMagnitude > 9f))
+            LeaveCorpse();
         EnsureModel();
         if (_anim == null) return;
         EnsureGun();
@@ -215,6 +266,12 @@ public class SoldierBody : MonoBehaviour
         _root.position = feet + (fp ? _root.rotation * _fpOff : Vector3.zero);
         Vector3 ls = transform.lossyScale;
         _root.localScale = new Vector3(1f / Mathf.Max(0.01f, ls.x), 1f / Mathf.Max(0.01f, ls.y), 1f / Mathf.Max(0.01f, ls.z));
+        // where the body lies while down (not on the frame it is taken away to the spawn)
+        bool jumped = (feet - _lastFeet).sqrMagnitude > 9f;
+        if (downNow && !jumped && !_corpseLeft) { _corpsePos = _root.position; _corpseRot = _root.rotation; _corpseKnown = true; }
+        // the fresh model after a body was left: hidden while still down, and while it is being moved off the body
+        bool hide = (_corpseLeft && downNow) || (Time.time < _hideUntil && ((feet - _deathSpot).sqrMagnitude < 9f || (feet - _lastFeet).sqrMagnitude > 0.25f));
+        if (hide != _modelHidden) SetModelVisible(!hide);
 
         float dt = Mathf.Max(Time.deltaTime, 1e-4f);
         Vector3 v = standalone ? testVelocity : (feet - _lastFeet) / dt;
@@ -495,10 +552,14 @@ public class SoldierBody : MonoBehaviour
         _anim.SetInteger(PDeathIndex, blast ? DeathClips : Random.Range(0, DeathClips));
         _reloadStart = _throwStart = -99f;
         DropGun();
+        _corpseKnown = false;
+        if (!standalone) StartCoroutine(BleedOut());
     }
 
     void OnRevived()
     {
+        if (_corpseLeft) _hideUntil = Mathf.Max(_hideUntil, Time.time + 0.8f);
+        _corpseLeft = false; _corpseKnown = false;
         _anim.SetInteger(PDeathIndex, 0);
         _anim.Rebind();   // snap out of the death pose (the body has been moved to the spawn)
         _anim.Update(0f);
@@ -524,7 +585,7 @@ public class SoldierBody : MonoBehaviour
         rb.mass = 3.5f;
         rb.linearVelocity = _vel * 0.6f + _root.forward * 0.6f + Vector3.up * 0.8f;
         rb.angularVelocity = Random.insideUnitSphere * 3f;
-        Destroy(copy, 12f);
+        Destroy(copy, Corpse.Lifetime);
     }
 }
 

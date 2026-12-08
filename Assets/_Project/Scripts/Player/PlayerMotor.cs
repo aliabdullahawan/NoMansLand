@@ -147,7 +147,7 @@ public class PlayerMotor : NetworkBehaviour
             QueryTriggerInteraction.Ignore);
 
         bool canSprint = IsSprinting;
-        float targetSpeed = (IsCrouching ? _crouchSpeed : canSprint ? _sprintSpeed : _walkSpeed) * Mathf.Clamp(SpeedMultiplier, 0.8f, 1.1f);
+        float targetSpeed = (IsCrouching ? _crouchSpeed * 1.1f : canSprint ? _sprintSpeed : _walkSpeed) * Mathf.Clamp(SpeedMultiplier, 0.8f, 1.1f);
 
         Vector3 wish = transform.right * _moveInput.x + transform.forward * _moveInput.y;
         if (wish.sqrMagnitude > 1f) wish.Normalize();

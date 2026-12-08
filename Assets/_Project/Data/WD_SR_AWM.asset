@@ -34,7 +34,7 @@ MonoBehaviour:
   - {x: 0, y: 1.8}
   recoilScale: 0.9
   adsRecoilScale: 0.7
-  adsFov: 25
+  adsFov: 10
   adsTime: 0.2
   viewModel: {fileID: 328754424949598717, guid: fd9e28e662e3dc64bbb2f5ca5a43ddd3, type: 3}
   worldModel: {fileID: 328754424949598717, guid: fd9e28e662e3dc64bbb2f5ca5a43ddd3, type: 3}

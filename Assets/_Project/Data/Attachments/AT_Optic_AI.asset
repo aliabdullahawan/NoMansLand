@@ -12,23 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
   m_Name: AT_Optic_AI
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: Holo AI
+  displayName: Red Dot AI
   slot: 0
   prefab: {fileID: 6426297043029403058, guid: b9e52507f979b304c8ab46335784053f, type: 3}
   fits: Rifle,Shotgun,Launcher
   anchor: {x: 0, y: 0, z: 0}
   eye: {x: 0, y: 0.05076001, z: 0.0040500034}
   hipSpread: 1
-  adsSpread: 0.92
+  adsSpread: 1
   moveSpread: 1
   recoil: 1
-  adsTime: 1.03
+  adsTime: 0.98
   range: 1
   reload: 1
   magBonus: 0
-  reticle: 2
+  reticle: 1
   lensRadius: 0.014479924
-  zoom: 44
+  window: 0
+  windowAspect: 1
+  magnification: 1
+  tubeDepth: 0.056700006
+  zoom: 0
   suppressed: 0
   hidesFlash: 0
   bipod: 0

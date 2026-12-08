@@ -12,23 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
   m_Name: AT_Optic_B
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: Magnified B
+  displayName: Red Dot B
   slot: 0
   prefab: {fileID: 3964100711448997721, guid: 5cffa29826f7d974098e5ee9a296d420, type: 3}
   fits: Rifle,Shotgun,Launcher
   anchor: {x: 0, y: 0, z: 0}
-  eye: {x: 0, y: 0.051845334, z: 0.044995293}
+  eye: {x: 0, y: 0.051845334, z: 0.04874881}
   hipSpread: 1
-  adsSpread: 0.85
+  adsSpread: 1
   moveSpread: 1
   recoil: 1
-  adsTime: 1.1
+  adsTime: 0.98
   range: 1
   reload: 1
   magBonus: 0
-  reticle: 3
+  reticle: 1
   lensRadius: 0.015092266
-  zoom: 32
+  window: 0
+  windowAspect: 1
+  magnification: 1
+  tubeDepth: 0
+  zoom: 0
   suppressed: 0
   hidesFlash: 0
   bipod: 0

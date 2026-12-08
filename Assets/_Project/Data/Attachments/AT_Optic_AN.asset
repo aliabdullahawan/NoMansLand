@@ -19,16 +19,20 @@ MonoBehaviour:
   anchor: {x: 0, y: 0, z: 0}
   eye: {x: 0, y: 0.053416617, z: -0.0225}
   hipSpread: 1
-  adsSpread: 0.92
+  adsSpread: 1
   moveSpread: 1
   recoil: 1
-  adsTime: 1.03
+  adsTime: 1.02
   range: 1
   reload: 1
   magBonus: 0
   reticle: 2
   lensRadius: 0.011596452
-  zoom: 44
+  window: 0
+  windowAspect: 1
+  magnification: 1
+  tubeDepth: 0
+  zoom: 0
   suppressed: 0
   hidesFlash: 0
   bipod: 0

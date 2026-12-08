@@ -45,7 +45,7 @@ public static class ArmoryGuns
         {
             // ---- existing weapons (stats kept) on the realistic models
             new Def { id = "M4", asset = "WD_AR_M4", cls = A, mode = auto, sketch = true, fbx = Sk + "/M4/source/m4_commando.fbx", len = 0.78f,
-                      uGrip = 0.37f, uFore = 0.66f, uSight = 0.43f, uEject = 0.47f, uMag = 0.47f, scope = true, holo = true, hide = new[] { "mag", "mag4" }, magPart = "mag1", keepStats = true, allowOptic = false },
+                      uGrip = 0.37f, uFore = 0.66f, uSight = 0.43f, uEject = 0.47f, uMag = 0.47f, scope = true, holo = true, hide = new[] { "mag", "mag4" }, magPart = "mag1", keepStats = true },   // EOTech on the flat-top rail: an optic replaces it (GunRails)
             new Def { id = "M249", asset = "WD_LMG_M249", cls = WeaponClass.LMG, mode = auto, sketch = true, fbx = Sk + "/m249/source/model.fbx", len = 1.04f,
                       uGrip = 0.33f, uFore = 0.7f, uSight = 0.42f, uEject = 0.42f, uMag = 0.42f, scope = true, hide = new[] { "m249_diy_mod_2" }, fixPitch = 10.5f, keepStats = true, allowOptic = false },   // EOTech + inline magnifier on the model: aimed through the magnifier
             new Def { id = "AR_X", display = "Harrier DMR", asset = "WD_MR_SKS", cls = WeaponClass.MR, mode = semi, keepStats = true },
@@ -54,7 +54,7 @@ public static class ArmoryGuns
             new Def { id = "S1897", display = "M1897 Trench", asset = "WD_SG_S686", cls = WeaponClass.Shotgun, mode = bolt, sketch = true, fbx = Sk + "/S1897/source/Shotgun.fbx", len = 1.0f,
                       uGrip = 0.3f, uFore = 0.62f, uSight = 0.42f, uEject = 0.45f, uMag = 0.5f, keepStats = true, allowOptic = false },
             new Def { id = "MP5", asset = "WD_SMG_MP5", cls = WeaponClass.SMG, mode = auto, sketch = true, fbx = Sk + "/MP5/MP5_glb.fbx", len = 0.68f,
-                      uGrip = 0.49f, uFore = 0.86f, uSight = 0.43f, uEject = 0.55f, uMag = 0.6f, keepStats = true, allowOptic = false },
+                      uGrip = 0.49f, uFore = 0.86f, uSight = 0.43f, uEject = 0.55f, uMag = 0.6f, keepStats = true },   // its own mini red dot on a top rail (GunRails)
             new Def { id = "AWM", asset = "WD_SR_AWM", cls = WeaponClass.SR, mode = bolt, sketch = true, fbx = Sk + "/AWM/source/AWM.fbx", len = 1.2f,
                       uGrip = 0.3f, uFore = 0.56f, uSight = 0.4f, uEject = 0.45f, uMag = 0.4f, scope = true, keepStats = true, allowOptic = false },
             new Def { id = "Colt1911", asset = "WD_PT_M1911", cls = WeaponClass.Pistol, mode = semi, sketch = true, fbx = Sk + "/Colt1911/source/Colt1911_LP.fbx", len = 0.216f,
@@ -656,6 +656,8 @@ public static class ArmoryGuns
         gm.builtInHolo = d.scope && d.holo;   // e.g. the M4's EOTech: 1x, reticle only
         gm.scopeRadius = scopeR;
         foreach (Transform c in root.transform) c.localPosition -= grip;
+        string rails = GunRails.Apply(root, gm, d.id);   // top rail for the guns that came without one (M4, MP5)
+        if (rails != "no rail work") Debug.Log($"[Armory] {d.id} rails: {rails}");
         return root;
     }
 

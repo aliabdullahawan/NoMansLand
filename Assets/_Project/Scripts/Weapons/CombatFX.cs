@@ -60,13 +60,46 @@ public class CombatFX : MonoBehaviour
             _lights.Add(l); _lightEnd.Add(0f); _lightPeak.Add(0f);
         }
         _flat = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 1f));
-        var sh = Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Unlit");
-        _tracerMat = new Material(sh);
-        _tracerMat.color = new Color(1f, 0.82f, 0.5f, 0.9f);
+        var cat = WeaponCatalog.I;
+        if (cat != null && cat.muzzleFlashMat != null)
+        {
+            // glowing streak: additive like the muzzle flash, brighter than white so the bloom catches it
+            _tracerMat = new Material(cat.muzzleFlashMat) { name = "Tracer (runtime)" };
+            _tracerMat.SetTexture("_BaseMap", TracerTex());
+            _tracerMat.SetColor("_BaseColor", TracerGlow);
+        }
+        else
+        {
+            var sh = Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Unlit");
+            _tracerMat = new Material(sh);
+            _tracerMat.color = new Color(1f, 0.82f, 0.5f, 0.9f);
+        }
+    }
+
+    /// <summary>Tracers: how many of your own shots show one (1 = every shot), streak speed (m/s), longest streak (m),
+    /// glow colour (above 1 = blooms) and widths in first / third person.</summary>
+    public static float FpTracerChance = 1f, TracerSpeed = 520f, TracerMaxLen = 9f, TracerWidthFp = 0.022f, TracerWidth3p = 0.034f;
+    public static Color TracerGlow = new Color(2.4f, 1.85f, 1.25f, 1f);
+
+    // soft line across its width: a hot core with a glow around it (u along the streak, v across)
+    static Texture2D TracerTex()
+    {
+        const int W = 16, H = 32;
+        var px = new Color32[W * H];
+        for (int y = 0; y < H; y++)
+        {
+            float v = ((y + 0.5f) / H - 0.5f) * 2f;
+            float a = Mathf.Clamp01(Mathf.Exp(-Sq(v / 0.32f)) + 0.35f * Mathf.Exp(-Sq(v / 0.8f)));
+            for (int x = 0; x < W; x++) px[y * W + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+        }
+        var t = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "TracerLine" };
+        t.SetPixels32(px); t.Apply(false, true);
+        return t;
     }
 
     void Update()
     {
+        UpdateFlashes();
         float now = Time.time;
         for (int i = 0; i < _lights.Count; i++)
         {
@@ -80,7 +113,7 @@ public class CombatFX : MonoBehaviour
         foreach (var t in _tracers)
         {
             if (!t.on) continue;
-            t.t += dt * 420f;
+            t.t += dt * TracerSpeed;
             float total = Vector3.Distance(t.a, t.b);
             if (t.t - t.len > total) { t.on = false; t.lr.enabled = false; continue; }
             Vector3 d = (t.b - t.a).normalized;
@@ -321,6 +354,12 @@ public class CombatFX : MonoBehaviour
     {
         var cat = WeaponCatalog.I;
         if (w == null || cat == null || s.suppressed) return;
+        if (cat.muzzleFlashMat != null)
+        {
+            I.OwnFlash(w, s, point, rot, follow, firstPerson);
+            I.LightFlash(point, s.hidesFlash ? 1.1f : 2.86f, 6.6f, 0.05f);
+            return;
+        }
         float scale = Mathf.Max(0.2f, w.flashScale) * (s.hidesFlash ? 0.45f : 1f);
         var list = firstPerson && cat.muzzleFlashes != null && cat.muzzleFlashes.Length > 0 ? cat.muzzleFlashes : cat.muzzleFlashes3P;
         if (list == null || list.Length == 0) list = cat.muzzleFlashes;
@@ -339,6 +378,147 @@ public class CombatFX : MonoBehaviour
         }
         I.LightFlash(point, s.hidesFlash ? 1.2f : 3.2f, 7f, 0.06f);
     }
+
+    // ---------------------------------------------------------------- own muzzle flash
+    // A real muzzle flash lasts a frame or two: a white-hot core, a star of flame petals seen from behind and a short
+    // flame cone seen from the side. Built from additive quads (one facing back + three crossed along the barrel), with
+    // a random roll and size every shot. Size follows the gun (WeaponData.flashScale: pistol small .. sniper big); a
+    // flash hider leaves only a small core, a suppressor none. First person draws it on the gun layer, a bit smaller.
+    class FlashFx { public Transform t; public MeshRenderer mr; public float end, life; public Color col; }
+    readonly List<FlashFx> _flashFx = new List<FlashFx>();
+    Material _flashMat;
+    MaterialPropertyBlock _flashMpb;
+    static Mesh _flashMesh;
+    static Texture2D _flashTex;
+    public static float FlashLife = 0.045f, FlashFront = 0.165f, FlashLength = 0.242f;   // Dec 2026: 10 % bigger
+    static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+
+    void OwnFlash(WeaponData w, GunStats s, Vector3 point, Quaternion rot, Transform follow, bool firstPerson)
+    {
+        if (_flashMat == null)
+        {
+            _flashMat = new Material(WeaponCatalog.I.muzzleFlashMat) { name = "MuzzleFlash (runtime)" };
+            _flashMat.SetTexture("_BaseMap", FlashTex());
+            _flashMpb = new MaterialPropertyBlock();
+        }
+        FlashFx f = null;
+        for (int i = _flashFx.Count - 1; i >= 0; i--)
+        {
+            if (_flashFx[i].t == null) { _flashFx.RemoveAt(i); continue; }   // went away with its gun
+            if (f == null && !_flashFx[i].t.gameObject.activeSelf) f = _flashFx[i];
+        }
+        if (f == null)
+        {
+            var go = new GameObject("MuzzleFlash");
+            go.AddComponent<MeshFilter>().sharedMesh = FlashMesh();
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = _flashMat;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false;
+            f = new FlashFx { t = go.transform, mr = mr };
+            _flashFx.Add(f);
+        }
+        float k = Mathf.Max(0.3f, w.flashScale) * (firstPerson ? 0.8f : 1f) * Random.Range(0.85f, 1.15f);
+        float front = FlashFront * k * (s.hidesFlash ? 0.45f : 1f);
+        float len = FlashLength * k * (s.hidesFlash ? 0.35f : 1f) * (w.weaponClass == WeaponClass.Shotgun ? 0.8f : 1f);
+        f.t.gameObject.SetActive(true);
+        f.t.SetParent(null, false);
+        f.t.SetPositionAndRotation(point, rot * Quaternion.Euler(0f, 0f, Random.Range(0f, 360f)));
+        f.t.localScale = new Vector3(front, front, len);
+        if (follow != null)
+        {
+            f.t.SetParent(follow, true);
+            Vector3 ls = follow.lossyScale;
+            f.t.localScale = new Vector3(front / Mathf.Max(1e-4f, ls.x), front / Mathf.Max(1e-4f, ls.y), len / Mathf.Max(1e-4f, ls.z));
+        }
+        f.t.gameObject.layer = firstPerson ? ViewLayer : 0;
+        f.life = FlashLife * Random.Range(0.9f, 1.25f);
+        f.end = Time.time + f.life;
+        float hot = Random.Range(0.9f, 1.15f);
+        f.col = new Color(1.87f * hot, 1.375f * hot, 0.88f * hot, 1f);   // 10 % brighter
+        _flashMpb.SetColor(BaseColorId, f.col);
+        f.mr.SetPropertyBlock(_flashMpb);
+    }
+
+    void UpdateFlashes()
+    {
+        float now = Time.time;
+        foreach (var f in _flashFx)
+        {
+            if (f.t == null || !f.t.gameObject.activeSelf) continue;
+            float left = f.end - now;
+            if (left <= 0f) { f.t.gameObject.SetActive(false); continue; }
+            float a = Mathf.Clamp01(left / f.life);
+            _flashMpb.SetColor(BaseColorId, new Color(f.col.r * a, f.col.g * a, f.col.b * a, a));
+            f.mr.SetPropertyBlock(_flashMpb);
+        }
+    }
+
+    // +Z = out of the barrel. Front star quad (uv left half) + 3 flame planes crossed along Z (uv right half).
+    static Mesh FlashMesh()
+    {
+        if (_flashMesh != null) return _flashMesh;
+        var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
+        void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud)
+        {
+            int i = v.Count;
+            v.Add(a); v.Add(b); v.Add(c); v.Add(d); uv.Add(ua); uv.Add(ub); uv.Add(uc); uv.Add(ud);
+            tri.Add(i); tri.Add(i + 1); tri.Add(i + 2); tri.Add(i); tri.Add(i + 2); tri.Add(i + 3);
+        }
+        const float z0 = 0.02f;
+        Quad(new Vector3(-0.5f, -0.5f, z0), new Vector3(-0.5f, 0.5f, z0), new Vector3(0.5f, 0.5f, z0), new Vector3(0.5f, -0.5f, z0),
+             new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0f));
+        for (int k = 0; k < 3; k++)
+        {
+            float ang = k * 60f * Mathf.Deg2Rad;
+            Vector3 d = new Vector3(Mathf.Cos(ang), Mathf.Sin(ang), 0f) * 0.5f;
+            Quad(-d, -d + Vector3.forward, d + Vector3.forward, d,
+                 new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f));
+        }
+        _flashMesh = new Mesh { name = "MuzzleFlash" };
+        _flashMesh.SetVertices(v); _flashMesh.SetUVs(0, uv); _flashMesh.SetTriangles(tri, 0);
+        _flashMesh.RecalculateBounds();
+        return _flashMesh;
+    }
+
+    // 256 x 128: left = star seen from behind (5 petals + hot core), right = side flame (u across, v along the barrel)
+    static Texture2D FlashTex()
+    {
+        if (_flashTex != null) return _flashTex;
+        const int W = 256, H = 128;
+        var px = new Color32[W * H];
+        Color hotC = new Color(1f, 0.96f, 0.82f), edgeC = new Color(1f, 0.5f, 0.12f);
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++)
+            {
+                float i, t;
+                if (x < H)
+                {
+                    float dx = (x + 0.5f) / H - 0.5f, dy = (y + 0.5f) / H - 0.5f;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy) * 2f, th = Mathf.Atan2(dy, dx);
+                    float petal = Mathf.Pow(Mathf.Abs(Mathf.Cos(th * 2.5f)), 6f);
+                    float R = 0.25f + 0.7f * petal;
+                    i = (1f - ScopeOverlay.SS(R * 0.2f, R, r)) * 0.8f + Mathf.Exp(-Sq(r / 0.16f));
+                    t = Mathf.Clamp01(r / Mathf.Max(0.01f, R));
+                }
+                else
+                {
+                    float u = (x - H + 0.5f) / H, vv = (y + 0.5f) / H;
+                    float ax = Mathf.Abs(u - 0.5f);
+                    float hw = 0.05f + 0.3f * Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Min(1f, vv * 1.05f)), 0.7f) * (1f - 0.35f * vv);
+                    float along = (1f - ScopeOverlay.SS(0.5f, 1f, vv)) * ScopeOverlay.SS(0f, 0.05f, vv);
+                    i = Mathf.Exp(-Sq(ax / hw) * 2.2f) * along + Mathf.Exp(-Sq(vv / 0.16f)) * Mathf.Exp(-Sq(ax / 0.06f)) * 0.8f;
+                    t = Mathf.Clamp01(vv * 1.3f + ax);
+                }
+                i = Mathf.Clamp01(i);
+                Color c = Color.Lerp(hotC, edgeC, t) * i;
+                px[y * W + x] = new Color(c.r, c.g, c.b, i);
+            }
+        _flashTex = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, name = "MuzzleFlashTex" };
+        _flashTex.SetPixels32(px); _flashTex.Apply(true, false);
+        return _flashTex;
+    }
+
+    static float Sq(float v) => v * v;
 
     void LightFlash(Vector3 p, float intensity, float range, float time)
     {
@@ -364,17 +544,18 @@ public class CombatFX : MonoBehaviour
             var g = new GameObject("Tracer"); g.transform.SetParent(me.transform, false);
             var lr = g.AddComponent<LineRenderer>();
             lr.positionCount = 2; lr.useWorldSpace = true; lr.material = me._tracerMat;
+            lr.textureMode = LineTextureMode.Stretch;
             lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; lr.receiveShadows = false;
             lr.widthCurve = new AnimationCurve(new Keyframe(0f, 0.2f), new Keyframe(1f, 1f));
             lr.colorGradient = new Gradient
             {
-                colorKeys = new[] { new GradientColorKey(new Color(1f, 0.6f, 0.25f), 0f), new GradientColorKey(new Color(1f, 0.92f, 0.7f), 1f) },
-                alphaKeys = new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.9f, 1f) }
+                colorKeys = new[] { new GradientColorKey(new Color(1f, 0.55f, 0.2f), 0f), new GradientColorKey(new Color(1f, 0.95f, 0.8f), 1f) },
+                alphaKeys = new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 1f) }
             };
             t = new Tracer { lr = lr };
             me._tracers.Add(t);
         }
-        t.a = from; t.b = to; t.t = 0f; t.len = Mathf.Min(7f, Vector3.Distance(from, to) * 0.5f); t.on = true;
+        t.a = from; t.b = to; t.t = 0f; t.len = Mathf.Min(TracerMaxLen, Vector3.Distance(from, to) * 0.45f); t.on = true;
         t.lr.widthMultiplier = width;
         t.lr.SetPosition(0, from); t.lr.SetPosition(1, from);
         t.lr.enabled = true;
@@ -422,9 +603,9 @@ public class CombatFX : MonoBehaviour
             bool hitSomething = Cast(origin, d, 600f, shooter, out var hit);
             Vector3 end = hitSomething ? hit.point : origin + d * 400f;
             float dist = Vector3.Distance(origin, end);
-            // tracer: every rifle shot from 3rd person, every 3rd in first person (keeps the sight clear)
-            if (dist > 4f && (!firstPerson || Random.value < 0.35f) && (pellets == 1 || p < 2))
-                TracerLine(mp, end, firstPerson ? 0.012f : 0.022f);
+            // tracer: every shot from 3rd person, your own shots as FpTracerChance says (all by default)
+            if (dist > 4f && (!firstPerson || Random.value < FpTracerChance) && (pellets == 1 || p < 2))
+                TracerLine(mp, end, firstPerson ? TracerWidthFp : TracerWidth3p);
             if (hitSomething) Impact(hit, d);
         }
     }
@@ -563,6 +744,8 @@ public class CombatFX : MonoBehaviour
             me._holes.Enqueue(sp);
             Destroy(sp, 20f);
         }
+        // blood that stays: on the ground under / behind the target and on a wall behind it
+        Gore.HitSplats(point, dir);
     }
 
     // ------------------------------------------------------------------ explosions

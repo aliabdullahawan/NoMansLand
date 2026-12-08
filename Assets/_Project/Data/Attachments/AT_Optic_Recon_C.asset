@@ -12,23 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
   m_Name: AT_Optic_Recon_C
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: Scope C
+  displayName: 8x Scope Recon C
   slot: 0
   prefab: {fileID: 1750582695151273028, guid: 89329748b77738c4491bf419e6a7bc7d, type: 3}
   fits: Rifle,Launcher
   anchor: {x: 0, y: 0, z: 0}
-  eye: {x: 0, y: 0.046249997, z: -0.2065}
+  eye: {x: 0, y: 0.046249997, z: -0.20850001}
   hipSpread: 1
-  adsSpread: 0.75
-  moveSpread: 1.1
+  adsSpread: 1
+  moveSpread: 1
   recoil: 1
-  adsTime: 1.18
+  adsTime: 1.24
   range: 1
   reload: 1
   magBonus: 0
   reticle: 3
   lensRadius: 0.024436017
-  zoom: 14
+  window: 0
+  windowAspect: 1
+  magnification: 8
+  tubeDepth: 0
+  zoom: 7.5
   suppressed: 0
   hidesFlash: 0
   bipod: 0

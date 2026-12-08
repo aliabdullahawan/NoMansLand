@@ -29,6 +29,15 @@ public class AttachmentData : ScriptableObject
     public int reticle;
     [Tooltip("Optics: radius of the rear lens (prefab space, metres); sizes the scope picture")]
     public float lensRadius;
+    [Tooltip("Optics: shape the scope picture is cut to (0 round eyepiece, 1 rectangular window)")]
+    public int window;
+    [Tooltip("Optics: window width / height (rectangular windows)")]
+    public float windowAspect = 1f;
+    [Tooltip("Optics: magnification (1 = red dot / holo); zoom = 60 / magnification")]
+    public float magnification = 1f;
+    [Tooltip("1x tube sights: distance from the eye point back to the tube's rear opening (prefab space, metres). " +
+             "The view through the tube is drawn instead of its inside. 0 = open sight")]
+    public float tubeDepth;
     public float zoom;               // optics: ADS field of view (0 = keep the gun's)
     public bool suppressed;          // quieter, no flash
     public bool hidesFlash;

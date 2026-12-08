@@ -673,6 +673,10 @@ public static partial class MansLandBuilder
             float x = OasisC.x + Mathf.Cos(a) * 15.5f, z = OasisC.y + Mathf.Sin(a) * 15.5f;
             if (KeepFree(x, z, 0.4f) && !InPond(x, z, 0f)) { TorchStick(vill, x, z); Reserve(x, z, 0.8f); }
         }
+        // street lamps around the square (also addable to a saved map: Mans Land/Add Village Street Lights)
+        var lamps = new GameObject("VillageLamps").transform; lamps.SetParent(vill, false);
+        foreach (var s in VillageLampSpots())
+            if (Free(s.x, s.y, 1f)) { StreetLamp(lamps, s.x, s.y, s.z); Reserve(s.x, s.y, 1f); }
         foreach (var p in Scatter(new Rect(OasisC.x - 36f, OasisC.y - 36f, 72f, 72f), 22, 4f, (x, z) =>
                  { float d = Vector2.Distance(new Vector2(x, z), OasisC); return d > 12f && d < 34f && Free(x, z, 1.2f); }))
         {

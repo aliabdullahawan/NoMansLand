@@ -23,6 +23,9 @@ public static class HandGrip
     public static Vector3 LeftGuardNudge = new Vector3(-0.012f, -0.004f, 0f);
     public static float PostRadius = 0.017f;        // vertical fore grip
     public static Vector3 PistolSupportNudge = new Vector3(-0.036f, -0.02f, 0.004f);
+    // pistols: both hands a little further down the grip than a rifle hand, so the slide and sights stand clear above
+    // the gloves in first person (a high grip with bulky gloves hides most of a compact pistol)
+    public static float PistolHandsLower = 0.009f;
     // the support hand holds a long hand guard no further than this in front of the grip hand (metres): a shooter's
     // arm length, not the barrel length, sets where the left hand goes, so long rifles don't drag the shoulders forward
     public static float MaxSupportSpan = 0.34f;
@@ -52,7 +55,7 @@ public static class HandGrip
         float a = (pistol ? PistolRake : RifleRake) * Mathf.Deg2Rad;
         Vector3 down = new Vector3(0f, -Mathf.Cos(a), -Mathf.Sin(a));     // along the grip, downwards
         Vector3 fwd = new Vector3(0f, -Mathf.Sin(a), Mathf.Cos(a));       // across the grip, forwards
-        Vector3 palm = g + Vector3.right * (GripHalfWidth + RightPalmNudge.x) + down * RightPalmNudge.y + fwd * RightPalmNudge.z;
+        Vector3 palm = g + Vector3.right * (GripHalfWidth + RightPalmNudge.x) + down * (RightPalmNudge.y + (pistol ? PistolHandsLower : 0f)) + fwd * RightPalmNudge.z;
         return new Frame(palm, Hand(fwd, Vector3.left));
     }
 
@@ -68,7 +71,8 @@ public static class HandGrip
                 Vector3 fwd = new Vector3(0f, -Mathf.Sin(a), Mathf.Cos(a));
                 Vector3 g = gun != null && gun.grip != null ? gun.transform.InverseTransformPoint(gun.grip.position) : Vector3.zero;
                 Vector3 palmOut = new Vector3(0.92f, 0.38f, 0f);
-                return new Frame(g + PistolSupportNudge, Hand(fwd, palmOut));
+                Vector3 down = new Vector3(0f, -Mathf.Cos(a), -Mathf.Sin(a));
+                return new Frame(g + PistolSupportNudge + down * PistolHandsLower, Hand(fwd, palmOut));
             }
             case GripStyle.Vertical:
             {

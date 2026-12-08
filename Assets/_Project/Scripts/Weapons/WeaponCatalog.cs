@@ -26,10 +26,12 @@ public class WeaponCatalog : ScriptableObject
     public float grenadeDamage = 140f;
 
     [Header("Effects")]
+    public Material muzzleFlashMat;        // additive material for the game's own procedural muzzle flash (CombatFX)
     public GameObject[] muzzleFlashes;     // first-person flashes
     public GameObject[] muzzleFlashes3P;   // third-person flashes
     public GameObject impactDirt, impactConcrete, impactWood, impactMetal, impactSand, impactSoft;
     public GameObject bloodHit, bloodSplat;
+    public Material bloodDecal;            // wet blood decals (Gore): pool shapes bottom row, splat shapes top row
     public GameObject explosion, explosionGround, launcherExplosion;
     public GameObject casingRifle, casingPistol, casingShell;
     public Vector3 flashEuler;             // correction so the flash points out of the barrel

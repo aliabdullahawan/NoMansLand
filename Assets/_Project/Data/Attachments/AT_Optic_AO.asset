@@ -12,23 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
   m_Name: AT_Optic_AO
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: Scope AO
+  displayName: 3x Scope AO
   slot: 0
   prefab: {fileID: 1050398580291438393, guid: 136391ec3db554146951efcdccec5d29, type: 3}
   fits: Rifle,Shotgun,Launcher
   anchor: {x: 0, y: 0, z: 0}
-  eye: {x: 0, y: 0.056750014, z: -0.101624995}
+  eye: {x: 0, y: 0.056750014, z: -0.102625005}
   hipSpread: 1
-  adsSpread: 0.75
-  moveSpread: 1.1
+  adsSpread: 1
+  moveSpread: 1
   recoil: 1
-  adsTime: 1.18
+  adsTime: 1.09
   range: 1
   reload: 1
   magBonus: 0
   reticle: 3
   lensRadius: 0.01690492
-  zoom: 24.875002
+  window: 0
+  windowAspect: 1
+  magnification: 3
+  tubeDepth: 0
+  zoom: 20
   suppressed: 0
   hidesFlash: 0
   bipod: 0

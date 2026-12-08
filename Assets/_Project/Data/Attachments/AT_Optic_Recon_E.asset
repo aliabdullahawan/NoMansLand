@@ -12,23 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
   m_Name: AT_Optic_Recon_E
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: Scope E
+  displayName: 4x Scope Recon E
   slot: 0
   prefab: {fileID: 4103482119836694648, guid: 993143847207fac4390f4057421dc9d5, type: 3}
   fits: Rifle,Launcher
   anchor: {x: 0, y: 0, z: 0}
-  eye: {x: 0, y: 0.051249996, z: -0.124}
+  eye: {x: 0, y: 0.051249996, z: -0.126}
   hipSpread: 1
-  adsSpread: 0.75
-  moveSpread: 1.1
+  adsSpread: 1
+  moveSpread: 1
   recoil: 1
-  adsTime: 1.18
+  adsTime: 1.12
   range: 1
   reload: 1
   magBonus: 0
   reticle: 3
   lensRadius: 0.019555964
-  zoom: 22.812502
+  window: 0
+  windowAspect: 1
+  magnification: 4
+  tubeDepth: 0
+  zoom: 15
   suppressed: 0
   hidesFlash: 0
   bipod: 0

@@ -12,23 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
   m_Name: AT_Optic_S
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: Magnified S
+  displayName: 2x Scope S
   slot: 0
   prefab: {fileID: 5854160464916036016, guid: 082f53fbb45c11946a30c32f5cbefef7, type: 3}
   fits: Rifle,Shotgun,Launcher
   anchor: {x: 0, y: 0, z: 0}
-  eye: {x: 0, y: 0.064375006, z: -0.06375002}
+  eye: {x: 0, y: 0.064375006, z: -0.06600001}
   hipSpread: 1
-  adsSpread: 0.85
+  adsSpread: 1
   moveSpread: 1
   recoil: 1
-  adsTime: 1.1
+  adsTime: 1.06
   range: 1
   reload: 1
   magBonus: 0
   reticle: 3
-  lensRadius: 0.013574309
-  zoom: 32
+  lensRadius: 0.013685
+  window: 1
+  windowAspect: 1
+  magnification: 2
+  tubeDepth: 0
+  zoom: 30
   suppressed: 0
   hidesFlash: 0
   bipod: 0

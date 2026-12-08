@@ -12,23 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
   m_Name: AT_WWII_Optic_Close_Range_A
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: Magnified WWII Optic Close Range A
+  displayName: Red Dot WWII Close Range A
   slot: 0
   prefab: {fileID: 7641039901260831241, guid: e92bf723917161844a0aebea0c93c545, type: 3}
   fits: Rifle
   anchor: {x: 0, y: 0, z: 0}
-  eye: {x: 0, y: 0.038, z: 0.072500005}
+  eye: {x: 0, y: 0.038, z: 0.073000014}
   hipSpread: 1
-  adsSpread: 0.85
+  adsSpread: 1
   moveSpread: 1
   recoil: 1
-  adsTime: 1.1
+  adsTime: 0.98
   range: 1
   reload: 1
   magBonus: 0
-  reticle: 3
+  reticle: 1
   lensRadius: 0.01756477
-  zoom: 32
+  window: 0
+  windowAspect: 1
+  magnification: 1
+  tubeDepth: 0
+  zoom: 0
   suppressed: 0
   hidesFlash: 0
   bipod: 0

@@ -103,12 +103,14 @@ public class TimeOfDayApplier : MonoBehaviour
             _sun.transform.rotation = Quaternion.Euler(p.sunPitch, p.sunYaw, 0f);
             _sun.color = p.sunColor;
             _sun.intensity = p.sunIntensity;
-            _sun.shadowStrength = p.shadowStrength;
+            _sun.shadowStrength = Mathf.Min(1f, p.shadowStrength + 0.2f);   // darker, clearer shadows
         }
         RenderSettings.ambientMode = AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = p.ambientSky;
-        RenderSettings.ambientEquatorColor = p.ambientEquator;
-        RenderSettings.ambientGroundColor = p.ambientGround;
+        // less fill light in daylight so shadows (your own too) read darker; night keeps its ambient
+        float fill = Mathf.Lerp(0.78f, 1f, p.darkness);
+        RenderSettings.ambientSkyColor = p.ambientSky * fill;
+        RenderSettings.ambientEquatorColor = p.ambientEquator * fill;
+        RenderSettings.ambientGroundColor = p.ambientGround * fill;
         RenderSettings.reflectionIntensity = p.reflections;
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.Linear;

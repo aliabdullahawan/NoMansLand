@@ -12,15 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
   m_Name: AT_Optic_Recon_Distance Measuring Equipment_B
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: Scope Distance Measuring Equipment B
+  displayName: (unused) Recon Distance Measuring Equipment B
   slot: 0
   prefab: {fileID: 3046558953567238371, guid: 1fa66e789c51b6146bfa9423aa90c2f9, type: 3}
-  fits: Rifle,Launcher
+  fits: 
   anchor: {x: 0, y: 0, z: 0}
   eye: {x: 0, y: 0.054687403, z: -0.02474999}
   hipSpread: 1
-  adsSpread: 0.75
-  moveSpread: 1.1
+  adsSpread: 1
+  moveSpread: 1
   recoil: 1
   adsTime: 1.18
   range: 1
@@ -28,6 +28,10 @@ MonoBehaviour:
   magBonus: 0
   reticle: 3
   lensRadius: 0
+  window: 0
+  windowAspect: 1
+  magnification: 1
+  tubeDepth: 0
   zoom: 26
   suppressed: 0
   hidesFlash: 0

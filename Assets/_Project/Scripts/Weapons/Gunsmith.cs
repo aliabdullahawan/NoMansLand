@@ -65,13 +65,12 @@ public static class Gunsmith
     {
         var s = new GunStats();
         if (w == null) return s;
-        s.hipSpread = w.hipSpread; s.adsSpread = w.adsSpread; s.moveSpread = w.moveSpreadAdd;
+        s.hipSpread = w.hipSpread; s.adsSpread = 1f; s.moveSpread = w.moveSpreadAdd;   // adsSpread: attachment multiplier first
         s.recoil = 1f; s.adsTime = w.adsTime; s.adsFov = w.adsFov;
         s.magSize = w.magSize; s.reloadTime = w.reloadTime;
         s.falloffStart = w.falloffStart; s.falloffEnd = w.falloffEnd;
         s.mobility = 1f;
-        if (mods == null) return s;
-        foreach (var a in mods)
+        if (mods != null) foreach (var a in mods)
         {
             if (a == null || !a.Fits(w)) continue;
             s.hipSpread *= a.hipSpread; s.adsSpread *= a.adsSpread; s.moveSpread *= a.moveSpread;
@@ -85,6 +84,10 @@ public static class Gunsmith
             // heavier handling slows the soldier a little
             s.mobility *= Mathf.Lerp(1f, 0.97f, Mathf.Clamp01((a.adsTime - 1f) * 4f));
         }
+        // aimed cone from the gun's class accuracy (WeaponData.AdsCone); barrel / muzzle parts still nudge it,
+        // shotguns follow their (choked) hip cone instead
+        bool shotgun = w.weaponClass == WeaponClass.Shotgun;
+        s.adsSpread = w.AdsCone(s.hipSpread) * (shotgun ? 1f : s.adsSpread);
         return s;
     }
 

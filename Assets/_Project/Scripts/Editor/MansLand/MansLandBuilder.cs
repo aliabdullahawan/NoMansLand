@@ -113,6 +113,7 @@ public static partial class MansLandBuilder
         BuildCoast();
         RoadLamps();
         BuildZipLines();
+        Debug.Log("[MansLand] " + HomeAndRoadLights());
         BuildSpawnsAndSectors();
         BuildLighting();
         BuildRuntime();
@@ -497,14 +498,14 @@ public static partial class MansLandBuilder
         // one colour grade per preset; TimeOfDayApplier sets the weights (only one is 1 at a time)
         var vols = new[]
         {
-            TodVolume(lighting, "Dawn", 0f, 0.25f, 12f, -2f, 15f, 4f, new Color(1f, 0.94f, 0.86f), 0.7f, 0.95f, 0.2f),
-            TodVolume(lighting, "Morning", 0f, 0.15f, 10f, 0f, 5f, 0f, Color.white, 0.4f, 1.1f, 0.15f),
-            TodVolume(lighting, "Noon", 1f, 0.2f, 10f, -4f, 4f, 0f, Color.white, 0.35f, 1.1f, 0.15f),
-            TodVolume(lighting, "Cloudy", 0f, 0.25f, 12f, -10f, -2f, 0f, Color.white, 0.3f, 1.1f, 0.18f),
-            TodVolume(lighting, "Overcast", 0f, 0.35f, 8f, -18f, -6f, 0f, new Color(0.95f, 0.97f, 1f), 0.25f, 1.1f, 0.2f),
-            TodVolume(lighting, "Storm", 0f, 0.3f, 18f, -30f, -12f, 2f, new Color(0.86f, 0.9f, 0.98f), 0.4f, 1f, 0.3f),
-            TodVolume(lighting, "Dusk", 0f, 0.25f, 14f, 0f, 22f, 6f, new Color(1f, 0.9f, 0.82f), 0.8f, 0.9f, 0.25f),
-            TodVolume(lighting, "Night", 0f, 0.95f, 6f, -22f, -18f, 0f, new Color(0.86f, 0.92f, 1.05f), 1.1f, 0.8f, 0.3f),
+            TodVolume(lighting, "Dawn", 0f, 0.25f, 12f, -2f, 15f, 4f, new Color(1f, 0.94f, 0.86f), 0.42f, 1.05f, 0.2f),
+            TodVolume(lighting, "Morning", 0f, 0.15f, 10f, 0f, 5f, 0f, Color.white, 0.24f, 1.2f, 0.15f),
+            TodVolume(lighting, "Noon", 1f, 0.2f, 10f, -4f, 4f, 0f, Color.white, 0.2f, 1.2f, 0.15f),
+            TodVolume(lighting, "Cloudy", 0f, 0.25f, 12f, -10f, -2f, 0f, Color.white, 0.18f, 1.2f, 0.18f),
+            TodVolume(lighting, "Overcast", 0f, 0.35f, 8f, -18f, -6f, 0f, new Color(0.95f, 0.97f, 1f), 0.15f, 1.2f, 0.2f),
+            TodVolume(lighting, "Storm", 0f, 0.3f, 18f, -30f, -12f, 2f, new Color(0.86f, 0.9f, 0.98f), 0.24f, 1.1f, 0.3f),
+            TodVolume(lighting, "Dusk", 0f, 0.25f, 14f, 0f, 22f, 6f, new Color(1f, 0.9f, 0.82f), 0.48f, 1.0f, 0.25f),
+            TodVolume(lighting, "Night", 0f, NightExposure, 6f, -22f, -18f, 0f, new Color(0.86f, 0.92f, 1.05f), 0.6f, 0.9f, 0.3f),
         };
         AssetDatabase.SaveAssets();
         so = new SerializedObject(tod);

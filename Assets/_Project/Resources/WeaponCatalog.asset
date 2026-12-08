@@ -340,6 +340,7 @@ MonoBehaviour:
   grenadeFuse: 3.2
   grenadeRadius: 7.5
   grenadeDamage: 140
+  muzzleFlashMat: {fileID: 2100000, guid: 87fbeb0c73bb1914b976745eaa480058, type: 2}
   muzzleFlashes:
   - {fileID: 100006, guid: 30b4cc2728d8cec499fad63ba93785a4, type: 3}
   - {fileID: 100000, guid: 03a4a1935a9f4454c861dfa0aa6df562, type: 3}
@@ -356,6 +357,7 @@ MonoBehaviour:
   impactSoft: {fileID: 100002, guid: 957385c45b877e645a128e11a3efb2f9, type: 3}
   bloodHit: {fileID: 8086314461076744572, guid: d8a3bd14b7eb0b04894e617225311e7a, type: 3}
   bloodSplat: {fileID: 8086314461076744572, guid: 93d688dc3ea0c55459b8e9d957c68fd3, type: 3}
+  bloodDecal: {fileID: 2100000, guid: f9ef0e4fad2fa154596fee8ffe6d5c90, type: 2}
   explosion: {fileID: 100004, guid: b46890100828db6429ff69c322b45893, type: 3}
   explosionGround: {fileID: 100006, guid: 93485fd5fc2ccf2439cb3239186f6382, type: 3}
   launcherExplosion: {fileID: 100014, guid: 5332791ebce075d4a9e56f4581e7fb47, type: 3}

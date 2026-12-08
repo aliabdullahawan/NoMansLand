@@ -13,7 +13,10 @@ using UnityEngine.Rendering.Universal;
 public class ViewModel : MonoBehaviour
 {
     public static readonly Vector3 HipRifle = new Vector3(0.13f, -0.175f, 0.30f);
-    public static readonly Vector3 HipPistol = new Vector3(0.11f, -0.17f, 0.38f);
+    public static Vector3 HipPistol = new Vector3(0.085f, -0.15f, 0.31f);
+    /// <summary>Pistols: eye to the rear sight when aimed (irons / pistol dot). Close enough that the pistol reads
+    /// clearly over the hands (about what BF / COD / Tarkov show), the arms bent a little.</summary>
+    public static float PistolIronEye = 0.27f, PistolDotEye = 0.25f;
     /// <summary>Right shoulder pocket in camera space: where a rifle's butt sits at the hip.</summary>
     public static Vector3 ShoulderPocket = new Vector3(0.155f, -0.215f, -0.03f);
     /// <summary>Aimed, the right-hand grip is at least this far in front of the eye (keeps the sleeve out of view).</summary>
@@ -65,7 +68,14 @@ public class ViewModel : MonoBehaviour
     /// Gun pose in camera space without the procedural extras: hip (rifle butt in the shoulder pocket, pistol held
     /// out) blended into aim-down-sights (sight / optic eye on the camera axis). Shared with the armory showcase.
     /// </summary>
-    public static void BasePose(GunModel gun, bool pistol, float ads, out Vector3 pos, out Quaternion rot, out Vector3 gripL, out Quaternion baseRot)
+    /// <summary>Screen height share of the scope picture (above 2x / 2x) and how much closer 1x sights come (1.1 = 10 % bigger).</summary>
+    public static float ScopeFill = 0.85f, ScopeFill2x = 0.72f, DotCloser = 1.1f;
+    /// <summary>Tube red dots: share of the screen height the view through the tube takes when aimed.</summary>
+    public static float TubeFill = 0.56f;
+    /// <summary>Camera field of view while aiming a magnified scope (default 60 x 0.88, see WeaponController).</summary>
+    public const float PipFov = 52.8f;
+
+    public static void BasePose(GunModel gun, bool pistol, float ads, out Vector3 pos, out Quaternion rot, out Vector3 gripL, out Quaternion baseRot, float adsFov = 50f)
     {
         Transform gt = gun.transform;
         gripL = gun.grip != null ? gt.InverseTransformPoint(gun.grip.position) : Vector3.zero;
@@ -78,7 +88,23 @@ public class ViewModel : MonoBehaviour
         Quaternion eyeRotL = eye != null ? Quaternion.Inverse(gt.rotation) * eye.rotation : Quaternion.identity;
         Quaternion adsRot = Quaternion.Inverse(eyeRotL);
         bool scope = gun.SightKind == ScopeOverlay.Kind.Scope;
-        float eyeDist = scope ? 0.075f : gun.HasOptic || gun.builtInHolo ? (pistol ? 0.33f : 0.12f) : pistol ? 0.40f : 0.14f;
+        float eyeDist;
+        if (scope)
+        {
+            // magnified: the eyepiece comes up to the eye until the scope picture fills ScopeFill of the screen height
+            // (85 % above 2x, 72 % for 2x sights); the camera looks through the scope at PipFov (WeaponController)
+            float fill = gun.Magnification > 2.4f ? ScopeFill : ScopeFill2x;
+            // built-in scopes: their eyecup reaches behind the sight point, keep the eye clear of it
+            float minDist = gun.Optic == null ? 0.075f : 0.045f;
+            eyeDist = Mathf.Clamp(gun.LensRadius / (fill * Mathf.Tan(PipFov * 0.5f * Mathf.Deg2Rad)), minDist, 0.14f);
+        }
+        else if (gun.TubeDepth > 0f && !pistol)
+        {
+            // tube red dot: the eye stays back from the tube until its rear opening is TubeFill of the screen height
+            float rear = gun.LensRadius * 1.08f / (TubeFill * Mathf.Tan(Mathf.Clamp(adsFov, 20f, 90f) * 0.5f * Mathf.Deg2Rad));
+            eyeDist = Mathf.Clamp(gun.TubeDepth + rear, 0.09f, 0.2f);
+        }
+        else eyeDist = gun.ReflexSight ? (pistol ? PistolDotEye : 0.12f / DotCloser) : pistol ? PistolIronEye : 0.14f;
         // the gun slides forward along the sight line until the grip hand is clear of the eye; a grip far below the
         // sight line (tall optics, scopes on high mounts) is out of view anyway and keeps the normal eye relief
         Vector3 gripC = adsRot * (gripL - eyeL);
@@ -197,7 +223,7 @@ public class ViewModel : MonoBehaviour
 
         // ---------- hip and ADS poses (gun space: +Z barrel)
         Transform gt = _gun.transform;
-        BasePose(_gun, pistol, ads, out Vector3 pos, out Quaternion rot, out Vector3 gripL, out Quaternion baseRot);
+        BasePose(_gun, pistol, ads, out Vector3 pos, out Quaternion rot, out Vector3 gripL, out Quaternion baseRot, _wc.AdsFov);
 
         // ---------- wall: pull the gun back (and tip it up) instead of pushing it through the wall
         float reach = _gun.length * 0.75f + 0.1f;
@@ -276,7 +302,8 @@ public class ViewModel : MonoBehaviour
 
         // sight picture (scope image / red dot), placed on the gun's eye point after the gun has moved this frame
         bool canAim = !_wc.IsReloading && _grenadeW < 0.02f && _wall < 0.3f && Cursor.lockState == CursorLockMode.Locked;
-        _scope.Show(canAim ? _gun.SightKind : ScopeOverlay.Kind.None, _wc.AdsBlend, _main, _main, _gun.Eye, _gun.LensRadius, _wc.AdsFov, _wc.DefaultFov);
+        _scope.Show(canAim ? _gun.SightKind : ScopeOverlay.Kind.None, _wc.AdsBlend, _main, _main, _gun.Eye, _gun.LensRadius, _wc.AdsFov, _wc.DefaultFov,
+                    _gun.SightWindow, _gun.SightAspect, _gun.Magnification > 2.4f ? ScopeFill : ScopeFill2x, _gun.TubeDepth);
 
         // ---------- grenade in hand
         if (_grenade != null && _grenade.activeSelf)

@@ -12,23 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
   m_Name: AT_Optic_L_2
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: Scope L 2
+  displayName: 3x Scope L 2
   slot: 0
   prefab: {fileID: 4382036638182481312, guid: aa1015beaa73f0a4fb24b7f8a5be7c3c, type: 3}
   fits: Rifle,Shotgun,Launcher
   anchor: {x: 0, y: 0, z: 0}
-  eye: {x: 0, y: 0.05622411, z: -0.10000001}
+  eye: {x: 0, y: 0.056224115, z: -0.103499986}
   hipSpread: 1
-  adsSpread: 0.75
-  moveSpread: 1.1
+  adsSpread: 1
+  moveSpread: 1
   recoil: 1
-  adsTime: 1.18
+  adsTime: 1.09
   range: 1
   reload: 1
   magBonus: 0
   reticle: 3
-  lensRadius: 0.015870001
-  zoom: 17.018753
+  lensRadius: 0.015547209
+  window: 0
+  windowAspect: 1
+  magnification: 3
+  tubeDepth: 0
+  zoom: 20
   suppressed: 0
   hidesFlash: 0
   bipod: 0

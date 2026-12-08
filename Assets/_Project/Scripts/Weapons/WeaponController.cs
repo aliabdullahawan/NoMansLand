@@ -353,7 +353,19 @@ public class WeaponController : NetworkBehaviour
             float fov = PipScope ? Mathf.Max(AdsFov, _defaultFov * 0.88f) : AdsFov;
             _camera.fieldOfView = Mathf.Lerp(_defaultFov, fov, _adsBlend);
         }
+
+        // mouse look slows down with the zoom you look through (the scope's magnification, or the narrower aim view of
+        // open sights), so the reticle crosses a target about as fast as the hip cross-hair does
+        float zoom = Mathf.Max(1f, _defaultFov / Mathf.Max(1f, AdsFov));
+        float full = PipScope ? Mathf.Pow(zoom, -AdsLookPower)
+                              : Mathf.Tan(Mathf.Min(AdsFov, _defaultFov) * 0.5f * Mathf.Deg2Rad) / Mathf.Tan(_defaultFov * 0.5f * Mathf.Deg2Rad);
+        LookScale = Mathf.Lerp(1f, Mathf.Clamp(full, 0.08f, 1f), _adsBlend);
     }
+
+    /// <summary>Mouse look multiplier for the current aim (1 at the hip).</summary>
+    public float LookScale { get; private set; } = 1f;
+    /// <summary>Scoped look speed = (1 / magnification) ^ this (1 = exact, lower = a little quicker at high zoom).</summary>
+    public static float AdsLookPower = 0.9f;
 
     /// <summary>Set each frame by the view model when the fitted sight is a magnified scope.</summary>
     [System.NonSerialized] public bool PipScope;
@@ -641,20 +653,33 @@ public class WeaponController : NetworkBehaviour
 
     public float CameraFov => _camera != null ? _camera.fieldOfView : _defaultFov;
 
+    /// <summary>Accuracy lost (share of the reference cone) when walking while aiming down sights.</summary>
+    public static float AdsMovePenalty = 0.05f;
+
     float SpreadDeg(WeaponData w, GunStats st)
     {
         bool auto = w.fireMode == FireMode.Auto;
         float spreadDeg = _isAds ? st.adsSpread : st.hipSpread;
 
-        // CS-style accuracy:
-        // - running ruins accuracy (stand still / crouch / counter-strafe to hit)
-        float movePenalty = _motor.Speed01 * st.moveSpread * (auto ? 3f : 2.5f);
-        if (_motor.Speed01 < 0.12f) movePenalty = 0f;            // stopped = accurate
-        spreadDeg += movePenalty;
-        // - in the air: very inaccurate
+        float move = _motor.Speed01 < 0.12f ? 0f : _motor.Speed01;   // stopped = accurate
+        float kick = Mathf.Lerp(0.6f, 1f, Mathf.Clamp01(st.recoil));
+        if (_isAds)
+        {
+            // aimed: walking costs about 5 accuracy points (95 -> 90 %, 90 -> 85 %, 85 -> 80 %), a shotgun 10 % of its cone
+            float walk = Mathf.InverseLerp(0.12f, 0.62f, move);
+            spreadDeg += walk * (w.weaponClass == WeaponClass.Shotgun ? st.hipSpread * 0.1f : AdsMovePenalty * WeaponData.AdsReferenceCone);
+            // long sprays open the aimed cone a little (at most ~13 points after 10 shots)
+            if (auto) spreadDeg += Mathf.Min(_shotIndex, 10) * 0.02f * kick;
+        }
+        else
+        {
+            // CS-style hip fire: running ruins accuracy (stand still / crouch / counter-strafe to hit)
+            spreadDeg += move * st.moveSpread * (auto ? 3f : 2.5f);
+            // spray bloom: each shot in a spray widens the cone (first shot is pinpoint)
+            if (auto) spreadDeg += Mathf.Min(_shotIndex, 14) * 0.12f * kick;
+        }
+        // in the air: very inaccurate
         if (!_motor.IsGrounded) spreadDeg += 6f;
-        // - spray bloom: each shot in a spray widens the cone (first shot is pinpoint)
-        if (auto) spreadDeg += Mathf.Min(_shotIndex, 14) * (_isAds ? 0.06f : 0.12f) * Mathf.Lerp(0.6f, 1f, Mathf.Clamp01(st.recoil));
         // - crouching steadies (a bipod even more)
         if (_motor.IsCrouching) spreadDeg *= st.bipod ? 0.6f : 0.8f;
         return spreadDeg;

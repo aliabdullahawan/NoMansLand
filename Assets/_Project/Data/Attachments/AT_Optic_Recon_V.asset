@@ -12,15 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
   m_Name: AT_Optic_Recon_V
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: Scope V
+  displayName: 6x Scope Recon V
   slot: 0
   prefab: {fileID: 161494628517903033, guid: 6ba191973dac1404baa71a4cb836c3b2, type: 3}
   fits: Rifle,Launcher
   anchor: {x: 0, y: 0, z: 0}
-  eye: {x: 0, y: 0.054, z: -0.15749997}
+  eye: {x: 0, y: 0.054, z: -0.1585}
   hipSpread: 1
-  adsSpread: 0.75
-  moveSpread: 1.1
+  adsSpread: 1
+  moveSpread: 1
   recoil: 1
   adsTime: 1.18
   range: 1
@@ -28,7 +28,11 @@ MonoBehaviour:
   magBonus: 0
   reticle: 3
   lensRadius: 0.01891951
-  zoom: 17.75
+  window: 0
+  windowAspect: 1
+  magnification: 6
+  tubeDepth: 0
+  zoom: 10
   suppressed: 0
   hidesFlash: 0
   bipod: 0

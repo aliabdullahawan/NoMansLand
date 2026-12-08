@@ -12,23 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
   m_Name: AT_Optic_AM
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: Scope AM
+  displayName: 4x Scope AM
   slot: 0
   prefab: {fileID: 9204349125060691241, guid: 4fda3fc0efc0ce749b333e9718f58631, type: 3}
   fits: Rifle,Shotgun,Launcher
   anchor: {x: 0, y: 0, z: 0}
-  eye: {x: 0, y: 0.057499997, z: -0.14375001}
+  eye: {x: 0, y: 0.057499997, z: -0.14600001}
   hipSpread: 1
-  adsSpread: 0.75
-  moveSpread: 1.1
+  adsSpread: 1
+  moveSpread: 1
   recoil: 1
-  adsTime: 1.18
+  adsTime: 1.12
   range: 1
   reload: 1
   magBonus: 0
   reticle: 3
   lensRadius: 0.018934745
-  zoom: 23.1875
+  window: 0
+  windowAspect: 1
+  magnification: 4
+  tubeDepth: 0
+  zoom: 15
   suppressed: 0
   hidesFlash: 0
   bipod: 0

@@ -12,23 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
   m_Name: AT_Optic_AG
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: Magnified AG
+  displayName: Red Dot AG
   slot: 0
   prefab: {fileID: 8062647246964800252, guid: e45d1ccdbe04ed044b8e1f08d5bb72e6, type: 3}
   fits: Rifle,Shotgun,Launcher
   anchor: {x: 0, y: 0, z: 0}
-  eye: {x: 0, y: 0.042499997, z: -0.06875}
+  eye: {x: 0, y: 0.042499997, z: -0.0025000032}
   hipSpread: 1
-  adsSpread: 0.85
+  adsSpread: 1
   moveSpread: 1
   recoil: 1
-  adsTime: 1.1
+  adsTime: 0.98
   range: 1
   reload: 1
   magBonus: 0
-  reticle: 3
+  reticle: 1
   lensRadius: 0.020246562
-  zoom: 32
+  window: 0
+  windowAspect: 1
+  magnification: 1
+  tubeDepth: 0.0725
+  zoom: 0
   suppressed: 0
   hidesFlash: 0
   bipod: 0

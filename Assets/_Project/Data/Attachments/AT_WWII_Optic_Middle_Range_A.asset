@@ -12,23 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
   m_Name: AT_WWII_Optic_Middle_Range_A
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: Magnified WWII Optic Middle Range A
+  displayName: 2x Scope WWII Middle Range A
   slot: 0
   prefab: {fileID: 6358502861930737025, guid: 04a94a3d2e04e494fbe6b02800891473, type: 3}
   fits: Rifle
   anchor: {x: 0, y: 0, z: 0}
-  eye: {x: 0, y: 0.09200001, z: -0.092999995}
+  eye: {x: 0, y: 0.09200001, z: -0.0955}
   hipSpread: 1
-  adsSpread: 0.85
+  adsSpread: 1
   moveSpread: 1
   recoil: 1
-  adsTime: 1.1
+  adsTime: 1.06
   range: 1
   reload: 1
   magBonus: 0
   reticle: 3
-  lensRadius: 0.010417079
-  zoom: 32
+  lensRadius: 0.012
+  window: 0
+  windowAspect: 1
+  magnification: 2
+  tubeDepth: 0
+  zoom: 30
   suppressed: 0
   hidesFlash: 0
   bipod: 0

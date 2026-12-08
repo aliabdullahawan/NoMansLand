@@ -12,14 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
   m_Name: AT_Optic_Y
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: Red Dot Y
+  displayName: (unused) Y
   slot: 0
   prefab: {fileID: 3479036356271054655, guid: b990e672dd89bcf4589948b5a0a7e612, type: 3}
-  fits: Rifle,Shotgun,Launcher
+  fits: 
   anchor: {x: 0, y: 0, z: 0}
   eye: {x: 0, y: 0.041059226, z: 0.017499775}
   hipSpread: 1
-  adsSpread: 0.95
+  adsSpread: 1
   moveSpread: 1
   recoil: 1
   adsTime: 0.98
@@ -28,6 +28,10 @@ MonoBehaviour:
   magBonus: 0
   reticle: 1
   lensRadius: 0.01238153
+  window: 0
+  windowAspect: 1
+  magnification: 1
+  tubeDepth: 0
   zoom: 0
   suppressed: 0
   hidesFlash: 0
