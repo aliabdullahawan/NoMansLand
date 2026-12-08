@@ -254,7 +254,8 @@ public class GunModel : MonoBehaviour
             Vector3 a = _laser.transform.position, d = transform.forward;
             Vector3 b;
             var cam = Camera.main;
-            if (gameObject.layer == CombatFX.ViewLayer && cam != null)
+            var pm = GetComponentInParent<PlayerMotor>();
+            if (gameObject.layer == CombatFX.ViewLayer && cam != null && (pm == null || !pm.IsSprinting))
             {
                 // first person: the beam meets the crosshair (where the shot goes), not a parallel line beside it
                 Transform ct = cam.transform;
