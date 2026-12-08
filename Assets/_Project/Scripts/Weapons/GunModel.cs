@@ -252,7 +252,16 @@ public class GunModel : MonoBehaviour
         {
             // along the barrel: attachment models are turned to fit their rail, so their own forward can point anywhere
             Vector3 a = _laser.transform.position, d = transform.forward;
-            Vector3 b = Physics.Raycast(a, d, out var hit, 80f, ~(1 << 2), QueryTriggerInteraction.Ignore) ? hit.point : a + d * 80f;
+            Vector3 b;
+            var cam = Camera.main;
+            if (gameObject.layer == CombatFX.ViewLayer && cam != null)
+            {
+                // first person: the beam meets the crosshair (where the shot goes), not a parallel line beside it
+                Transform ct = cam.transform;
+                Vector3 o = ct.position + ct.forward * 0.6f;
+                b = Physics.Raycast(o, ct.forward, out var ch, 80f, ~((1 << 2) | (1 << CombatFX.ViewLayer)), QueryTriggerInteraction.Ignore) ? ch.point : ct.position + ct.forward * 80f;
+            }
+            else b = Physics.Raycast(a, d, out var hit, 80f, ~(1 << 2), QueryTriggerInteraction.Ignore) ? hit.point : a + d * 80f;
             _laser.SetPosition(0, a); _laser.SetPosition(1, b);
         }
     }
