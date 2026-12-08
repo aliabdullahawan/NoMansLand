@@ -45,6 +45,8 @@ public class ViewModel : MonoBehaviour
     // free hands (camera space): the left hand low and out of view while the right one holds a grenade
     static readonly HandGrip.Frame LeftLow = new HandGrip.Frame(new Vector3(-0.16f, -0.42f, 0.22f), HandGrip.Hand(new Vector3(0.1f, 0.2f, 1f), Vector3.right));
 
+    public static float HipPitchUp = 3.5f;   // degrees
+
     void Awake()
     {
         _id = GetComponent<NetworkIdentity>(); _wc = GetComponent<WeaponController>(); _motor = GetComponent<PlayerMotor>();
@@ -292,7 +294,9 @@ public class ViewModel : MonoBehaviour
         Quaternion wallRot = Quaternion.Euler(-38f * wl, -14f * wl, 8f * wl);
 
         pos += bob + sprintPos * _sprint01 + reloadPos * rel + equipPos + nadePos + _recoilPos + wallPos;
-        rot = Quaternion.Euler(_swayRot + bobRot + _recoilRot) * wallRot * Quaternion.Slerp(Quaternion.identity, sprintRot, _sprint01)
+        // hip fire: muzzle tipped up a little so the barrel points at the crosshair / laser dot
+        Quaternion hipUp = Quaternion.Euler(-HipPitchUp * (1f - ads) * (1f - _sprint01), 0f, 0f);
+        rot = hipUp * Quaternion.Euler(_swayRot + bobRot + _recoilRot) * wallRot * Quaternion.Slerp(Quaternion.identity, sprintRot, _sprint01)
               * Quaternion.Slerp(Quaternion.identity, reloadRot, rel) * equipRot * rot;
 
         // rotate about the grip, not the gun origin, so it feels held
