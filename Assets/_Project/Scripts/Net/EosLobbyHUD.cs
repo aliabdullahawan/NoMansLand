@@ -127,9 +127,12 @@ public class EosLobbyHUD : MonoBehaviour
     }
 
     // ---------- UI ----------
+    float _lockUntil;   // after Create Lobby: every button / option stays disabled while the lobby is made
+
     void OnGUI()
     {
         if (TransportSelector.KcpMode) return;
+        GUI.enabled = Time.unscaledTime >= _lockUntil && !Mirror.NetworkServer.active;
         if (EOSManager.instance == null) return;
 
         if (Busy) { DrawInMatch(); return; }
@@ -315,6 +318,7 @@ public class EosLobbyHUD : MonoBehaviour
 
     void CreateLobby()
     {
+        _lockUntil = Time.unscaledTime + 20f;
         string name = string.IsNullOrWhiteSpace(_lobbyName) ? "My Room" : _lobbyName.Trim();
         // EOS ids must be URL-safe: keep letters/digits/dash only.
         var safe = new System.Text.StringBuilder();
