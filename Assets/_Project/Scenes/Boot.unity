@@ -579,7 +579,7 @@ MonoBehaviour:
   editorAutoStart: 0
   sendRate: 60
   offlineScene: Assets/_Project/Scenes/MainMenu.unity
-  onlineScene: Assets/_Project/Scenes/Map_Greybox.unity
+  onlineScene: Assets/_Project/Scenes/Man's Land.unity
   offlineSceneLoadDelay: 0
   transport: {fileID: 1505528788}
   networkAddress: localhost

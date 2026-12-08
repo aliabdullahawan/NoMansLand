@@ -140,3 +140,11 @@ crashlytics-build.properties
 # EOS credentials
 /Assets/_Project/Settings/EOSCredentials.cs
 /Assets/_Project/Settings/EOSCredentials.cs.meta
+
+# Store / third-party asset packs and FMOD (licensed, very large): kept local, not in the repo
+/[Aa]ssets/ThirdParty/AssetsFromStore/
+/[Aa]ssets/ThirdParty/AssetsFromStore.meta
+/[Aa]ssets/ThirdParty/AssetsFromThirdpartySites/
+/[Aa]ssets/ThirdParty/AssetsFromThirdpartySites.meta
+/[Aa]ssets/Plugins/FMOD/
+/[Aa]ssets/Plugins/FMOD.meta

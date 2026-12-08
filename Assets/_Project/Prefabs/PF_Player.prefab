@@ -189,7 +189,7 @@ Camera:
     width: 1
     height: 1
   near clip plane: 0.3
-  far clip plane: 1000
+  far clip plane: 900
   field of view: 60
   orthographic: 0
   orthographic size: 5
@@ -239,7 +239,7 @@ MonoBehaviour:
     m_Bits: 1
   m_VolumeTrigger: {fileID: 0}
   m_VolumeFrameworkUpdateModeOption: 2
-  m_RenderPostProcessing: 0
+  m_RenderPostProcessing: 1
   m_Antialiasing: 0
   m_AntialiasingQuality: 2
   m_StopNaN: 0
@@ -279,6 +279,9 @@ GameObject:
   - component: {fileID: 6534083393413176031}
   - component: {fileID: 9084597704090109450}
   - component: {fileID: 6315064773808321597}
+  - component: {fileID: 9047893809864523525}
+  - component: {fileID: 1934568892994916306}
+  - component: {fileID: 8433516341030830558}
   m_Layer: 0
   m_Name: PF_Player
   m_TagString: Untagged
@@ -381,8 +384,11 @@ MonoBehaviour:
   _sensitivity: 0.12
   _minPitch: -85
   _maxPitch: 85
-  _recoilRecoverySpeed: 35
-  RecoilKick: {x: 0, y: 0}
+  _climbSpeed: 40
+  _recoverDelay: 0.12
+  _recoverSpeed: 9
+  _punchStiffness: 180
+  _punchDamping: 18
 --- !u!114 &4853590247701506741
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -401,14 +407,6 @@ MonoBehaviour:
   _loadout:
   - {fileID: 11400000, guid: 20ac57794b74d6142bc972ca2bfd8e6c, type: 2}
   - {fileID: 11400000, guid: 0eea714f17462f140afffe1bfe2b1156, type: 2}
-  _primaries:
-  - {fileID: 11400000, guid: 20ac57794b74d6142bc972ca2bfd8e6c, type: 2}
-  - {fileID: 11400000, guid: 536942d6cd383364b88738eac8f79af5, type: 2}
-  - {fileID: 11400000, guid: 50bf19cd74edc484b8ce90d26f4d29e8, type: 2}
-  - {fileID: 11400000, guid: 25ffe16204df4a34bbeb6248dce6746c, type: 2}
-  - {fileID: 11400000, guid: 04f478be9c681b0418468ee5c943e021, type: 2}
-  - {fileID: 11400000, guid: 8a10e6d1f89c8c14e8ffe85d1af6248d, type: 2}
-  - {fileID: 11400000, guid: db4cb85bc4ee6f144afb72669eeeafd6, type: 2}
   _camPivot: {fileID: 7382957670043000667}
   _look: {fileID: 3031171256342997121}
   _motor: {fileID: 8445013968525339432}
@@ -422,6 +420,14 @@ MonoBehaviour:
   _showDamageNumbers: 1
   _autoReload: 1
   _audio: {fileID: 6315064773808321597}
+  _primaries:
+  - {fileID: 11400000, guid: 20ac57794b74d6142bc972ca2bfd8e6c, type: 2}
+  - {fileID: 11400000, guid: 536942d6cd383364b88738eac8f79af5, type: 2}
+  - {fileID: 11400000, guid: 50bf19cd74edc484b8ce90d26f4d29e8, type: 2}
+  - {fileID: 11400000, guid: 25ffe16204df4a34bbeb6248dce6746c, type: 2}
+  - {fileID: 11400000, guid: 04f478be9c681b0418468ee5c943e021, type: 2}
+  - {fileID: 11400000, guid: 8a10e6d1f89c8c14e8ffe85d1af6248d, type: 2}
+  - {fileID: 11400000, guid: db4cb85bc4ee6f144afb72669eeeafd6, type: 2}
 --- !u!114 &2989180712692406646
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -435,7 +441,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
   sceneId: 0
-  _assetId: 1835638457
+  _assetId: 0
   serverOnly: 0
   visibility: 0
   hasSpawned: 0
@@ -508,6 +514,8 @@ MonoBehaviour:
   _visual: {fileID: 2325086259926902224}
   Current: 100
   IsDead: 0
+  KilledByBlast: 0
+  DiedAt: 0
 --- !u!114 &9084597704090109450
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -624,6 +632,58 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &9047893809864523525
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4058508721641971822}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 715291258ce52dc4a955a9d16e2d4b7b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SoldierBody
+  standalone: 0
+  team: 0
+  variant: 0
+  weapon: {fileID: 0}
+  testVelocity: {x: 0, y: 0, z: 0}
+  testPitch: 0
+  testCrouch: 0
+  testDead: 0
+  testCover: 0
+  firstPerson: 0
+  fpGun: {fileID: 0}
+  fpEye: {fileID: 0}
+--- !u!114 &1934568892994916306
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4058508721641971822}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da90b1e780704d1438e3badfbd792fef, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ViewModel
+--- !u!114 &8433516341030830558
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4058508721641971822}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 407808e14ef533d40a2d6011707f2207, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrenadeThrower
+  syncDirection: 0
+  syncMode: 0
+  syncInterval: 0
+  Count: 0
 --- !u!1 &5377321064124779057
 GameObject:
   m_ObjectHideFlags: 0

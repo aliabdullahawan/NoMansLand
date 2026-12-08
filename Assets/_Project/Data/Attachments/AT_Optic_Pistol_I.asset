@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
+  m_Name: AT_Optic_Pistol_I
+  m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
+  displayName: Pistol Dot I
+  slot: 0
+  prefab: {fileID: 3758782603250832948, guid: 9ec2db54f0dc974499161cc618f2ba0e, type: 3}
+  fits: Pistol
+  anchor: {x: 0, y: 0, z: 0}
+  eye: {x: 0, y: 0.023147518, z: 0.029790906}
+  hipSpread: 1
+  adsSpread: 0.85
+  moveSpread: 1
+  recoil: 1
+  adsTime: 1.02
+  range: 1
+  reload: 1
+  magBonus: 0
+  reticle: 1
+  lensRadius: 0.009226807
+  zoom: 0
+  suppressed: 0
+  hidesFlash: 0
+  bipod: 0
+  laserBeam: 0
+  flashlight: 0

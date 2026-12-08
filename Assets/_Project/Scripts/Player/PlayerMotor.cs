@@ -18,6 +18,8 @@ public class PlayerMotor : NetworkBehaviour
     [SerializeField] float _standHeight = 1.8f;
     [SerializeField] float _crouchHeight = 1.1f;
     [SerializeField] float _crouchLerpSpeed = 10f;
+    /// <summary>Crouch / stand speed floor (1/s): about 0.15 s from standing to crouched.</summary>
+    public static float CrouchLerp = 24f;
     [SerializeField] Transform _cameraPivot;
     [SerializeField] float _standEyeHeight = 1.6f;
     [SerializeField] float _crouchEyeHeight = 0.9f;
@@ -35,7 +37,17 @@ public class PlayerMotor : NetworkBehaviour
     bool _jumpQueued;
     bool _isGrounded;
 
-    public bool IsSprinting { get; private set; }
+    bool _sprintHeld;
+    /// <summary>Set every frame by WeaponController while fire or aim is held: you drop to a walk and shoot.</summary>
+    [System.NonSerialized] public bool SprintBlocked;
+    /// <summary>Real sprint: shift held, moving forward, standing, not firing / aiming.</summary>
+    public bool IsSprinting => _sprintHeld && !SprintBlocked && !IsCrouching && _moveInput.y > 0.1f;
+    /// <summary>Shift is held (whatever else is going on).</summary>
+    public bool SprintHeld => _sprintHeld;
+    /// <summary>Eye height (local) from the soldier's animated head; set by SoldierBody for the owner. &lt;= 0: use the fixed heights.</summary>
+    [System.NonSerialized] public float bodyEyeHeight = -1f;
+    public Vector2 MoveInput => _moveInput;
+    public float SpeedMultiplier { get; set; } = 1f;   // gun handling (gunsmith)
 
     // Death state is owned by Health.IsDead, which is a SyncVar, so every peer
     // (including the owning client) stops moving on the same frame.
@@ -51,7 +63,11 @@ public class PlayerMotor : NetworkBehaviour
 
     bool _deadFallback;
     [SyncVar(hook = nameof(OnCrouchChanged))]
-    public bool IsCrouching;
+    bool _netCrouch;
+    // the owner crouches the instant the key goes down (no wait for the server); everyone else sees the synced value
+    bool _crouchLocal;
+    public bool IsCrouching => isLocalPlayer ? _crouchLocal : _netCrouch;
+    void SetCrouch(bool v) { _crouchLocal = v; CmdSetCrouch(v); }
 
     [SerializeField] Transform _visual;
 
@@ -93,16 +109,16 @@ public class PlayerMotor : NetworkBehaviour
         _controls.Player.Crouch.canceled -= OnCrouchEnd;
     }
 
-    void OnJump(InputAction.CallbackContext _) => _jumpQueued = true;
-    void OnSprintStart(InputAction.CallbackContext _) => IsSprinting = true;
-    void OnSprintEnd(InputAction.CallbackContext _) => IsSprinting = false;
-    void OnCrouchStart(InputAction.CallbackContext _) { if (isLocalPlayer) CmdSetCrouch(true); }
-    void OnCrouchEnd(InputAction.CallbackContext _) { if (isLocalPlayer) CmdSetCrouch(false); }
+    void OnJump(InputAction.CallbackContext _) { if (_zip != null) StopZip(true); else _jumpQueued = true; }
+    void OnSprintStart(InputAction.CallbackContext _) => _sprintHeld = true;
+    void OnSprintEnd(InputAction.CallbackContext _) => _sprintHeld = false;
+    void OnCrouchStart(InputAction.CallbackContext _) { if (isLocalPlayer && _zip == null) SetCrouch(true); }
+    void OnCrouchEnd(InputAction.CallbackContext _) { if (isLocalPlayer) SetCrouch(false); }
 
     [Command]
     void CmdSetCrouch(bool value)
     {
-        IsCrouching = value;
+        _netCrouch = value;
     }
 
     void OnCrouchChanged(bool oldValue, bool newValue)
@@ -116,8 +132,10 @@ public class PlayerMotor : NetworkBehaviour
     void Update()
     {
         if (!isLocalPlayer) return;
-        if (IsDead) return;
+        if (IsDead) { if (_zip != null) StopZip(false); return; }
         _moveInput = _controls.Player.Move.ReadValue<Vector2>();
+
+        if (UpdateZip()) return;
 
         _isGrounded = Physics.SphereCast(
             transform.position + Vector3.up * _cc.radius,
@@ -128,8 +146,8 @@ public class PlayerMotor : NetworkBehaviour
             _groundMask,
             QueryTriggerInteraction.Ignore);
 
-        bool canSprint = IsSprinting && _moveInput.y > 0.1f && !IsCrouching;
-        float targetSpeed = IsCrouching ? _crouchSpeed : canSprint ? _sprintSpeed : _walkSpeed;
+        bool canSprint = IsSprinting;
+        float targetSpeed = (IsCrouching ? _crouchSpeed : canSprint ? _sprintSpeed : _walkSpeed) * Mathf.Clamp(SpeedMultiplier, 0.8f, 1.1f);
 
         Vector3 wish = transform.right * _moveInput.x + transform.forward * _moveInput.y;
         if (wish.sqrMagnitude > 1f) wish.Normalize();
@@ -142,7 +160,8 @@ public class PlayerMotor : NetworkBehaviour
 
         _velocity.y += _gravity * Time.deltaTime;
 
-        Vector3 motion = wish * targetSpeed + Vector3.up * _velocity.y;
+        Vector3 motion = wish * targetSpeed + Vector3.up * _velocity.y + _carry;
+        _carry = Vector3.MoveTowards(_carry, Vector3.zero, (_isGrounded ? 14f : 3f) * Time.deltaTime);
         _cc.Move(motion * Time.deltaTime);
 
 
@@ -168,9 +187,9 @@ public class PlayerMotor : NetworkBehaviour
             {
                 _controls.Player.Disable();
                 // Disabling the map drops the Crouch "canceled" event, so stand up and stop sprinting explicitly.
-                IsSprinting = false;
+                _sprintHeld = false;
                 _jumpQueued = false;
-                if (IsCrouching) CmdSetCrouch(false);
+                if (IsCrouching) SetCrouch(false);
             }
         }
     }
@@ -182,19 +201,19 @@ public class PlayerMotor : NetworkBehaviour
 
         if (_cc != null && !Mathf.Approximately(_cc.height, targetHeight))
         {
-            _cc.height = Mathf.Lerp(_cc.height, targetHeight, _crouchLerpSpeed * Time.deltaTime);
+            _cc.height = Mathf.Lerp(_cc.height, targetHeight, Mathf.Max(_crouchLerpSpeed, CrouchLerp) * Time.deltaTime);
             _cc.center = Vector3.up * _cc.height * 0.5f;
         }
 
         if (_cameraPivot != null)
         {
-            float targetEye = IsCrouching ? _crouchEyeHeight : _standEyeHeight;
+            float targetEye = bodyEyeHeight > 0.3f ? bodyEyeHeight : IsCrouching ? _crouchEyeHeight : _standEyeHeight;
             Vector3 p = _cameraPivot.localPosition;
-            p.y = Mathf.Lerp(p.y, targetEye, _crouchLerpSpeed * Time.deltaTime);
+            p.y = Mathf.Lerp(p.y, targetEye, Mathf.Max(_crouchLerpSpeed, CrouchLerp) * Time.deltaTime);
             _cameraPivot.localPosition = p;
         }
 
-        if (_visual != null)
+        if (_visual != null && GetComponent<SoldierBody>() == null) // soldier models crouch by animation
         {
             float target = IsCrouching ? _crouchHeight / _standHeight : 1f;
             Vector3 s = _visual.localScale;
@@ -214,6 +233,7 @@ public class PlayerMotor : NetworkBehaviour
 
     void ApplyTeleport(Vector3 position, Quaternion rotation)
     {
+        _zip = null;
         if (_cc != null) _cc.enabled = false;
         transform.SetPositionAndRotation(position, rotation);
         _velocity = Vector3.zero;
@@ -227,4 +247,83 @@ public class PlayerMotor : NetworkBehaviour
     }
 
 
+
+    // ------------------------------------------------------------------ zip lines
+    ZipLine _zip;
+    float _zipT, _zipSpeed;
+    int _zipDir;
+    float _zipStuck;
+    Vector3 _carry;          // momentum kept after letting go of a zip line
+    ZipLine _zipHint;
+
+    static bool GrabPressed()
+    {
+        var kb = Keyboard.current; var gp = Gamepad.current;
+        return (kb != null && kb.eKey.wasPressedThisFrame) || (gp != null && gp.buttonNorth.wasPressedThisFrame);
+    }
+
+    // Returns true while riding (normal movement is skipped).
+    bool UpdateZip()
+    {
+        if (_zip == null)
+        {
+            _zipHint = ZipLine.All.Count > 0 ? ZipLine.Find(transform.position, out _, out _) : null;
+            if (_zipHint != null && GrabPressed())
+            {
+                _zip = ZipLine.Find(transform.position, out _zipT, out _zipDir);
+                _zipSpeed = 3f;
+                _zipStuck = 0f;
+                _velocity = Vector3.zero;
+                if (IsCrouching) SetCrouch(false);
+                return _zip != null; // start moving next frame (E is still "pressed" this frame)
+            }
+            return false;
+        }
+
+        if (GrabPressed() || _controls.Player.Crouch.WasPressedThisFrame()) { StopZip(false); return false; }
+
+        float len = Mathf.Max(1f, _zip.Length);
+        Vector3 along = (_zip.B - _zip.A).normalized * _zipDir;
+        float slope = along.y;                                       // < 0 = downhill
+        float top = slope < -0.02f ? 18f : 11f;
+        _zipSpeed = Mathf.MoveTowards(_zipSpeed, top, (slope < -0.02f ? 9f : 5f) * Time.deltaTime);
+        _zipT += _zipDir * _zipSpeed * Time.deltaTime / len;
+
+        bool end = _zipT <= 0f || _zipT >= 1f || (_zipDir > 0 ? (1f - _zipT) * len : _zipT * len) < 1.2f;
+        _zipT = Mathf.Clamp01(_zipT);
+        Vector3 target = _zip.Point(_zipT) - Vector3.up * ZipLine.HangDrop;
+        Vector3 delta = target - transform.position;
+        Vector3 before = transform.position;
+        _cc.Move(delta);
+        float moved = (transform.position - before).magnitude;
+        _zipStuck = moved < delta.magnitude * 0.3f && delta.magnitude > 0.05f ? _zipStuck + Time.deltaTime : 0f;
+        Speed01 = 0f;
+
+        if (end || _zipStuck > 0.25f) StopZip(true);
+        return true;
+    }
+
+    void StopZip(bool keepMomentum)
+    {
+        if (_zip != null && keepMomentum)
+        {
+            Vector3 along = (_zip.B - _zip.A).normalized * _zipDir;
+            _carry = new Vector3(along.x, 0f, along.z) * Mathf.Min(_zipSpeed, 10f) * 0.6f;
+            _velocity.y = 2.5f; // little hop off the cable
+        }
+        _zip = null;
+    }
+
+    public bool IsZipping => _zip != null;
+
+    void OnGUI()
+    {
+        if (!isLocalPlayer || IsDead || Cursor.lockState != CursorLockMode.Locked) return;
+        string msg = _zip != null ? "[E] / [Space] let go" : _zipHint != null ? "[E] Zip line" : null;
+        if (msg == null) return;
+        var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.Max(14, Screen.height / 45), fontStyle = FontStyle.Bold };
+        var r = new Rect(0f, Screen.height * 0.62f, Screen.width, 40f);
+        GUI.color = new Color(0f, 0f, 0f, 0.7f); GUI.Label(new Rect(r.x + 2f, r.y + 2f, r.width, r.height), msg, style);
+        GUI.color = Color.white; GUI.Label(r, msg, style);
+    }
 }

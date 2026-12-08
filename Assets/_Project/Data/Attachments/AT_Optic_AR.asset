@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
+  m_Name: AT_Optic_AR
+  m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
+  displayName: Scope AR
+  slot: 0
+  prefab: {fileID: 2007352964455951722, guid: b99409867d04b0141a67a9be13916357, type: 3}
+  fits: Rifle,Shotgun,Launcher
+  anchor: {x: 0, y: 0, z: 0}
+  eye: {x: 0, y: 0.04424625, z: -0.15007499}
+  hipSpread: 1
+  adsSpread: 0.75
+  moveSpread: 1.1
+  recoil: 1
+  adsTime: 1.18
+  range: 1
+  reload: 1
+  magBonus: 0
+  reticle: 3
+  lensRadius: 0.021543441
+  zoom: 15.771878
+  suppressed: 0
+  hidesFlash: 0
+  bipod: 0
+  laserBeam: 0
+  flashlight: 0

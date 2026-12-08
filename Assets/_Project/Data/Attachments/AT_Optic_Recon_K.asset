@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
+  m_Name: AT_Optic_Recon_K
+  m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
+  displayName: Scope K
+  slot: 0
+  prefab: {fileID: 7474747077635640637, guid: 75be6c71d4232bf4bb852937d4819967, type: 3}
+  fits: Rifle,Launcher
+  anchor: {x: 0, y: 0, z: 0}
+  eye: {x: 0, y: 0.053750005, z: -0.2075}
+  hipSpread: 1
+  adsSpread: 0.75
+  moveSpread: 1.1
+  recoil: 1
+  adsTime: 1.18
+  range: 1
+  reload: 1
+  magBonus: 0
+  reticle: 3
+  lensRadius: 0.026304612
+  zoom: 14
+  suppressed: 0
+  hidesFlash: 0
+  bipod: 0
+  laserBeam: 0
+  flashlight: 0

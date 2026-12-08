@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87f006ae41be9ab498a3c76617c2066f, type: 3}
+  m_Name: WD_Pistol_P
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  displayName: P-22
+  weaponClass: 6
+  fireMode: 1
+  damage: 26
+  headMultiplier: 2
+  falloffStart: 15
+  falloffEnd: 40
+  minDamageScale: 0.6
+  rpm: 420
+  magSize: 15
+  pellets: 1
+  reloadTime: 1.5
+  projectile: 0
+  muzzleVelocity: 800
+  gravityScale: 1
+  hipSpread: 1.8
+  adsSpread: 0.3
+  moveSpreadAdd: 1
+  recoilPattern:
+  - {x: -0.23155215, y: 1.7}
+  recoilScale: 0.8
+  adsRecoilScale: 0.7
+  adsFov: 60
+  adsTime: 0.15
+  viewModel: {fileID: 1666389304624322491, guid: 3e5f4216063e6474981236cf4acd9022, type: 3}
+  worldModel: {fileID: 1666389304624322491, guid: 3e5f4216063e6474981236cf4acd9022, type: 3}
+  fireClose:
+  - {fileID: 8300000, guid: 99348524f0ef5b3469b6d1976f17370c, type: 3}
+  - {fileID: 8300000, guid: 0910b552636052c42a5d5fb6d168dc27, type: 3}
+  - {fileID: 8300000, guid: 8115c336b0fa59f41b1cb0af599a2271, type: 3}
+  fireDistant: []
+  reload: {fileID: 0}
+  tailOutdoor:
+  - {fileID: 8300000, guid: cfbfd56219291e849a6a163cb5fc3004, type: 3}
+  - {fileID: 8300000, guid: d22916c763b7929458cfdf209d67f0be, type: 3}
+  - {fileID: 8300000, guid: d4bba83ebb769444d9707ac26f80e571, type: 3}
+  - {fileID: 8300000, guid: 523a48c6eb8d34ecd9b9b560e084252c, type: 3}
+  tailIndoor:
+  - {fileID: 8300000, guid: b3f4100606bad4634ae89b9e4670bb30, type: 3}
+  - {fileID: 8300000, guid: d59fcd2a9fd4f40e98b224aef37c9793, type: 3}
+  reloadSteps:
+  - {fileID: 8300000, guid: 6e95c1f9872c66348afdabf419de6f7a, type: 3}
+  - {fileID: 8300000, guid: d715b7c425963954b8732277063971ee, type: 3}
+  - {fileID: 8300000, guid: 8a6916b0948e95a458df68134a4ec9ae, type: 3}
+  - {fileID: 8300000, guid: 0691163014aba1549afecc26fec14ab4, type: 3}
+  equip: {fileID: 8300000, guid: 2b0c5653779f53f47bdfef4344b73cd6, type: 3}
+  cycle: {fileID: 0}
+  shotPitch: 1
+  shotVolume: 1
+  flashScale: 0.65
+  flashStyle: 0
+  ejectsCases: 1
+  defaultMods:
+  - AT_Laser_Pistol_B
+  - AT_Optic_Pistol_A
+  - AT_Muzzle_Pistol_Suppressor_C
+  launcher: 0
+  blastRadius: 6
+  blastDamage: 110

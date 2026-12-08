@@ -13,6 +13,7 @@ using UnityEngine.AI;
 public class BotBrain : NetworkBehaviour
 {
     enum State { Hunt, Engage, Cover, Peek, Chase }
+    const int SightMask = ~(1 << 2); // everything except Ignore Raycast (invisible sector walls)
 
     [Header("Combat")]
     [SerializeField] float _range = 40f;
@@ -43,6 +44,26 @@ public class BotBrain : NetworkBehaviour
 
     [SyncVar] public bool Crouched;
 
+    // What every screen needs to draw this bot as a soldier: its gun (catalog bot list), the gun's attachments and
+    // where it is aiming (pitch, + = up).
+    [SyncVar] int _weaponIdx = -1;
+    [SyncVar] string _mods = "";
+    [SyncVar] public float AimPitch;
+    public string Mods => _mods;
+    public WeaponData Weapon
+    {
+        get
+        {
+            var cat = WeaponCatalog.I;
+            if (cat == null || cat.botWeapons == null || _weaponIdx < 0 || _weaponIdx >= cat.botWeapons.Length) return null;
+            return cat.botWeapons[_weaponIdx];
+        }
+    }
+    GunStats _fxStats; string _fxStatsFor; WeaponData _fxStatsW;
+    SoldierBody _body;
+    GrenadeThrower _nade;
+    float _nextNade;
+
     static readonly List<BotBrain> All = new List<BotBrain>();
     static readonly List<Vector3> ReservedCover = new List<Vector3>();
 
@@ -68,6 +89,8 @@ public class BotBrain : NetworkBehaviour
         _agent = GetComponent<NavMeshAgent>();
         _health = GetComponent<Health>();
         _score = GetComponent<PlayerScore>();
+        _body = GetComponent<SoldierBody>();
+        _nade = GetComponent<GrenadeThrower>();
         _baseScale = transform.localScale;
         if (_agent != null) { _baseOffset = _agent.baseOffset; _baseSpeed = _agent.speed; }
 
@@ -98,6 +121,20 @@ public class BotBrain : NetworkBehaviour
     {
         All.Add(this);
         if (_health != null) _health.ServerDamaged += OnDamaged;
+        var cat = WeaponCatalog.I;
+        if (cat != null && cat.botWeapons != null && cat.botWeapons.Length > 0)
+        {
+            var rng = new System.Random((int)netId * 7919 + 17);
+            _weaponIdx = rng.Next(cat.botWeapons.Length);
+            var w = Weapon;
+            if (w != null)
+            {
+                _magSize = Mathf.Max(5, w.magSize);
+                _reloadTime = Mathf.Clamp(w.reloadTime, 1.5f, 4f);
+                _ammo = _magSize;
+                _mods = Gunsmith.RandomBuild(w, rng);
+            }
+        }
         if (_agent != null) { _agent.stoppingDistance = 0.4f; _agent.avoidancePriority = Random.Range(30, 70); }
     }
 
@@ -140,6 +177,18 @@ public class BotBrain : NetworkBehaviour
             float miss = (to - dir * along).magnitude;
             if (miss > 3.5f) continue; // bullet passed within 3.5 m: suppressed
             b.OnSuppressed(shooter);
+        }
+    }
+
+    // A grenade / launcher round went off: bots close by take cover from where it came from.
+    public static void NotifyBlast(Vector3 pos, float radius, NetworkIdentity attacker)
+    {
+        foreach (var b in All)
+        {
+            if (b == null || (b._health != null && b._health.IsDead)) continue;
+            if ((b.transform.position - pos).sqrMagnitude > radius * radius) continue;
+            if (attacker != null && attacker != b.netIdentity) { b._threat = attacker; b._threatTime = Time.time; }
+            if (b._state != State.Cover) b.GoToCover();
         }
     }
 
@@ -195,6 +244,14 @@ public class BotBrain : NetworkBehaviour
         bool seeTarget = _target != null && visible == _target;
         float dist = _target != null ? Vector3.Distance(transform.position, _target.transform.position) : 999f;
 
+        // Enemy just ducked behind something: sometimes cook him out with a grenade.
+        if (_nade != null && _nade.Count > 0 && _target != null && !seeTarget && Time.time >= _nextNade
+            && Time.time - _lastSeenTime < 4f && Time.time - _lastSeenTime > 0.6f && Random.value < 0.07f)
+        {
+            float d = Vector3.Distance(transform.position, _lastSeenPos);
+            if (d > 8f && d < 28f && _nade.ServerThrowAt(Eye(), _lastSeenPos)) _nextNade = Time.time + Random.Range(14f, 25f);
+        }
+
         switch (_state)
         {
             case State.Cover:
@@ -227,6 +284,7 @@ public class BotBrain : NetworkBehaviour
     void Act()
     {
         float dist = _target != null ? Vector3.Distance(transform.position, _target.transform.position) : 999f;
+        if (_state != State.Engage && _state != State.Peek) AimPitch = Mathf.MoveTowards(AimPitch, 0f, 60f * Time.deltaTime);
         bool canShoot = _target != null && !_target.IsDead && dist <= _range && Time.time - _lastSeenTime < 0.3f;
 
         switch (_state)
@@ -342,7 +400,7 @@ public class BotBrain : NetworkBehaviour
 
             if (IsReserved(p)) continue;
             // Hidden if a non-combatant object blocks the line from the threat to a crouched head.
-            if (!Physics.Linecast(threatEye, p + Vector3.up * 0.9f, out RaycastHit block, ~0, QueryTriggerInteraction.Ignore)) continue;
+            if (!Physics.Linecast(threatEye, p + Vector3.up * 0.9f, out RaycastHit block, SightMask, QueryTriggerInteraction.Ignore)) continue;
             if (block.collider.GetComponentInParent<Health>() != null) continue;
 
             float score = Vector3.Distance(transform.position, p);
@@ -408,7 +466,7 @@ public class BotBrain : NetworkBehaviour
         Vector3 aim = AimPoint(_target, Random.value < _headshotChance);
 
         // Never shoot through a teammate: sidestep instead.
-        if (Physics.Linecast(origin, aim, out RaycastHit block, ~0, QueryTriggerInteraction.Ignore))
+        if (Physics.Linecast(origin, aim, out RaycastHit block, SightMask, QueryTriggerInteraction.Ignore))
         {
             var bs = block.collider.GetComponentInParent<PlayerScore>();
             if (bs != null && bs != _score && _score != null && bs.Team == _score.Team)
@@ -428,7 +486,7 @@ public class BotBrain : NetworkBehaviour
                     * (1f + Mathf.Min(shotInBurst, 10) * 0.06f);
         Vector3 dir = ((aim - origin).normalized + Random.insideUnitSphere * err).normalized;
 
-        if (Physics.Raycast(origin, dir, out RaycastHit hit, _range, ~0, QueryTriggerInteraction.Ignore))
+        if (Physics.Raycast(origin, dir, out RaycastHit hit, _range, SightMask, QueryTriggerInteraction.Ignore))
         {
             var h = hit.collider.GetComponentInParent<Health>();
             if (h != null && h != _health)
@@ -439,7 +497,7 @@ public class BotBrain : NetworkBehaviour
             }
         }
         NotifyShot(origin, dir, _score != null ? _score.Team : -1, netIdentity);
-        RpcShotFX();
+        RpcShotFX(origin, dir, Random.Range(1, int.MaxValue));
 
         _ammo--;
         _burstLeft--;
@@ -455,6 +513,7 @@ public class BotBrain : NetworkBehaviour
         _reloadEnd = Time.time + _reloadTime;
         _ammo = _magSize;
         _burstLeft = 0;
+        RpcReload(_reloadTime);
         // Smart: reload behind cover if an enemy can see us.
         if (_state == State.Engage || _state == State.Peek) GoToCover();
     }
@@ -467,8 +526,16 @@ public class BotBrain : NetworkBehaviour
 
     // Gunshot on every screen, as a 3D sound at the bot (quieter with distance).
     [ClientRpc(channel = Channels.Unreliable)]
-    void RpcShotFX()
+    void RpcShotFX(Vector3 origin, Vector3 dir, int seed)
     {
+        var w = Weapon;
+        if (w != null)
+        {
+            if (_fxStatsW != w || _fxStatsFor != _mods) { _fxStatsW = w; _fxStatsFor = _mods; _fxStats = Gunsmith.Compute(w, Gunsmith.Parse(_mods)); }
+            CombatFX.Shot(w, _fxStats, _body != null ? _body.Gun : null, _body != null ? _body.Muzzle : transform, origin, dir, false, false, transform, seed);
+            if (_body != null) _body.Shot();
+            return;
+        }
         if (_shotClip == null) return;
         if (_audio == null)
         {
@@ -481,6 +548,28 @@ public class BotBrain : NetworkBehaviour
         }
         _audio.pitch = Random.Range(0.93f, 1.07f);
         _audio.PlayOneShot(_shotClip, 0.8f);
+    }
+
+    [ClientRpc]
+    void RpcReload(float duration)
+    {
+        if (_body != null) _body.Reload(duration);
+        var w = Weapon;
+        if (w == null) return;
+        var steps = w.reloadSteps;
+        if (steps != null && steps.Length > 0) StartCoroutine(ReloadSounds(steps, duration));
+        else if (w.reload != null) CombatFX.PlayAt(w.reload, transform.position + Vector3.up, 0.7f, 1f, 2f, 25f);
+    }
+
+    System.Collections.IEnumerator ReloadSounds(AudioClip[] steps, float duration)
+    {
+        for (int i = 0; i < steps.Length; i++)
+        {
+            float at = steps.Length == 1 ? 0.15f : Mathf.Lerp(0.15f, 0.85f, i / (float)(steps.Length - 1));
+            yield return new WaitForSeconds(i == 0 ? at * duration : (at - Mathf.Lerp(0.15f, 0.85f, (i - 1) / (float)(steps.Length - 1))) * duration);
+            if (_health != null && _health.IsDead) yield break;
+            if (steps[i] != null) CombatFX.PlayAt(steps[i], transform.position + Vector3.up, 0.7f, 1f, 2f, 25f);
+        }
     }
 
     // ------------------------------------------------------------------ helpers
@@ -512,7 +601,7 @@ public class BotBrain : NetworkBehaviour
         Vector3 from = Eye();
         Vector3 to = AimPoint(h, false);
         if ((to - from).sqrMagnitude > _range * _range * 1.5f) return false;
-        if (!Physics.Linecast(from, to, out RaycastHit hit, ~0, QueryTriggerInteraction.Ignore)) return true;
+        if (!Physics.Linecast(from, to, out RaycastHit hit, SightMask, QueryTriggerInteraction.Ignore)) return true;
         return hit.collider.GetComponentInParent<Health>() == h;
     }
 
@@ -556,6 +645,9 @@ public class BotBrain : NetworkBehaviour
 
     void Face(Vector3 p)
     {
+        Vector3 to = p + Vector3.up * 1.1f - Eye();
+        float pitch = Mathf.Atan2(to.y, new Vector2(to.x, to.z).magnitude) * Mathf.Rad2Deg;
+        AimPitch = Mathf.Lerp(AimPitch, Mathf.Clamp(pitch, -60f, 60f), 10f * Time.deltaTime);
         Vector3 flat = p - transform.position; flat.y = 0f;
         if (flat.sqrMagnitude > 0.01f)
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(flat), 10f * Time.deltaTime);
@@ -563,6 +655,7 @@ public class BotBrain : NetworkBehaviour
 
     void MoveTo(Vector3 wanted)
     {
+        wanted = MapSector.Clamp(wanted);
         if (NavMesh.SamplePosition(wanted, out NavMeshHit hit, 6f, NavMesh.AllAreas))
             _agent.SetDestination(hit.position);
     }

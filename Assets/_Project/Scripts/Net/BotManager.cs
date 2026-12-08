@@ -24,6 +24,8 @@ public class BotManager : MonoBehaviour
     void Update()
     {
         if (!NetworkServer.active) { _bots.Clear(); return; }
+        // wait for the map (and its NavMesh) to finish loading before spawning agents
+        if (NetworkServer.isLoadingScene || NetworkManager.loadingSceneAsync != null) return;
         if (Time.time < _next) return;
         _next = Time.time + _reconcileInterval;
         Reconcile();
@@ -52,7 +54,7 @@ public class BotManager : MonoBehaviour
     public static int HumanCount()
     {
         int n = 0;
-        foreach (var s in FindObjectsByType<PlayerScore>(FindObjectsSortMode.None))
+        foreach (var s in FindObjectsByType<PlayerScore>())
             if (s != null && !s.IsBot) n++;
         return n;
     }
@@ -60,7 +62,7 @@ public class BotManager : MonoBehaviour
     static void TeamSizes(out int red, out int blue)
     {
         red = 0; blue = 0;
-        foreach (var s in FindObjectsByType<PlayerScore>(FindObjectsSortMode.None))
+        foreach (var s in FindObjectsByType<PlayerScore>())
         {
             if (s == null) continue;
             if (s.Team == 0) red++; else blue++;

@@ -1,0 +1,101 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87f006ae41be9ab498a3c76617c2066f, type: 3}
+  m_Name: WD_AR_U
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  displayName: Strix AR
+  weaponClass: 0
+  fireMode: 0
+  damage: 24
+  headMultiplier: 2
+  falloffStart: 30
+  falloffEnd: 80
+  minDamageScale: 0.6
+  rpm: 820
+  magSize: 30
+  pellets: 1
+  reloadTime: 2.1
+  projectile: 0
+  muzzleVelocity: 800
+  gravityScale: 1
+  hipSpread: 2.3
+  adsSpread: 0.17
+  moveSpreadAdd: 1.3
+  recoilPattern:
+  - {x: 0.1460109, y: 1.1761367}
+  - {x: -0.054794103, y: 1.2484093}
+  - {x: -0.17271335, y: 1.2156087}
+  - {x: -0.31269044, y: 1.0931627}
+  - {x: -0.38435066, y: 0.7509264}
+  - {x: -0.24943559, y: 0.6598092}
+  - {x: -0.33787337, y: 0.6440323}
+  - {x: -0.1808866, y: 0.711016}
+  - {x: -0.09722359, y: 0.829256}
+  - {x: 0.18696858, y: 0.94314325}
+  - {x: 0.16359664, y: 0.9991142}
+  - {x: 0.2967447, y: 0.97084475}
+  - {x: 0.1482726, y: 0.87163055}
+  - {x: 0.22538245, y: 0.7481342}
+  - {x: 0.16191305, y: 0.6584369}
+  - {x: -0.08333791, y: 0.6447254}
+  - {x: -0.1417769, y: 0.71344846}
+  - {x: -0.3511728, y: 0.83228445}
+  - {x: -0.3986233, y: 0.94534236}
+  - {x: -0.28164437, y: 0.99945045}
+  - {x: -0.26656738, y: 0.9691599}
+  - {x: -0.10999399, y: 0.8687177}
+  - {x: 0.06529134, y: 0.74536175}
+  - {x: 0.15696213, y: 0.65711033}
+  - {x: 0.17556632, y: 0.64546824}
+  - {x: 0.31584343, y: 0.71591103}
+  - {x: 0.20534633, y: 0.8353081}
+  - {x: 0.21249239, y: 0.94750655}
+  - {x: 0.00850753, y: 0.99973583}
+  - {x: -0.14667867, y: 0.96743244}
+  recoilScale: 0.9
+  adsRecoilScale: 0.7
+  adsFov: 50
+  adsTime: 0.18
+  viewModel: {fileID: 5427797405884683905, guid: 1f141a747f9d9644c947098de00a3805, type: 3}
+  worldModel: {fileID: 5427797405884683905, guid: 1f141a747f9d9644c947098de00a3805, type: 3}
+  fireClose:
+  - {fileID: 8300000, guid: 7a1788b10a259394b9019d21bef463ae, type: 3}
+  - {fileID: 8300000, guid: 4ae73664f9fa52f41b51a2e050901696, type: 3}
+  - {fileID: 8300000, guid: ada2ae050ed4f114eba3fab31db4313e, type: 3}
+  fireDistant: []
+  reload: {fileID: 0}
+  tailOutdoor:
+  - {fileID: 8300000, guid: a9195d3b8dbaef940af4175ce12d10e3, type: 3}
+  - {fileID: 8300000, guid: 699f3c622cf808749ad5090e05beb115, type: 3}
+  tailIndoor:
+  - {fileID: 8300000, guid: b3f4100606bad4634ae89b9e4670bb30, type: 3}
+  - {fileID: 8300000, guid: d59fcd2a9fd4f40e98b224aef37c9793, type: 3}
+  reloadSteps:
+  - {fileID: 8300000, guid: 08edb2bef8ffb1f4a8de1858af2f36fb, type: 3}
+  - {fileID: 8300000, guid: ab3d477e689b7c640a37efec61f5a150, type: 3}
+  - {fileID: 8300000, guid: 84b8dc5699eea984d91a0a8e96178771, type: 3}
+  - {fileID: 8300000, guid: d80439cbec359c2429722491566cc218, type: 3}
+  equip: {fileID: 8300000, guid: 43c1734fa36d1674caeee38cab0f249e, type: 3}
+  cycle: {fileID: 0}
+  shotPitch: 1
+  shotVolume: 1
+  flashScale: 1
+  flashStyle: 0
+  ejectsCases: 1
+  defaultMods:
+  - AT_Optic_R
+  - AT_ForwardGrip_C
+  - AT_Muzzle_Suppressor_L_Sand
+  - AT_Laser_F_Right
+  launcher: 0
+  blastRadius: 6
+  blastDamage: 110

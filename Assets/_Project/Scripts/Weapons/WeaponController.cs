@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Mirror;
@@ -24,16 +25,38 @@ public class WeaponController : NetworkBehaviour
     [SerializeField] AudioSource _audio;
 
 
-    // Every primary gun the player may pick (order must match RoomSettings.PrimaryNames).
-    // Slot 0 of _loadout = chosen primary, slot 1 = pistol (permanent).
-    [Header("Primary catalog")]
+    // Fallback list when there is no WeaponCatalog (Resources/WeaponCatalog) yet.
+    // Slot 0 of _loadout = chosen primary, slot 1 = chosen sidearm.
+    [Header("Primary catalog (fallback)")]
     [SerializeField] WeaponData[] _primaries;
 
     [SyncVar(hook = nameof(OnPrimaryChanged))]
     int _primaryIndex;
+    [SyncVar(hook = nameof(OnSidearmChanged))]
+    int _sidearmIndex = -1;
+    [SyncVar(hook = nameof(OnModsChanged))]
+    string _primaryMods = "";
+    [SyncVar(hook = nameof(OnModsChanged))]
+    string _sidearmMods = "";
 
-    public WeaponData[] Primaries => _primaries;
+    public WeaponData[] Primaries
+    {
+        get
+        {
+            var cat = WeaponCatalog.I;
+            return cat != null && cat.primaries != null && cat.primaries.Length > 0 ? cat.primaries : _primaries;
+        }
+    }
+    public WeaponData[] Sidearms
+    {
+        get
+        {
+            var cat = WeaponCatalog.I;
+            return cat != null && cat.sidearms != null && cat.sidearms.Length > 0 ? cat.sidearms : null;
+        }
+    }
     public int PrimaryIndex => _primaryIndex;
+    public int SidearmIndex => _sidearmIndex;
 
     [SyncVar(hook = nameof(OnWeaponChanged))]
     int _current;
@@ -42,18 +65,40 @@ public class WeaponController : NetworkBehaviour
 
     float _nextFireTime;
     float _serverNextFireTime;
-    float _reloadEndTime;
+    float _reloadEndTime, _reloadDur = 1f;
 
     int _shotIndex;
     bool _isAds;
     float _adsBlend;
 
+    readonly GunStats[] _stats = new GunStats[2];
+    readonly AttachmentData[][] _mods = { new AttachmentData[Gunsmith.Slots], new AttachmentData[Gunsmith.Slots] };
+
+    SoldierBody _body;
+    ViewModel _vm;
+    GrenadeThrower _nade;
+
     public WeaponData CurrentWeapon => _loadout[_current];
     public int CurrentAmmo => GetAmmo(_current);
     public WeaponData[] Loadout => _loadout;
     public int CurrentIndex => _current;
+    public Camera Cam => _camera;
+    public float AdsBlend => _adsBlend;
+    public GunStats CurrentStats => _stats[Mathf.Clamp(_current, 0, 1)];
+    public GunStats StatsFor(int slot) => _stats[Mathf.Clamp(slot, 0, 1)];
+    public string CurrentModsCode => _current == 0 ? _primaryMods : _sidearmMods;
+    public string ModsCode(int slot) => slot == 0 ? _primaryMods : _sidearmMods;
+    public AttachmentData[] ModsFor(int slot) => _mods[Mathf.Clamp(slot, 0, 1)];
+    public float ReloadProgress => IsReloading ? Mathf.Clamp01(1f - (_reloadEndTime - Time.time) / Mathf.Max(0.1f, _reloadDur)) : 0f;
 
     public void CmdEquip(int index) { CmdSwitch(index); }
+
+    void Awake()
+    {
+        _body = GetComponent<SoldierBody>();
+        _vm = GetComponent<ViewModel>();
+        _nade = GetComponent<GrenadeThrower>();
+    }
 
     int GetAmmo(int index)
     {
@@ -70,24 +115,56 @@ public class WeaponController : NetworkBehaviour
 
     public override void OnStartClient()
     {
-        ApplyPrimary(_primaryIndex); // late joiners: hooks don't fire for the initial value
+        // late joiners: hooks don't fire for the initial values
+        ApplyPrimary(_primaryIndex);
+        ApplySidearm(_sidearmIndex);
+        RefreshStats();
     }
 
     public override void OnStartLocalPlayer()
     {
-        // Take the gun picked in the lobby (M4 by default).
-        if (_primaries != null && _primaries.Length > 0)
-            CmdSetPrimary(Mathf.Clamp(RoomSettings.PrimaryIndex, 0, _primaries.Length - 1));
+        // Take the guns picked in the lobby / weapon menu, with the attachments saved in the gunsmith.
+        var prim = Primaries;
+        int p = prim != null && prim.Length > 0 ? Mathf.Clamp(RoomSettings.PrimaryIndex, 0, prim.Length - 1) : 0;
+        var side = Sidearms;
+        int s = side != null && side.Length > 0 ? Mathf.Clamp(RoomSettings.SidearmIndex, 0, side.Length - 1) : -1;
+        string pm = prim != null && p < prim.Length ? Gunsmith.LoadSaved(prim[p]) : "";
+        string sm = side != null && s >= 0 ? Gunsmith.LoadSaved(side[s]) : _loadout.Length > 1 ? Gunsmith.LoadSaved(_loadout[1]) : "";
+        CmdSetLoadout(p, s, pm ?? "", sm ?? "");
     }
 
-    void OnPrimaryChanged(int oldIdx, int newIdx) => ApplyPrimary(newIdx);
+    void OnPrimaryChanged(int oldIdx, int newIdx) { ApplyPrimary(newIdx); RefreshStats(); }
+    void OnSidearmChanged(int oldIdx, int newIdx) { ApplySidearm(newIdx); RefreshStats(); }
+    void OnModsChanged(string oldV, string newV) => RefreshStats();
 
     void ApplyPrimary(int idx)
     {
-        if (_primaries == null || idx < 0 || idx >= _primaries.Length || _primaries[idx] == null) return;
+        var list = Primaries;
+        if (list == null || idx < 0 || idx >= list.Length || list[idx] == null) return;
         if (_loadout == null || _loadout.Length == 0) return;
-        _loadout[0] = _primaries[idx];
+        _loadout[0] = list[idx];
     }
+
+    void ApplySidearm(int idx)
+    {
+        var list = Sidearms;
+        if (list == null || idx < 0 || idx >= list.Length || list[idx] == null) return;
+        if (_loadout == null || _loadout.Length < 2) return;
+        _loadout[1] = list[idx];
+    }
+
+    void RefreshStats()
+    {
+        for (int i = 0; i < 2 && i < _loadout.Length; i++)
+        {
+            var m = Gunsmith.Parse(i == 0 ? _primaryMods : _sidearmMods);
+            _mods[i] = m;
+            _stats[i] = Gunsmith.Compute(_loadout[i], m);
+        }
+        if (_motor != null) _motor.SpeedMultiplier = CurrentWeapon != null ? Mathf.Lerp(1f, _stats[Mathf.Clamp(_current, 0, 1)].mobility, 1f) : 1f;
+    }
+
+    int MagOf(int slot) => _loadout[slot] != null ? Mathf.Max(1, _stats[slot].magSize > 0 ? _stats[slot].magSize : _loadout[slot].magSize) : 0;
 
     // Respawn: every weapon back to a full magazine, no reload running, primary in hand.
     [Server]
@@ -95,10 +172,12 @@ public class WeaponController : NetworkBehaviour
     {
         CancelInvoke(nameof(ServerFinishReload));
         _reloadEndTime = 0f;
+        RefreshStats();
         for (int i = 0; i < _loadout.Length && i < _ammo.Count; i++)
-            if (_loadout[i] != null) _ammo[i] = _loadout[i].magSize;
+            if (_loadout[i] != null) _ammo[i] = MagOf(i);
         _current = 0;
         _shotIndex = 0;
+        if (_nade != null) _nade.ServerRefill();
         TargetRespawned(connectionToClient);
     }
 
@@ -110,32 +189,115 @@ public class WeaponController : NetworkBehaviour
         if (_look != null) _look.ResetRecoil();
     }
 
-    // Swap the primary (slot 0) for any gun in the catalog. Pistol in slot 1 never changes.
-    [Command]
-    public void CmdSetPrimary(int idx)
+    // ------------------------------------------------------------------ loadout / gunsmith (local helpers)
+    public void SelectPrimary(int idx)
     {
-        if (_primaries == null || idx < 0 || idx >= _primaries.Length || _primaries[idx] == null) return;
+        var list = Primaries;
+        if (list == null || idx < 0 || idx >= list.Length) return;
+        RoomSettings.PrimaryIndex = idx;
+        try { PlayerPrefs.SetInt("primaryGun", idx); } catch { }
+        CmdSetPrimary(idx, Gunsmith.LoadSaved(list[idx]));
+    }
+
+    public void SelectSidearm(int idx)
+    {
+        var list = Sidearms;
+        if (list == null || idx < 0 || idx >= list.Length) return;
+        RoomSettings.SidearmIndex = idx;
+        try { PlayerPrefs.SetInt("sidearmGun", idx); } catch { }
+        CmdSetSidearm(idx, Gunsmith.LoadSaved(list[idx]));
+    }
+
+    // Gunsmith "apply": saves the build for that gun and fits it now.
+    public void ApplyMods(int slot, AttachmentData[] mods)
+    {
+        slot = Mathf.Clamp(slot, 0, 1);
+        var w = _loadout[slot];
+        Gunsmith.Save(w, mods);
+        CmdSetMods(slot, Gunsmith.Sanitize(w, Gunsmith.Encode(mods)));
+    }
+
+    [Command]
+    void CmdSetLoadout(int primary, int sidearm, string primaryMods, string sidearmMods)
+    {
+        var list = Primaries;
+        if (list != null && primary >= 0 && primary < list.Length && list[primary] != null)
+        {
+            _primaryIndex = primary;
+            ApplyPrimary(primary);
+        }
+        var sl = Sidearms;
+        if (sl != null && sidearm >= 0 && sidearm < sl.Length && sl[sidearm] != null)
+        {
+            _sidearmIndex = sidearm;
+            ApplySidearm(sidearm);
+        }
+        _primaryMods = Gunsmith.Sanitize(_loadout[0], primaryMods);
+        if (_loadout.Length > 1) _sidearmMods = Gunsmith.Sanitize(_loadout[1], sidearmMods);
+        RefreshStats();
+        for (int i = 0; i < _loadout.Length && i < _ammo.Count; i++)
+            if (_loadout[i] != null) _ammo[i] = MagOf(i);
+    }
+
+    // Swap the primary (slot 0) for any gun in the catalog.
+    [Command]
+    public void CmdSetPrimary(int idx, string mods)
+    {
+        var list = Primaries;
+        if (list == null || idx < 0 || idx >= list.Length || list[idx] == null) return;
         if (IsOwnerDead()) return;
 
         CancelInvoke(nameof(ServerFinishReload));
         _reloadEndTime = 0f;
         _primaryIndex = idx;
         ApplyPrimary(idx);                 // server copy (hook also runs on host)
-        SetAmmo(0, _primaries[idx].magSize);
+        _primaryMods = Gunsmith.Sanitize(list[idx], mods);
+        RefreshStats();
+        SetAmmo(0, MagOf(0));
         _current = 0;                      // equip the new gun
         _shotIndex = 0;
+    }
+
+    [Command]
+    public void CmdSetSidearm(int idx, string mods)
+    {
+        var list = Sidearms;
+        if (list == null || idx < 0 || idx >= list.Length || list[idx] == null) return;
+        if (IsOwnerDead()) return;
+        CancelInvoke(nameof(ServerFinishReload));
+        _reloadEndTime = 0f;
+        _sidearmIndex = idx;
+        ApplySidearm(idx);
+        _sidearmMods = Gunsmith.Sanitize(list[idx], mods);
+        RefreshStats();
+        SetAmmo(1, MagOf(1));
+        _current = 1;
+        _shotIndex = 0;
+    }
+
+    [Command]
+    void CmdSetMods(int slot, string mods)
+    {
+        slot = Mathf.Clamp(slot, 0, 1);
+        if (slot >= _loadout.Length || _loadout[slot] == null) return;
+        string clean = Gunsmith.Sanitize(_loadout[slot], mods);
+        if (slot == 0) _primaryMods = clean; else _sidearmMods = clean;
+        RefreshStats();
+        if (slot == _current) { CancelInvoke(nameof(ServerFinishReload)); _reloadEndTime = 0f; }
+        SetAmmo(slot, Mathf.Min(GetAmmo(slot), MagOf(slot)));
     }
 
     public override void OnStartServer()
     {
         _ammo.Clear();
+        RefreshStats();
         for (int i = 0; i < _loadout.Length; i++)
-            _ammo.Add(_loadout[i] != null ? _loadout[i].magSize : 0);
+            _ammo.Add(_loadout[i] != null ? MagOf(i) : 0);
     }
 
 
 
-    public int CurrentMagSize => CurrentWeapon != null ? CurrentWeapon.magSize : 0;
+    public int CurrentMagSize => CurrentWeapon != null ? MagOf(Mathf.Clamp(_current, 0, 1)) : 0;
     public bool IsReloading => Time.time < _reloadEndTime;
     public bool IsAds => _isAds;
 
@@ -146,19 +308,25 @@ public class WeaponController : NetworkBehaviour
         if (!isLocalPlayer) return;
         if (CurrentWeapon == null) return;
 
-        if (_motor != null && _motor.IsDead)
+        bool nade = _nade != null && _nade.Active;
+        if ((_motor != null && _motor.IsDead) || nade)
         {
-            if (_isAds)
+            if (_isAds || _adsBlend > 0f)
             {
                 _isAds = false;
                 _adsBlend = 0f;
                 if (_camera != null) _camera.fieldOfView = _defaultFov;
             }
+            if (nade && Cursor.lockState == CursorLockMode.Locked) HandleSwitch();
             return;
         }
 
         // Cursor free = a menu is open; don't aim or fire while clicking UI.
-        if (Cursor.lockState != CursorLockMode.Locked) return;
+        if (Cursor.lockState != CursorLockMode.Locked) { if (_motor != null) _motor.SprintBlocked = false; return; }
+
+        // firing or aiming while sprinting: drop to a walk at once and shoot / aim (sprint resumes on release)
+        var m = Mouse.current;
+        if (_motor != null) _motor.SprintBlocked = TestHoldAds || (m != null && (m.leftButton.isPressed || m.rightButton.isPressed));
 
         HandleAds();
         HandleSwitch();
@@ -169,19 +337,31 @@ public class WeaponController : NetworkBehaviour
 
     void HandleAds()
     {
-        bool wantAds = Mouse.current != null
-                       && Mouse.current.rightButton.isPressed
+        var st = CurrentStats;
+        bool wantAds = (TestHoldAds || (Mouse.current != null && Mouse.current.rightButton.isPressed))
                        && !_motor.IsSprinting
                        && !IsReloading;
 
         _isAds = wantAds;
         float target = _isAds ? 1f : 0f;
         _adsBlend = Mathf.MoveTowards(_adsBlend, target,
-            Time.deltaTime / Mathf.Max(0.01f, CurrentWeapon.adsTime));
+            Time.deltaTime / Mathf.Max(0.01f, st.adsTime > 0f ? st.adsTime : CurrentWeapon.adsTime));
 
         if (_camera != null)
-            _camera.fieldOfView = Mathf.Lerp(_defaultFov, CurrentWeapon.adsFov, _adsBlend);
+        {
+            // magnified scopes zoom inside the scope only (picture-in-picture); the screen around it barely zooms
+            float fov = PipScope ? Mathf.Max(AdsFov, _defaultFov * 0.88f) : AdsFov;
+            _camera.fieldOfView = Mathf.Lerp(_defaultFov, fov, _adsBlend);
+        }
     }
+
+    /// <summary>Set each frame by the view model when the fitted sight is a magnified scope.</summary>
+    [System.NonSerialized] public bool PipScope;
+    /// <summary>Editor smoke test only: holds aim-down-sights without a mouse.</summary>
+    public static bool TestHoldAds;
+    public float DefaultFov => _defaultFov;
+    /// <summary>Aim-down-sights field of view of the current weapon + mods (the scope's zoom for scopes).</summary>
+    public float AdsFov => CurrentWeapon == null ? _defaultFov : CurrentStats.adsFov > 1f ? CurrentStats.adsFov : CurrentWeapon.adsFov;
 
     void HandleSwitch()
     {
@@ -189,6 +369,8 @@ public class WeaponController : NetworkBehaviour
         if (kb == null) return;
         if (kb.digit1Key.wasPressedThisFrame) CmdSwitch(0);
         if (kb.digit2Key.wasPressedThisFrame) CmdSwitch(1);
+        var m = Mouse.current;
+        if (m != null && Mathf.Abs(m.scroll.ReadValue().y) > 0.5f && !(_nade != null && _nade.Active)) CmdSwitch(_current == 0 ? 1 : 0);
     }
 
     void HandleReload()
@@ -228,18 +410,14 @@ public class WeaponController : NetworkBehaviour
 
         Vector3 origin = _camPivot.position;
         Vector3 dir = ApplySpread(_camPivot.forward);
+        int seed = Random.Range(1, int.MaxValue);
         ApplyRecoil();
 
-        CmdFire(origin, dir);
-        PlayShot(CurrentWeapon.fireClose);
-
-    }
-
-    void PlayShot(AudioClip[] clips)
-    {
-        if (_audio == null || clips == null || clips.Length == 0) return;
-        var clip = clips[Random.Range(0, clips.Length)];
-        if (clip != null) _audio.PlayOneShot(clip);
+        CmdFire(origin, dir, seed);
+        // instant feedback on this screen (the server result arrives a moment later)
+        CombatFX.Shot(CurrentWeapon, CurrentStats, _vm != null ? _vm.Gun : null, _camPivot, origin, dir, true, true, transform, seed);
+        if (_vm != null) _vm.OnFired();
+        if (_body != null) _body.Shot();
     }
 
 
@@ -250,9 +428,10 @@ public class WeaponController : NetworkBehaviour
 
 
     [Command]
-    void CmdFire(Vector3 origin, Vector3 dir)
+    void CmdFire(Vector3 origin, Vector3 dir, int seed)
     {
-        if (CurrentWeapon == null) return;
+        var w = CurrentWeapon;
+        if (w == null) return;
         if (IsOwnerDead()) return;
         if (GetAmmo(_current) <= 0) return;
         if (Time.time < _serverNextFireTime) return;
@@ -264,26 +443,32 @@ public class WeaponController : NetworkBehaviour
         if (dir.sqrMagnitude < 0.0001f) return;
         dir = dir.normalized;
 
-        _serverNextFireTime = Time.time + CurrentWeapon.SecondsPerShot;
+        _serverNextFireTime = Time.time + w.SecondsPerShot * 0.9f;
         SetAmmo(_current, GetAmmo(_current) - 1);
 
-        for (int i = 0; i < CurrentWeapon.pellets; i++)
+        if (w.launcher)
         {
-            Vector3 pelletDir = CurrentWeapon.pellets > 1
-                ? (dir + Random.insideUnitSphere * 0.06f).normalized
-                : dir;
-
-            if (Physics.Raycast(origin, pelletDir, out RaycastHit hit, 600f,
-                                _hitMask, QueryTriggerInteraction.Ignore))
+            ServerLaunch(w, origin + dir * 0.9f, dir);
+        }
+        else
+        {
+            var rng = new System.Random(seed);
+            for (int i = 0; i < w.pellets; i++)
             {
-                var health = hit.collider.GetComponentInParent<Health>();
-                if (health != null && !health.IsDead && health.netIdentity != netIdentity)
+                Vector3 pelletDir = w.pellets > 1 ? CombatFX.PelletDir(dir, rng) : dir;
+
+                if (Physics.Raycast(origin, pelletDir, out RaycastHit hit, 600f,
+                                    _hitMask & ~(1 << 2), QueryTriggerInteraction.Ignore)) // never hit invisible sector walls
                 {
-                    float dmg = ComputeDamage(hit, origin);
-                    float before = health.Current;
-                    health.ServerTakeDamage(dmg, netIdentity);
-                    if (health.Current < before) // no popup when friendly fire / match-over blocked it
-                    SpawnPopup(hit.point, dmg, IsHeadshot(hit.collider));
+                    var health = hit.collider.GetComponentInParent<Health>();
+                    if (health != null && !health.IsDead && health.netIdentity != netIdentity)
+                    {
+                        float dmg = ComputeDamage(hit, origin);
+                        float before = health.Current;
+                        health.ServerTakeDamage(dmg, netIdentity);
+                        if (health.Current < before) // no popup when friendly fire / match-over blocked it
+                            SpawnPopup(hit.point, dmg, IsHeadshot(hit.collider));
+                    }
                 }
             }
         }
@@ -291,40 +476,102 @@ public class WeaponController : NetworkBehaviour
         var myScore = GetComponent<PlayerScore>();
         BotBrain.NotifyShot(origin, dir, myScore != null ? myScore.Team : -1, netIdentity);
 
-        RpcFireFX(origin, dir);
+        RpcFireFX(origin, dir, seed);
     }
 
+    // ------------------------------------------------------------------ launcher
+    [Server]
+    void ServerLaunch(WeaponData w, Vector3 origin, Vector3 dir)
+    {
+        Vector3 vel = dir * Mathf.Clamp(w.muzzleVelocity, 15f, 90f);
+        int id = Explosives.NewId();
+        RpcLaunch(id, origin, vel);
+        var who = netIdentity;
+        float radius = w.blastRadius, dmg = w.blastDamage;
+        StartCoroutine(Explosives.ServerFlight(origin, vel, true, 6f, transform, p =>
+        {
+            RpcBlast(id, p, radius);
+            Explosives.ServerBlast(p, radius, dmg, who);
+        }));
+    }
+
+    [ClientRpc]
+    void RpcLaunch(int id, Vector3 origin, Vector3 vel)
+    {
+        var cat = WeaponCatalog.I;
+        GameObject model = cat != null ? (cat.launcherRound != null ? cat.launcherRound : cat.grenadeModel) : null;
+        ProjectileView.Spawn(id, model, origin, vel, true, 6f, transform);
+    }
+
+    [ClientRpc]
+    void RpcBlast(int id, Vector3 pos, float radius)
+    {
+        ProjectileView.Remove(id);
+        CombatFX.Explosion(pos, radius, true);
+    }
+
+    // ------------------------------------------------------------------ reload
     [Command]
     void CmdReload()
     {
         if (CurrentWeapon == null) return;
         if (IsOwnerDead()) return;
         if (IsReloading) return;
-        if (GetAmmo(_current) >= CurrentWeapon.magSize) return;
+        if (GetAmmo(_current) >= CurrentMagSize) return;
 
-        _reloadEndTime = Time.time + CurrentWeapon.reloadTime;
-        TargetPlayReloadSound(connectionToClient);
-        Invoke(nameof(ServerFinishReload), CurrentWeapon.reloadTime);
+        float t = CurrentStats.reloadTime > 0f ? CurrentStats.reloadTime : CurrentWeapon.reloadTime;
+        _reloadEndTime = Time.time + t; _reloadDur = t;
+        RpcReload(t);
+        Invoke(nameof(ServerFinishReload), t);
     }
 
-    [TargetRpc]
-    void TargetPlayReloadSound(NetworkConnectionToClient target)
+    // Everyone: the soldier plays the reload; the owner mirrors the timer (HUD, ADS, fire gate) and hears it up close.
+    [ClientRpc]
+    void RpcReload(float duration)
     {
-        // Mirror the reload timer on the owning client, so IsReloading (HUD, ADS, fire gate)
-        // is true there too. Before this only the server knew a reload was happening.
-        if (CurrentWeapon != null) _reloadEndTime = Time.time + CurrentWeapon.reloadTime;
+        if (isLocalPlayer || !isServer) { _reloadEndTime = Time.time + duration; _reloadDur = duration; }
+        if (_body != null) _body.Reload(duration);
+        var w = CurrentWeapon;
+        if (w == null) return;
+        StartCoroutine(ReloadSounds(w, duration, isLocalPlayer));
+    }
 
-        if (_audio == null) return;
-        if (CurrentWeapon == null || CurrentWeapon.reload == null) return;
+    IEnumerator ReloadSounds(WeaponData w, float duration, bool local)
+    {
+        var steps = w.reloadSteps;
+        if (steps == null || steps.Length == 0)
+        {
+            if (w.reload != null) { if (local) CombatFX.Play2D(w.reload, 0.8f); else CombatFX.PlayAt(w.reload, transform.position + Vector3.up * 1.2f, 0.7f, 1f, 2f, 25f); }
+            yield break;
+        }
+        float[] at = ReloadTimes(steps.Length);
+        float start = Time.time;
+        for (int i = 0; i < steps.Length; i++)
+        {
+            while (Time.time - start < at[i] * duration) yield return null;
+            if (!IsReloading && i > 0) yield break;   // cancelled by a switch
+            if (steps[i] == null) continue;
+            if (local) CombatFX.Play2D(steps[i], 0.8f);
+            else CombatFX.PlayAt(steps[i], transform.position + Vector3.up * 1.2f, 0.7f, 1f, 2f, 25f);
+        }
+    }
 
-        _audio.PlayOneShot(CurrentWeapon.reload);
+    // mag out early, new mag in around the middle, charge at the end (matches the view model)
+    static float[] ReloadTimes(int n)
+    {
+        var t = new float[n];
+        if (n == 1) { t[0] = 0.15f; return t; }
+        if (n == 2) { t[0] = 0.18f; t[1] = 0.6f; return t; }
+        if (n == 3) { t[0] = 0.18f; t[1] = 0.6f; t[2] = 0.84f; return t; }
+        for (int i = 0; i < n; i++) t[i] = Mathf.Lerp(0.12f, 0.86f, i / (float)(n - 1));
+        return t;
     }
 
     [Server]
     void ServerFinishReload()
     {
         if (CurrentWeapon != null)
-            SetAmmo(_current, CurrentWeapon.magSize);
+            SetAmmo(_current, CurrentMagSize);
     }
 
     [Command]
@@ -341,11 +588,14 @@ public class WeaponController : NetworkBehaviour
         _nextFireTime = Time.time + 0.25f;
     }
 
-    [ClientRpc]
-    void RpcFireFX(Vector3 origin, Vector3 dir)
+    [ClientRpc(channel = Channels.Unreliable)]
+    void RpcFireFX(Vector3 origin, Vector3 dir, int seed)
     {
         if (isLocalPlayer) return;
-        PlayShot(CurrentWeapon != null ? CurrentWeapon.fireDistant : null);
+        var w = CurrentWeapon;
+        if (w == null) return;
+        CombatFX.Shot(w, CurrentStats, _body != null ? _body.Gun : null, _body != null ? _body.Muzzle : transform, origin, dir, false, false, transform, seed);
+        if (_body != null) _body.Shot();
     }
 
 
@@ -353,12 +603,15 @@ public class WeaponController : NetworkBehaviour
     {
         _shotIndex = 0;
         _reloadEndTime = 0f;
+        _nextFireTime = Mathf.Max(_nextFireTime, Time.time + 0.3f);
+        if (_motor != null) _motor.SpeedMultiplier = _stats[Mathf.Clamp(newIndex, 0, 1)].mobility > 0f ? _stats[Mathf.Clamp(newIndex, 0, 1)].mobility : 1f;
     }
 
     float ComputeDamage(RaycastHit hit, Vector3 origin)
     {
+        var st = CurrentStats;
         float dist = Vector3.Distance(origin, hit.point);
-        float t = Mathf.InverseLerp(CurrentWeapon.falloffStart, CurrentWeapon.falloffEnd, dist);
+        float t = Mathf.InverseLerp(st.falloffStart, Mathf.Max(st.falloffStart + 1f, st.falloffEnd), dist);
         float dmg = CurrentWeapon.damage * Mathf.Lerp(1f, CurrentWeapon.minDamageScale, t);
 
         var hitbox = hit.collider.GetComponent<Hitbox>();
@@ -370,26 +623,41 @@ public class WeaponController : NetworkBehaviour
 
     Vector3 ApplySpread(Vector3 forward)
     {
-        var w = CurrentWeapon;
+        float radius = Mathf.Tan(CurrentSpreadDeg * Mathf.Deg2Rad);
+        Vector2 r = Random.insideUnitCircle * radius;
+        return (forward + _camPivot.right * r.x + _camPivot.up * r.y).normalized;
+    }
+
+    // The cone a shot fired now would use (degrees). The crosshair opens and closes with it.
+    public float CurrentSpreadDeg
+    {
+        get
+        {
+            var w = CurrentWeapon;
+            if (w == null || _motor == null) return 0f;
+            return SpreadDeg(w, CurrentStats);
+        }
+    }
+
+    public float CameraFov => _camera != null ? _camera.fieldOfView : _defaultFov;
+
+    float SpreadDeg(WeaponData w, GunStats st)
+    {
         bool auto = w.fireMode == FireMode.Auto;
-        float spreadDeg = _isAds ? w.adsSpread : w.hipSpread;
+        float spreadDeg = _isAds ? st.adsSpread : st.hipSpread;
 
         // CS-style accuracy:
         // - running ruins accuracy (stand still / crouch / counter-strafe to hit)
-        float movePenalty = _motor.Speed01 * w.moveSpreadAdd * (auto ? 3f : 2.5f);
+        float movePenalty = _motor.Speed01 * st.moveSpread * (auto ? 3f : 2.5f);
         if (_motor.Speed01 < 0.12f) movePenalty = 0f;            // stopped = accurate
         spreadDeg += movePenalty;
         // - in the air: very inaccurate
         if (!_motor.IsGrounded) spreadDeg += 6f;
         // - spray bloom: each shot in a spray widens the cone (first shot is pinpoint)
-        if (auto) spreadDeg += Mathf.Min(_shotIndex, 14) * (_isAds ? 0.06f : 0.12f);
-        // - crouching steadies
-        if (_motor.IsCrouching) spreadDeg *= 0.8f;
-
-        float radius = Mathf.Tan(spreadDeg * Mathf.Deg2Rad);
-        Vector2 r = Random.insideUnitCircle * radius;
-
-        return (forward + _camPivot.right * r.x + _camPivot.up * r.y).normalized;
+        if (auto) spreadDeg += Mathf.Min(_shotIndex, 14) * (_isAds ? 0.06f : 0.12f) * Mathf.Lerp(0.6f, 1f, Mathf.Clamp01(st.recoil));
+        // - crouching steadies (a bipod even more)
+        if (_motor.IsCrouching) spreadDeg *= st.bipod ? 0.6f : 0.8f;
+        return spreadDeg;
     }
 
     const float RecoilDifficulty = 1.55f;
@@ -413,6 +681,7 @@ public class WeaponController : NetworkBehaviour
     {
         if (_look == null) return;
         var w = CurrentWeapon;
+        var st = CurrentStats;
         bool auto = w.fireMode == FireMode.Auto;
 
         Vector2 kick;
@@ -426,13 +695,14 @@ public class WeaponController : NetworkBehaviour
         else
         {
             var pattern = w.recoilPattern;
-            if (pattern == null || pattern.Length == 0) return;
+            if (pattern == null || pattern.Length == 0) pattern = DefaultPattern(w);
             kick = pattern[Mathf.Min(_shotIndex, pattern.Length - 1)] * w.recoilScale;
             kick.x += Random.Range(-0.5f, 0.5f) * Mathf.Abs(kick.y) * 0.3f;
         }
 
+        kick *= st.recoil > 0f ? st.recoil : 1f;
         if (_isAds) kick *= w.adsRecoilScale;
-        if (_motor != null && _motor.IsCrouching) kick *= 0.9f;
+        if (_motor != null && _motor.IsCrouching) kick *= st.bipod ? 0.55f : 0.9f;
 
         // Per class: how hard the camera punches (visual only) and how much of the climb settles back.
         float punch, recover;
@@ -444,11 +714,13 @@ public class WeaponController : NetworkBehaviour
             case WeaponClass.Pistol:   punch = 0.9f;  recover = 0.8f;  break;
             case WeaponClass.MR:       punch = 1.2f;  recover = 0.8f;  break;
             case WeaponClass.Shotgun:  punch = 2.2f;  recover = 0.95f; break;
+            case WeaponClass.Launcher: punch = 2.8f;  recover = 0.95f; break;
             case WeaponClass.SR:
             case WeaponClass.OldRifle: punch = 2.6f;  recover = 0.95f; break;
             default:                   punch = 0.6f;  recover = 0.75f; break;
         }
         if (_isAds) punch *= 0.6f;
+        punch *= Mathf.Lerp(0.75f, 1f, Mathf.Clamp01(st.recoil));
 
         // Global recoil difficulty: one knob for all guns.
         kick *= RecoilDifficulty;
@@ -459,6 +731,13 @@ public class WeaponController : NetworkBehaviour
 
         _look.AddRecoil(kick, punch, recover);
         _shotIndex++;
+    }
+
+    static Vector2[] DefaultPattern(WeaponData w)
+    {
+        float up = w.weaponClass == WeaponClass.Shotgun ? 2.4f : w.weaponClass == WeaponClass.SR || w.weaponClass == WeaponClass.OldRifle ? 3f
+                 : w.weaponClass == WeaponClass.Launcher ? 3.5f : w.IsPistol ? 1.1f : 1.4f;
+        return new[] { new Vector2(0f, up), new Vector2(0.1f, up * 1.1f), new Vector2(-0.15f, up * 1.2f) };
     }
 
     // Popups were created on the server only (never network-spawned), so remote shooters

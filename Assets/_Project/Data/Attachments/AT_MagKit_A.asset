@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
+  m_Name: AT_MagKit_A
+  m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
+  displayName: Dual Mag A
+  slot: 5
+  prefab: {fileID: 2615822162692407114, guid: 302d24a30baf9bc4b9fd90d14f9ba77c, type: 3}
+  fits: Rifle
+  anchor: {x: 0, y: 0, z: 0}
+  eye: {x: 0, y: 0, z: 0}
+  hipSpread: 1
+  adsSpread: 1
+  moveSpread: 1
+  recoil: 1
+  adsTime: 1.04
+  range: 1
+  reload: 0.78
+  magBonus: 0
+  reticle: 0
+  lensRadius: 0
+  zoom: 0
+  suppressed: 0
+  hidesFlash: 0
+  bipod: 0
+  laserBeam: 0
+  flashlight: 0

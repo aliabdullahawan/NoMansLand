@@ -336,7 +336,7 @@ namespace EpicTransport
 
             if (dat.gameobjects.Count > 0)
             {
-                foreach (NetworkIdentity ni in FindObjectsByType<NetworkIdentity>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                foreach (NetworkIdentity ni in FindObjectsByType<NetworkIdentity>(FindObjectsInactive.Include))
                 {
                     if (!sceneidtoni.ContainsKey(ni.sceneId)) sceneidtoni.Add(ni.sceneId, ni);
                 }

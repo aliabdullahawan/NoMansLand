@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public enum WeaponClass { AR, SMG, LMG, SR, MR, Shotgun, Pistol, OldRifle }
+public enum WeaponClass { AR, SMG, LMG, SR, MR, Shotgun, Pistol, OldRifle, Launcher }
 public enum FireMode { Auto, Semi, Bolt }
 
 [CreateAssetMenu(menuName = "NoMansLand/Weapon Data", fileName = "WD_NewWeapon")]
@@ -44,11 +44,31 @@ public class WeaponData : ScriptableObject
     public float adsTime = 0.2f;
 
     [Header("Presentation")]
-    public GameObject viewModel;
-    public GameObject worldModel;
+    public GameObject viewModel;     // gun prefab (GunModel) shown in first person
+    public GameObject worldModel;    // gun prefab (GunModel) held by the third-person soldier
     public AudioClip[] fireClose;
     public AudioClip[] fireDistant;
     public AudioClip reload;
 
+    [Header("Presentation (armory)")]
+    public AudioClip[] tailOutdoor;      // echo after the shot in the open
+    public AudioClip[] tailIndoor;       // room / hallway echo when there is a roof overhead
+    public AudioClip[] reloadSteps;      // played spread over reloadTime (mag out, mag in, charge...)
+    public AudioClip equip;
+    public AudioClip cycle;              // pump / bolt after each shot
+    public float shotPitch = 1f;
+    public float shotVolume = 1f;
+    public float flashScale = 1f;
+    public int flashStyle;               // 0..2 = WFX muzzle flash variant
+    public bool ejectsCases = true;
+    public string[] defaultMods;          // attachment asset names fitted when the player has no saved build
+
+    [Header("Launcher")]
+    public bool launcher;                // fires an explosive round instead of a bullet
+    public float blastRadius = 6f;
+    public float blastDamage = 110f;
+
     public float SecondsPerShot => 60f / Mathf.Max(1f, rpm);
+    public GameObject Gun => worldModel != null ? worldModel : viewModel;
+    public bool IsPistol => weaponClass == WeaponClass.Pistol;
 }

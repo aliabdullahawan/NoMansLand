@@ -1,0 +1,99 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87f006ae41be9ab498a3c76617c2066f, type: 3}
+  m_Name: WD_ShotGun_I
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  displayName: Maul Auto
+  weaponClass: 5
+  fireMode: 0
+  damage: 12
+  headMultiplier: 1.5
+  falloffStart: 8
+  falloffEnd: 26
+  minDamageScale: 0.25
+  rpm: 300
+  magSize: 8
+  pellets: 8
+  reloadTime: 3.2
+  projectile: 0
+  muzzleVelocity: 800
+  gravityScale: 1
+  hipSpread: 5.4
+  adsSpread: 3.4
+  moveSpreadAdd: 1.6
+  recoilPattern:
+  - {x: -0.5465765, y: 1.4650209}
+  - {x: -0.25378895, y: 1.5320957}
+  - {x: -0.063693225, y: 1.7604455}
+  - {x: 0.05479711, y: 2.0426698}
+  - {x: 0.32120147, y: 1.7968308}
+  - {x: 0.5731816, y: 1.8199204}
+  - {x: 0.56114215, y: 1.6925477}
+  - {x: 0.62141806, y: 1.4746151}
+  - {x: 0.43776655, y: 1.2686234}
+  - {x: 0.022966655, y: 1.1714505}
+  - {x: 0.04900128, y: 1.2288002}
+  - {x: -0.2727688, y: 1.4136982}
+  - {x: -0.62031984, y: 1.6391873}
+  - {x: -0.33773446, y: 1.7992126}
+  - {x: -0.2798057, y: 1.818514}
+  - {x: -0.32038113, y: 1.6880136}
+  - {x: -0.0694506, y: 1.4690881}
+  - {x: 0.25762138, y: 1.2646991}
+  - {x: 0.26069245, y: 1.1709775}
+  - {x: 0.46297798, y: 1.2320004}
+  - {x: 0.52287066, y: 1.4190668}
+  - {x: 0.4815713, y: 1.6441971}
+  - {x: 0.5082633, y: 1.8015108}
+  - {x: 0.1306124, y: 1.8170183}
+  - {x: 0.0615853, y: 1.6834261}
+  - {x: -0.24718294, y: 1.4635673}
+  - {x: -0.56168216, y: 1.2608432}
+  - {x: -0.46363425, y: 1.1705971}
+  - {x: -0.45667103, y: 1.2352749}
+  - {x: -0.22705126, y: 1.4244584}
+  recoilScale: 1.25
+  adsRecoilScale: 0.7
+  adsFov: 58
+  adsTime: 0.24
+  viewModel: {fileID: 4387255868759597894, guid: d37884646f175d4409003fa11c4e6662, type: 3}
+  worldModel: {fileID: 4387255868759597894, guid: d37884646f175d4409003fa11c4e6662, type: 3}
+  fireClose:
+  - {fileID: 8300000, guid: a42a25bfe713e63498febabb408fceea, type: 3}
+  - {fileID: 8300000, guid: b322a4e6a9f59b04a82a3336dde02871, type: 3}
+  - {fileID: 8300000, guid: ae2d2db46850b7c47ab85240cdc448f9, type: 3}
+  fireDistant: []
+  reload: {fileID: 0}
+  tailOutdoor:
+  - {fileID: 8300000, guid: 5efe7e8da212005439ca38f9d1208e4d, type: 3}
+  - {fileID: 8300000, guid: 0f3516a8b2677cd46a4e35d0cabce703, type: 3}
+  tailIndoor:
+  - {fileID: 8300000, guid: b3f4100606bad4634ae89b9e4670bb30, type: 3}
+  - {fileID: 8300000, guid: d59fcd2a9fd4f40e98b224aef37c9793, type: 3}
+  reloadSteps:
+  - {fileID: 8300000, guid: b36593ecec3d81d4a959516b91c8f25e, type: 3}
+  - {fileID: 8300000, guid: d99d971ec0a16cb40a74f53191fb704b, type: 3}
+  - {fileID: 8300000, guid: 1e33cfc113bf1b945b17141369ca7953, type: 3}
+  - {fileID: 8300000, guid: d99d971ec0a16cb40a74f53191fb704b, type: 3}
+  - {fileID: 8300000, guid: 1e33cfc113bf1b945b17141369ca7953, type: 3}
+  - {fileID: 8300000, guid: a9ba81f40042d9a459cc55ed3001caa1, type: 3}
+  equip: {fileID: 8300000, guid: 22eeebf8ebfe4fe41b78c2508d1f8ea8, type: 3}
+  cycle: {fileID: 0}
+  shotPitch: 1.06
+  shotVolume: 1
+  flashScale: 1.3
+  flashStyle: 1
+  ejectsCases: 1
+  defaultMods: []
+  launcher: 0
+  blastRadius: 6
+  blastDamage: 110

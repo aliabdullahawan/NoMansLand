@@ -10,13 +10,33 @@ public class TransportSelector : MonoBehaviour
     const string Tag = "[TRANSPORT] ";
 
     static bool _kcpMode;
-    static int _port = 7777;
+    static int _port = 7900; // EOS P2P binds 7777-7876
     static string _address = "127.0.0.1";
     static TransportSelector _instance;
 
     bool _applied;
 
     public static bool KcpMode { get { return _kcpMode; } }
+
+    // First UDP port from `start` that can be bound (a crashed editor Play session can keep the old one).
+    public static int FreePort(int start)
+    {
+        for (int p = start; p < start + 20; p++)
+        {
+            try
+            {
+                using (var s = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetworkV6,
+                           System.Net.Sockets.SocketType.Dgram, System.Net.Sockets.ProtocolType.Udp))
+                {
+                    s.DualMode = true;
+                    s.Bind(new System.Net.IPEndPoint(System.Net.IPAddress.IPv6Any, p));
+                }
+                return p;
+            }
+            catch (System.Net.Sockets.SocketException) { }
+        }
+        return start;
+    }
 
     public static void EnableKcp(int port, string address)
     {
@@ -82,6 +102,15 @@ public class TransportSelector : MonoBehaviour
     void Start()
     {
         Apply();
+    }
+
+    // Always release the LAN socket on quit / leaving Play mode, even if Mirror's own shutdown fails,
+    // so hosting again doesn't hit "Only one usage of each socket address".
+    void OnApplicationQuit()
+    {
+        KcpTransport kcp = Transport.active as KcpTransport;
+        if (kcp == null && NetworkManager.singleton != null) kcp = NetworkManager.singleton.GetComponent<KcpTransport>();
+        if (kcp != null) kcp.ServerStop(); // closing twice is safe (socket?.Close)
     }
 
     void Apply()

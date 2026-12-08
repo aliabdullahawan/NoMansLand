@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
+  m_Name: AT_Light_F_Left
+  m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
+  displayName: Flashlight F
+  slot: 4
+  prefab: {fileID: 5245496998954061605, guid: 3f0afd9b87bd0a744916b60fc5f5d1a4, type: 3}
+  fits: Rifle,Shotgun
+  anchor: {x: 0, y: 0, z: 0}
+  eye: {x: 0, y: 0, z: 0}
+  hipSpread: 0.96
+  adsSpread: 1
+  moveSpread: 1
+  recoil: 1
+  adsTime: 1
+  range: 1
+  reload: 1
+  magBonus: 0
+  reticle: 0
+  lensRadius: 0
+  zoom: 0
+  suppressed: 0
+  hidesFlash: 0
+  bipod: 0
+  laserBeam: 0
+  flashlight: 1

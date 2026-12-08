@@ -1,0 +1,592 @@
+{
+ "Barrel_01": {
+  "arm": "Assets/_Project/Art/Textures/Props/Barrel_01/Barrel_01_explosive_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/Barrel_01/Barrel_01_explosive_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/Barrel_01/Barrel_01_explosive_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "Barrel_02": {
+  "arm": "Assets/_Project/Art/Textures/Props/Barrel_02/Barrel_02_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/Barrel_02/Barrel_02_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/Barrel_02/Barrel_02_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "MLT_FirBark": {
+  "diff": "Assets/_Project/Art/Textures/Foliage/fir_bark_diff.jpg",
+  "nor": "Assets/_Project/Art/Textures/Foliage/fir_bark_nor_gl.jpg",
+  "smooth": 0.1
+ },
+ "MLT_FirTwig": {
+  "cutout": 0.45,
+  "diff": "Assets/_Project/Art/Textures/Foliage/fir_twig_rgba.png",
+  "nor": "Assets/_Project/Art/Textures/Foliage/fir_twig_nor_gl.jpg",
+  "smooth": 0.15,
+  "twoSided": true
+ },
+ "ammo_box": {
+  "arm": "Assets/_Project/Art/Textures/Props/ammo_box/ammo_box_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/ammo_box/ammo_box_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/ammo_box/ammo_box_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "barrel_03": {
+  "arm": "Assets/_Project/Art/Textures/Props/barrel_03/barrel_03_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/barrel_03/barrel_03_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/barrel_03/barrel_03_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "barrel_stove": {
+  "arm": "Assets/_Project/Art/Textures/Props/barrel_stove/barrel_stove_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/barrel_stove/barrel_stove_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/barrel_stove/barrel_stove_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "boulder_01": {
+  "arm": "Assets/_Project/Art/Textures/Props/boulder_01/boulder_01_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/boulder_01/boulder_01_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/boulder_01/boulder_01_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "boulder_02": {
+  "arm": "Assets/_Project/Art/Textures/Props/namaqualand_boulder_02/namaqualand_boulder_02_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/namaqualand_boulder_02/namaqualand_boulder_02_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/namaqualand_boulder_02/namaqualand_boulder_02_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "boulder_03": {
+  "arm": "Assets/_Project/Art/Textures/Props/namaqualand_boulder_03/namaqualand_boulder_03_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/namaqualand_boulder_03/namaqualand_boulder_03_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/namaqualand_boulder_03/namaqualand_boulder_03_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "boulder_04": {
+  "arm": "Assets/_Project/Art/Textures/Props/namaqualand_boulder_04/namaqualand_boulder_04_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/namaqualand_boulder_04/namaqualand_boulder_04_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/namaqualand_boulder_04/namaqualand_boulder_04_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "cardboard_box_01": {
+  "arm": "Assets/_Project/Art/Textures/Props/cardboard_box_01/cardboard_box_01_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/cardboard_box_01/cardboard_box_01_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/cardboard_box_01/cardboard_box_01_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "concrete_road_barrier": {
+  "arm": "Assets/_Project/Art/Textures/Props/concrete_road_barrier/concrete_road_barrier_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/concrete_road_barrier/concrete_road_barrier_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/concrete_road_barrier/concrete_road_barrier_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "concrete_road_barrier_02": {
+  "arm": "Assets/_Project/Art/Textures/Props/concrete_road_barrier_02/concrete_road_barrier_02_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/concrete_road_barrier_02/concrete_road_barrier_02_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/concrete_road_barrier_02/concrete_road_barrier_02_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "covered_car": {
+  "arm": "Assets/_Project/Art/Textures/Props/covered_car/covered_car_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/covered_car/covered_car_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/covered_car/covered_car_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "covered_car.001": {
+  "arm": "Assets/_Project/Art/Textures/Props/covered_car/covered_car_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/covered_car/covered_car_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/covered_car/covered_car_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "dead_quiver_trunk": {
+  "arm": "Assets/_Project/Art/Textures/Props/dead_quiver_trunk/dead_quiver_trunk_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/dead_quiver_trunk/dead_quiver_trunk_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/dead_quiver_trunk/dead_quiver_trunk_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "dead_tree_trunk": {
+  "arm": "Assets/_Project/Art/Textures/Props/dead_tree_trunk/dead_tree_trunk_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/dead_tree_trunk/dead_tree_trunk_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/dead_tree_trunk/dead_tree_trunk_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "dead_tree_trunk_02": {
+  "arm": "Assets/_Project/Art/Textures/Props/dead_tree_trunk_02/dead_tree_trunk_02_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/dead_tree_trunk_02/dead_tree_trunk_02_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/dead_tree_trunk_02/dead_tree_trunk_02_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "drone_rock_01": {
+  "arm": "Assets/_Project/Art/Textures/Props/namaqualand_cliff_01/namaqualand_cliff_01_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/namaqualand_cliff_01/namaqualand_cliff_01_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/namaqualand_cliff_01/namaqualand_cliff_01_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "dry_branches_medium_01": {
+  "arm": "Assets/_Project/Art/Textures/Props/dry_branches_medium_01/dry_branches_medium_01_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/dry_branches_medium_01/dry_branches_medium_01_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/dry_branches_medium_01/dry_branches_medium_01_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "dutch_ship_medium_hull": {
+  "arm": "Assets/_Project/Art/Textures/Props/dutch_ship_medium/dutch_ship_medium_hull_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/dutch_ship_medium/dutch_ship_medium_hull_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/dutch_ship_medium/dutch_ship_medium_hull_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "dutch_ship_medium_rigging": {
+  "arm": "Assets/_Project/Art/Textures/Props/dutch_ship_medium/dutch_ship_medium_rigging_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/dutch_ship_medium/dutch_ship_medium_rigging_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/dutch_ship_medium/dutch_ship_medium_rigging_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "dutch_ship_medium_sails": {
+  "arm": "Assets/_Project/Art/Textures/Props/dutch_ship_medium/dutch_ship_medium_sails_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/dutch_ship_medium/dutch_ship_medium_sails_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/dutch_ship_medium/dutch_ship_medium_sails_nor_gl_1k.jpg",
+  "smooth": 0.2,
+  "twoSided": true
+ },
+ "fern_02": {
+  "arm": "Assets/_Project/Art/Textures/Props/fern_02/fern_02_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/fern_02/fern_02_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/fern_02/fern_02_nor_gl_1k.jpg",
+  "smooth": 0.2,
+  "twoSided": true
+ },
+ "fire_hydrant": {
+  "arm": "Assets/_Project/Art/Textures/Props/fire_hydrant/fire_hydrant_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/fire_hydrant/fire_hydrant_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/fire_hydrant/fire_hydrant_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "fire_hydrant_aged": {
+  "arm": "Assets/_Project/Art/Textures/Props/fire_hydrant/fire_hydrant_aged_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/fire_hydrant/fire_hydrant_aged_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/fire_hydrant/fire_hydrant_aged_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "lifebuoy": {
+  "arm": "Assets/_Project/Art/Textures/Props/lifebuoy/lifebuoy_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/lifebuoy/lifebuoy_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/lifebuoy/lifebuoy_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "metal_jerrycan_green": {
+  "arm": "Assets/_Project/Art/Textures/Props/metal_jerrycan_green/metal_jerrycan_green_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/metal_jerrycan_green/metal_jerrycan_green_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/metal_jerrycan_green/metal_jerrycan_green_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "metal_trash_can": {
+  "arm": "Assets/_Project/Art/Textures/Props/metal_trash_can/metal_trash_can_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/metal_trash_can/metal_trash_can_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/metal_trash_can/metal_trash_can_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "metal_trash_can_rust": {
+  "arm": "Assets/_Project/Art/Textures/Props/metal_trash_can/metal_trash_can_rust_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/metal_trash_can/metal_trash_can_rust_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/metal_trash_can/metal_trash_can_rust_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "metal_trash_can_rust.001": {
+  "arm": "Assets/_Project/Art/Textures/Props/metal_trash_can/metal_trash_can_rust_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/metal_trash_can/metal_trash_can_rust_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/metal_trash_can/metal_trash_can_rust_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "military_crate_m_01": {
+  "arm": "Assets/_Project/Art/Textures/Props/old_military_crate/old_military_crate_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/old_military_crate/old_military_crate_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/old_military_crate/old_military_crate_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "mountainside": {
+  "arm": "Assets/_Project/Art/Textures/Props/mountainside/mountainside_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/mountainside/mountainside_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/mountainside/mountainside_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "namaqualand_boulder_05": {
+  "arm": "Assets/_Project/Art/Textures/Props/namaqualand_boulder_05/namaqualand_boulder_05_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/namaqualand_boulder_05/namaqualand_boulder_05_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/namaqualand_boulder_05/namaqualand_boulder_05_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "nettle_plant": {
+  "arm": "Assets/_Project/Art/Textures/Props/nettle_plant/nettle_plant_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/nettle_plant/nettle_plant_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/nettle_plant/nettle_plant_nor_gl_1k.jpg",
+  "smooth": 0.2,
+  "twoSided": true
+ },
+ "old_military_compressor": {
+  "arm": "Assets/_Project/Art/Textures/Props/old_military_compressor/old_military_compressor_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/old_military_compressor/old_military_compressor_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/old_military_compressor/old_military_compressor_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "old_military_compressor_glass": {
+  "arm": "Assets/_Project/Art/Textures/Props/old_military_compressor/old_military_compressor_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/old_military_compressor/old_military_compressor_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/old_military_compressor/old_military_compressor_nor_gl_1k.jpg",
+  "smooth": 0.2,
+  "twoSided": true
+ },
+ "old_tyre": {
+  "arm": "Assets/_Project/Art/Textures/Props/old_tyre/old_tyre_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/old_tyre/old_tyre_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/old_tyre/old_tyre_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "plastic_crate_01": {
+  "arm": "Assets/_Project/Art/Textures/Props/plastic_crate_01/plastic_crate_01_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/plastic_crate_01/plastic_crate_01_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/plastic_crate_01/plastic_crate_01_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "propane_tank": {
+  "arm": "Assets/_Project/Art/Textures/Props/propane_tank/propane_tank_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/propane_tank/propane_tank_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/propane_tank/propane_tank_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "quiver_tree_01_leaf": {
+  "arm": "Assets/_Project/Art/Textures/Props/quiver_tree_01/quiver_tree_01_leaf_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/quiver_tree_01/quiver_tree_01_leaf_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/quiver_tree_01/quiver_tree_01_leaf_nor_gl_1k.jpg",
+  "smooth": 0.2,
+  "twoSided": true
+ },
+ "quiver_tree_01_trunk": {
+  "arm": "Assets/_Project/Art/Textures/Props/quiver_tree_01/quiver_tree_01_trunk_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/quiver_tree_01/quiver_tree_01_trunk_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/quiver_tree_01/quiver_tree_01_trunk_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "quiver_tree_02": {
+  "arm": "Assets/_Project/Art/Textures/Props/quiver_tree_02/quiver_tree_02_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/quiver_tree_02/quiver_tree_02_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/quiver_tree_02/quiver_tree_02_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "rock_07": {
+  "arm": "Assets/_Project/Art/Textures/Props/rock_07/rock_07_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/rock_07/rock_07_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/rock_07/rock_07_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "rock_09": {
+  "arm": "Assets/_Project/Art/Textures/Props/rock_09/rock_09_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/rock_09/rock_09_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/rock_09/rock_09_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "rock_face_01": {
+  "arm": "Assets/_Project/Art/Textures/Props/rock_face_01/rock_face_01_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/rock_face_01/rock_face_01_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/rock_face_01/rock_face_01_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "rock_face_02": {
+  "arm": "Assets/_Project/Art/Textures/Props/rock_face_02/rock_face_02_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/rock_face_02/rock_face_02_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/rock_face_02/rock_face_02_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "rock_moss_set_01": {
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/rock_moss_set_01/rock_moss_set_01_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/rock_moss_set_01/rock_moss_set_01_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "rusted_wheel_rim_01": {
+  "arm": "Assets/_Project/Art/Textures/Props/rusted_wheel_rim_01/rusted_wheel_rim_01_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/rusted_wheel_rim_01/rusted_wheel_rim_01_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/rusted_wheel_rim_01/rusted_wheel_rim_01_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "security_light": {
+  "arm": "Assets/_Project/Art/Textures/Props/security_light/security_light_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/security_light/security_light_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/security_light/security_light_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "security_light_bulb": {
+  "arm": "Assets/_Project/Art/Textures/Props/security_light/security_light_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/security_light/security_light_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/security_light/security_light_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "security_light_glass": {
+  "arm": "Assets/_Project/Art/Textures/Props/security_light/security_light_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/security_light/security_light_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/security_light/security_light_nor_gl_1k.jpg",
+  "smooth": 0.2,
+  "twoSided": true
+ },
+ "ship_pinnace_aft": {
+  "arm": "Assets/_Project/Art/Textures/Props/ship_pinnace/ship_pinnace_aft_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/ship_pinnace/ship_pinnace_aft_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/ship_pinnace/ship_pinnace_aft_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "ship_pinnace_deck": {
+  "arm": "Assets/_Project/Art/Textures/Props/ship_pinnace/ship_pinnace_deck_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/ship_pinnace/ship_pinnace_deck_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/ship_pinnace/ship_pinnace_deck_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "ship_pinnace_details": {
+  "arm": "Assets/_Project/Art/Textures/Props/ship_pinnace/ship_pinnace_details_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/ship_pinnace/ship_pinnace_details_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/ship_pinnace/ship_pinnace_details_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "ship_pinnace_hull": {
+  "arm": "Assets/_Project/Art/Textures/Props/ship_pinnace/ship_pinnace_hull_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/ship_pinnace/ship_pinnace_hull_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/ship_pinnace/ship_pinnace_hull_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "ship_pinnace_interior": {
+  "arm": "Assets/_Project/Art/Textures/Props/ship_pinnace/ship_pinnace_interior_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/ship_pinnace/ship_pinnace_interior_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/ship_pinnace/ship_pinnace_interior_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "ship_pinnace_rigging": {
+  "arm": "Assets/_Project/Art/Textures/Props/ship_pinnace/ship_pinnace_rigging_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/ship_pinnace/ship_pinnace_rigging_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/ship_pinnace/ship_pinnace_rigging_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "ship_pinnace_sails": {
+  "arm": "Assets/_Project/Art/Textures/Props/ship_pinnace/ship_pinnace_sails_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/ship_pinnace/ship_pinnace_sails_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/ship_pinnace/ship_pinnace_sails_nor_gl_1k.jpg",
+  "smooth": 0.2,
+  "twoSided": true
+ },
+ "shrub_03": {
+  "arm": "Assets/_Project/Art/Textures/Props/shrub_03/shrub_03_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/shrub_03/shrub_03_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/shrub_03/shrub_03_nor_gl_1k.jpg",
+  "smooth": 0.2,
+  "twoSided": true
+ },
+ "shrub_sorrel_01": {
+  "arm": "Assets/_Project/Art/Textures/Props/shrub_sorrel_01/shrub_sorrel_01_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/shrub_sorrel_01/shrub_sorrel_01_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/shrub_sorrel_01/shrub_sorrel_01_nor_gl_1k.jpg",
+  "smooth": 0.2,
+  "twoSided": true
+ },
+ "street_lamp_01": {
+  "arm": "Assets/_Project/Art/Textures/Props/street_lamp_01/street_lamp_01_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/street_lamp_01/street_lamp_01_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/street_lamp_01/street_lamp_01_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "street_lamp_01_bulb": {
+  "arm": "Assets/_Project/Art/Textures/Props/street_lamp_01/street_lamp_01_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/street_lamp_01/street_lamp_01_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/street_lamp_01/street_lamp_01_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "street_lamp_01_glass": {
+  "arm": "Assets/_Project/Art/Textures/Props/street_lamp_01/street_lamp_01_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/street_lamp_01/street_lamp_01_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/street_lamp_01/street_lamp_01_nor_gl_1k.jpg",
+  "smooth": 0.2,
+  "twoSided": true
+ },
+ "street_lamp_02": {
+  "arm": "Assets/_Project/Art/Textures/Props/street_lamp_02/street_lamp_02_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/street_lamp_02/street_lamp_02_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/street_lamp_02/street_lamp_02_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "street_lamp_02_bulb": {
+  "arm": "Assets/_Project/Art/Textures/Props/street_lamp_02/street_lamp_02_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/street_lamp_02/street_lamp_02_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/street_lamp_02/street_lamp_02_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "street_lamp_02_glass": {
+  "arm": "Assets/_Project/Art/Textures/Props/street_lamp_02/street_lamp_02_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/street_lamp_02/street_lamp_02_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/street_lamp_02/street_lamp_02_nor_gl_1k.jpg",
+  "smooth": 0.2,
+  "twoSided": true
+ },
+ "tree_stump_01": {
+  "arm": "Assets/_Project/Art/Textures/Props/tree_stump_01/tree_stump_01_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/tree_stump_01/tree_stump_01_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/tree_stump_01/tree_stump_01_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "tree_stump_02": {
+  "arm": "Assets/_Project/Art/Textures/Props/tree_stump_02/tree_stump_02_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/tree_stump_02/tree_stump_02_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/tree_stump_02/tree_stump_02_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "utility_box_01": {
+  "arm": "Assets/_Project/Art/Textures/Props/utility_box_01/utility_box_01_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/utility_box_01/utility_box_01_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/utility_box_01/utility_box_01_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "utility_box_02": {
+  "arm": "Assets/_Project/Art/Textures/Props/utility_box_02/utility_box_02_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/utility_box_02/utility_box_02_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/utility_box_02/utility_box_02_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "wooden_barrels_01_barrel01": {
+  "arm": "Assets/_Project/Art/Textures/Props/wooden_barrels_01/wooden_barrels_01_barrel01_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/wooden_barrels_01/wooden_barrels_01_barrel01_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/wooden_barrels_01/wooden_barrels_01_barrel01_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "wooden_barrels_01_barrel02": {
+  "arm": "Assets/_Project/Art/Textures/Props/wooden_barrels_01/wooden_barrels_01_barrel02_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/wooden_barrels_01/wooden_barrels_01_barrel02_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/wooden_barrels_01/wooden_barrels_01_barrel02_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "wooden_barrels_01_pieces": {
+  "arm": "Assets/_Project/Art/Textures/Props/wooden_barrels_01/wooden_barrels_01_pieces_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/wooden_barrels_01/wooden_barrels_01_pieces_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/wooden_barrels_01/wooden_barrels_01_pieces_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "wooden_crate_01": {
+  "arm": "Assets/_Project/Art/Textures/Props/wooden_crate_01/wooden_crate_01_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/wooden_crate_01/wooden_crate_01_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/wooden_crate_01/wooden_crate_01_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "wooden_crate_02": {
+  "arm": "Assets/_Project/Art/Textures/Props/wooden_crate_02/wooden_crate_02_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/wooden_crate_02/wooden_crate_02_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/wooden_crate_02/wooden_crate_02_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "wooden_ladder": {
+  "arm": "Assets/_Project/Art/Textures/Props/wooden_ladder/wooden_ladder_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/wooden_ladder/wooden_ladder_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/wooden_ladder/wooden_ladder_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "wooden_lantern_01": {
+  "arm": "Assets/_Project/Art/Textures/Props/wooden_lantern_01/wooden_lantern_01_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/wooden_lantern_01/wooden_lantern_01_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/wooden_lantern_01/wooden_lantern_01_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "wooden_lantern_01_glass": {
+  "arm": "Assets/_Project/Art/Textures/Props/wooden_lantern_01/wooden_lantern_01_glass_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/wooden_lantern_01/wooden_lantern_01_glass_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/wooden_lantern_01/wooden_lantern_01_glass_nor_gl_1k.jpg",
+  "smooth": 0.2,
+  "twoSided": true
+ },
+ "wooden_military_crate": {
+  "arm": "Assets/_Project/Art/Textures/Props/wooden_military_crate/wooden_military_crate_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/wooden_military_crate/wooden_military_crate_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/wooden_military_crate/wooden_military_crate_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "wooden_picnic_table_bottom": {
+  "arm": "Assets/_Project/Art/Textures/Props/wooden_picnic_table/wooden_picnic_table_bottom_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/wooden_picnic_table/wooden_picnic_table_bottom_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/wooden_picnic_table/wooden_picnic_table_bottom_nor_gl_1k.jpg",
+  "smooth": 0.2
+ },
+ "wooden_picnic_table_table": {
+  "arm": "Assets/_Project/Art/Textures/Props/wooden_picnic_table/wooden_picnic_table_top_arm_1k.jpg",
+  "cutout": 0.4,
+  "diff": "Assets/_Project/Art/Textures/Props/wooden_picnic_table/wooden_picnic_table_top_diff_1k.jpg",
+  "nor": "Assets/_Project/Art/Textures/Props/wooden_picnic_table/wooden_picnic_table_top_nor_gl_1k.jpg",
+  "smooth": 0.2
+ }
+}

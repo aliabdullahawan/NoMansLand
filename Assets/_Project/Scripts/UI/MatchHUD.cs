@@ -38,6 +38,7 @@ public class MatchHUD : MonoBehaviour
 
     void OnState(MatchStateMsg msg)
     {
+        if (!Mirror.NetworkServer.active) { MapSector.SetActive(msg.sector); TimeOfDayApplier.Set(msg.tod); }
         _remaining = msg.remaining;
         _over = msg.over;
         _winner = msg.winner;
@@ -90,7 +91,7 @@ public class MatchHUD : MonoBehaviour
     {
         var red = new System.Collections.Generic.List<PlayerScore>();
         var blue = new System.Collections.Generic.List<PlayerScore>();
-        foreach (var s in FindObjectsByType<PlayerScore>(FindObjectsSortMode.None))
+        foreach (var s in FindObjectsByType<PlayerScore>())
             if (s != null) (s.Team == 0 ? red : blue).Add(s);
         System.Comparison<PlayerScore> byKills = (a, b) => b.Kills != a.Kills ? b.Kills - a.Kills : string.CompareOrdinal(a.DisplayName, b.DisplayName);
         red.Sort(byKills); blue.Sort(byKills);

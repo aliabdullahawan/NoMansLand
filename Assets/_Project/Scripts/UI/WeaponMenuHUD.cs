@@ -1,13 +1,13 @@
 using Mirror;
 using UnityEngine;
 
-// [H] weapon menu: every primary gun in the catalog. Picking one replaces the primary slot
-// (slot 1 / key 1). The pistol (slot 2 / key 2) is permanent.
+// [H] weapon menu: every primary and sidearm in the weapon catalog, plus the way into the gunsmith.
+// Picking a gun fits the attachments last saved for it in the gunsmith.
 public class WeaponMenuHUD : MonoBehaviour
 {
     bool _open;
     WeaponController _wc;
-    Vector2 _scroll;
+    Vector2 _scroll, _scroll2;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
@@ -22,12 +22,19 @@ public class WeaponMenuHUD : MonoBehaviour
         var kb = UnityEngine.InputSystem.Keyboard.current;
         if (!NetworkClient.isConnected) { _open = false; return; }
         if (kb != null && kb.hKey.wasPressedThisFrame) SetOpen(!_open);
+        if (_open && GunsmithMenu.IsOpen) _open = false;
     }
 
     void SetOpen(bool open)
     {
         _open = open;
         PlayerLook.LockCursor(!open); // free the mouse so the buttons can be clicked
+    }
+
+    static string Line(WeaponData w, bool current)
+    {
+        string cls = w.weaponClass.ToString();
+        return (current ? "●  " : "○  ") + w.displayName + "   <color=#99aabb>" + cls + " · " + w.rpm.ToString("0") + " rpm · " + w.magSize + " rds</color>";
     }
 
     void OnGUI()
@@ -45,31 +52,51 @@ public class WeaponMenuHUD : MonoBehaviour
         }
         if (_wc == null) return;
 
+        var btn = new GUIStyle(GUI.skin.button) { alignment = TextAnchor.MiddleLeft, richText = true };
         var list = _wc.Primaries;
-        int n = list != null ? list.Length : 0;
-        float h = 120f + n * 36f;
-        GUILayout.BeginArea(new Rect(Screen.width / 2f - 180f, Screen.height / 2f - h / 2f, 360f, h), GUI.skin.box);
-        GUILayout.Label("<b>WEAPONS</b>   pick your primary   [H] close", new GUIStyle(GUI.skin.label) { richText = true });
+        var side = _wc.Sidearms;
+        float W = 760f, H = Mathf.Min(Screen.height - 60f, 640f);
+        GUILayout.BeginArea(new Rect(Screen.width / 2f - W / 2f, Screen.height / 2f - H / 2f, W, H), GUI.skin.box);
+        GUILayout.Label("<b>WEAPONS</b>   [1] primary  [2] sidearm  [4] grenade  [B] gunsmith  [H] close", new GUIStyle(GUI.skin.label) { richText = true });
 
+        GUILayout.BeginHorizontal();
+        GUILayout.BeginVertical(GUILayout.Width(450));
+        GUILayout.Label("PRIMARY");
         _scroll = GUILayout.BeginScrollView(_scroll);
-        for (int i = 0; i < n; i++)
+        for (int i = 0; list != null && i < list.Length; i++)
         {
             var w = list[i];
             if (w == null) continue;
-            bool current = i == _wc.PrimaryIndex;
-            string label = (current ? "●  " : "○  ") + w.displayName + "   (" + w.magSize + " rds)";
-            if (GUILayout.Button(label, GUILayout.Height(30)))
+            if (GUILayout.Button(Line(w, i == _wc.PrimaryIndex), btn, GUILayout.Height(28)))
             {
-                RoomSettings.PrimaryIndex = i;
-                try { PlayerPrefs.SetInt("primaryGun", i); } catch { }
-                _wc.CmdSetPrimary(i);
+                _wc.SelectPrimary(i);
                 SetOpen(false);
             }
         }
         GUILayout.EndScrollView();
+        GUILayout.EndVertical();
 
-        var pistol = _wc.Loadout != null && _wc.Loadout.Length > 1 ? _wc.Loadout[1] : null;
-        GUILayout.Label("Sidearm (always): " + (pistol != null ? pistol.displayName : "-") + "    keys: 1 primary, 2 pistol");
+        GUILayout.BeginVertical();
+        GUILayout.Label("SIDEARM");
+        _scroll2 = GUILayout.BeginScrollView(_scroll2, GUILayout.Height(H * 0.55f));
+        if (side != null)
+            for (int i = 0; i < side.Length; i++)
+            {
+                if (side[i] == null) continue;
+                bool cur = _wc.Loadout != null && _wc.Loadout.Length > 1 && _wc.Loadout[1] == side[i];
+                if (GUILayout.Button(Line(side[i], cur), btn, GUILayout.Height(28))) { _wc.SelectSidearm(i); SetOpen(false); }
+            }
+        else
+        {
+            var pistol = _wc.Loadout != null && _wc.Loadout.Length > 1 ? _wc.Loadout[1] : null;
+            GUILayout.Label(pistol != null ? pistol.displayName : "-");
+        }
+        GUILayout.EndScrollView();
+        GUILayout.Space(10);
+        if (GUILayout.Button("GUNSMITH: customise primary", GUILayout.Height(34))) { _open = false; GunsmithMenu.Open(0); }
+        if (GUILayout.Button("GUNSMITH: customise sidearm", GUILayout.Height(34))) { _open = false; GunsmithMenu.Open(1); }
+        GUILayout.EndVertical();
+        GUILayout.EndHorizontal();
         GUILayout.EndArea();
     }
 }

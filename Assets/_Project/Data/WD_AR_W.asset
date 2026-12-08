@@ -1,0 +1,100 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87f006ae41be9ab498a3c76617c2066f, type: 3}
+  m_Name: WD_AR_W
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  displayName: Grizzly BR
+  weaponClass: 0
+  fireMode: 0
+  damage: 34
+  headMultiplier: 2
+  falloffStart: 42
+  falloffEnd: 110
+  minDamageScale: 0.6
+  rpm: 560
+  magSize: 20
+  pellets: 1
+  reloadTime: 2.5
+  projectile: 0
+  muzzleVelocity: 800
+  gravityScale: 1
+  hipSpread: 2.8
+  adsSpread: 0.15
+  moveSpreadAdd: 1.7
+  recoilPattern:
+  - {x: 0.18831761, y: 0.8019007}
+  - {x: 0.1372978, y: 0.8755076}
+  - {x: -0.076451175, y: 1.0194186}
+  - {x: -0.19243905, y: 1.1659598}
+  - {x: -0.16249219, y: 0.99696153}
+  - {x: -0.28276578, y: 0.97792894}
+  - {x: -0.30148128, y: 0.88461745}
+  - {x: -0.19553944, y: 0.7609195}
+  - {x: -0.2634433, y: 0.66500384}
+  - {x: -0.02223491, y: 0.64198685}
+  - {x: 0.13446316, y: 0.7026922}
+  - {x: 0.10380932, y: 0.8185711}
+  - {x: 0.2050707, y: 0.9351178}
+  - {x: 0.1720392, y: 0.99752647}
+  - {x: 0.26855445, y: 0.9764416}
+  - {x: 0.12347887, y: 0.88177836}
+  - {x: -0.07770817, y: 0.7580588}
+  - {x: -0.113327384, y: 0.66347486}
+  - {x: -0.14834902, y: 0.6425044}
+  - {x: -0.38735023, y: 0.7050114}
+  - {x: -0.22899707, y: 0.8216022}
+  - {x: -0.3050198, y: 0.9374394}
+  - {x: -0.112892136, y: 0.99804026}
+  - {x: -0.10951452, y: 0.9749074}
+  - {x: -0.038254846, y: 0.8789219}
+  - {x: 0.07682063, y: 0.7552208}
+  - {x: 0.26481244, y: 0.66198736}
+  - {x: 0.32334408, y: 0.6430712}
+  - {x: 0.20358548, y: 0.7073675}
+  - {x: 0.06735904, y: 0.8246329}
+  recoilScale: 1.25
+  adsRecoilScale: 0.7
+  adsFov: 48
+  adsTime: 0.23
+  viewModel: {fileID: 8847098750669177032, guid: 564fbf94d492202459d34d18a42cca0b, type: 3}
+  worldModel: {fileID: 8847098750669177032, guid: 564fbf94d492202459d34d18a42cca0b, type: 3}
+  fireClose:
+  - {fileID: 8300000, guid: 7a1788b10a259394b9019d21bef463ae, type: 3}
+  - {fileID: 8300000, guid: 4ae73664f9fa52f41b51a2e050901696, type: 3}
+  - {fileID: 8300000, guid: ada2ae050ed4f114eba3fab31db4313e, type: 3}
+  fireDistant: []
+  reload: {fileID: 0}
+  tailOutdoor:
+  - {fileID: 8300000, guid: a9195d3b8dbaef940af4175ce12d10e3, type: 3}
+  - {fileID: 8300000, guid: 699f3c622cf808749ad5090e05beb115, type: 3}
+  tailIndoor:
+  - {fileID: 8300000, guid: b3f4100606bad4634ae89b9e4670bb30, type: 3}
+  - {fileID: 8300000, guid: d59fcd2a9fd4f40e98b224aef37c9793, type: 3}
+  reloadSteps:
+  - {fileID: 8300000, guid: 08edb2bef8ffb1f4a8de1858af2f36fb, type: 3}
+  - {fileID: 8300000, guid: ab3d477e689b7c640a37efec61f5a150, type: 3}
+  - {fileID: 8300000, guid: 84b8dc5699eea984d91a0a8e96178771, type: 3}
+  - {fileID: 8300000, guid: d80439cbec359c2429722491566cc218, type: 3}
+  equip: {fileID: 8300000, guid: 43c1734fa36d1674caeee38cab0f249e, type: 3}
+  cycle: {fileID: 0}
+  shotPitch: 1
+  shotVolume: 1
+  flashScale: 1
+  flashStyle: 2
+  ejectsCases: 1
+  defaultMods:
+  - AT_Optic_Recon_V
+  - AT_Muzzle_Suppressor_M
+  - AT_ForwardGrip_AK
+  launcher: 0
+  blastRadius: 6
+  blastDamage: 110

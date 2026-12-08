@@ -1,0 +1,74 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87f006ae41be9ab498a3c76617c2066f, type: 3}
+  m_Name: WD_Pistol_R
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  displayName: Kodiak .45
+  weaponClass: 6
+  fireMode: 1
+  damage: 50
+  headMultiplier: 2
+  falloffStart: 20
+  falloffEnd: 50
+  minDamageScale: 0.6
+  rpm: 170
+  magSize: 6
+  pellets: 1
+  reloadTime: 2.6
+  projectile: 0
+  muzzleVelocity: 800
+  gravityScale: 1
+  hipSpread: 2.4
+  adsSpread: 0.25
+  moveSpreadAdd: 1.2
+  recoilPattern:
+  - {x: -0.15264101, y: 1.7}
+  recoilScale: 1.5
+  adsRecoilScale: 0.7
+  adsFov: 58
+  adsTime: 0.17
+  viewModel: {fileID: 7820402998576340517, guid: 8b78bd7f9457d3f4aa3edb30873262e9, type: 3}
+  worldModel: {fileID: 7820402998576340517, guid: 8b78bd7f9457d3f4aa3edb30873262e9, type: 3}
+  fireClose:
+  - {fileID: 8300000, guid: 2203773368e4340d98c114f55c2dd7fd, type: 3}
+  - {fileID: 8300000, guid: 4d6281aa604094f04839cffa502096c0, type: 3}
+  - {fileID: 8300000, guid: 0dbe91efb8ee94e6695ef0f552d202ce, type: 3}
+  - {fileID: 8300000, guid: b33e2cff5225f4437a43a11d35763d46, type: 3}
+  - {fileID: 8300000, guid: b2d159f7e00d44d9bbc2d50a0c4fef59, type: 3}
+  fireDistant: []
+  reload: {fileID: 0}
+  tailOutdoor:
+  - {fileID: 8300000, guid: cfbfd56219291e849a6a163cb5fc3004, type: 3}
+  - {fileID: 8300000, guid: d22916c763b7929458cfdf209d67f0be, type: 3}
+  - {fileID: 8300000, guid: d4bba83ebb769444d9707ac26f80e571, type: 3}
+  - {fileID: 8300000, guid: 523a48c6eb8d34ecd9b9b560e084252c, type: 3}
+  tailIndoor:
+  - {fileID: 8300000, guid: b3f4100606bad4634ae89b9e4670bb30, type: 3}
+  - {fileID: 8300000, guid: d59fcd2a9fd4f40e98b224aef37c9793, type: 3}
+  reloadSteps:
+  - {fileID: 8300000, guid: e0c70bed5c1a4443083a81de5648c7d5, type: 3}
+  - {fileID: 8300000, guid: e5198250a6a57408bb36e14bc4a322c4, type: 3}
+  - {fileID: 8300000, guid: eb5685b26a6494994af389a3293064e8, type: 3}
+  - {fileID: 8300000, guid: 9158afb6966d445db9caf1dccf7acbcc, type: 3}
+  equip: {fileID: 8300000, guid: 2b0c5653779f53f47bdfef4344b73cd6, type: 3}
+  cycle: {fileID: 0}
+  shotPitch: 0.9
+  shotVolume: 1
+  flashScale: 0.65
+  flashStyle: 2
+  ejectsCases: 0
+  defaultMods:
+  - AT_Muzzle_Pistol_Flash Hider_C
+  - AT_Laser_Pistol_C
+  launcher: 0
+  blastRadius: 6
+  blastDamage: 110

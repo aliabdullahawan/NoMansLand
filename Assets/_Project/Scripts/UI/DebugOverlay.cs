@@ -33,7 +33,7 @@ public class DebugOverlay : MonoBehaviour
         if (!_show) return;
 
         int humans = 0, bots = 0;
-        foreach (var s in FindObjectsByType<PlayerScore>(FindObjectsSortMode.None))
+        foreach (var s in FindObjectsByType<PlayerScore>())
         {
             if (s == null) continue;
             if (s.IsBot) bots++; else humans++;

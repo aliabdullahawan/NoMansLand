@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87f006ae41be9ab498a3c76617c2066f, type: 3}
+  m_Name: WD_Launcher_G
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  displayName: Thumper GL
+  weaponClass: 8
+  fireMode: 1
+  damage: 30
+  headMultiplier: 1
+  falloffStart: 20
+  falloffEnd: 60
+  minDamageScale: 0.6
+  rpm: 55
+  magSize: 6
+  pellets: 1
+  reloadTime: 4.2
+  projectile: 1
+  muzzleVelocity: 55
+  gravityScale: 1
+  hipSpread: 2
+  adsSpread: 0.5
+  moveSpreadAdd: 1.5
+  recoilPattern:
+  - {x: -0.10613941, y: 2.6}
+  recoilScale: 1.6
+  adsRecoilScale: 0.7
+  adsFov: 50
+  adsTime: 0.3
+  viewModel: {fileID: 5519540036137641617, guid: bafab21533fe19f4c989f14b3944b9cb, type: 3}
+  worldModel: {fileID: 5519540036137641617, guid: bafab21533fe19f4c989f14b3944b9cb, type: 3}
+  fireClose:
+  - {fileID: 8300000, guid: a98537918d51770428f1314034a17112, type: 3}
+  fireDistant: []
+  reload: {fileID: 0}
+  tailOutdoor:
+  - {fileID: 8300000, guid: 699f3c622cf808749ad5090e05beb115, type: 3}
+  tailIndoor:
+  - {fileID: 8300000, guid: b3f4100606bad4634ae89b9e4670bb30, type: 3}
+  - {fileID: 8300000, guid: d59fcd2a9fd4f40e98b224aef37c9793, type: 3}
+  reloadSteps:
+  - {fileID: 8300000, guid: dc159cd35eef8f34ca16c2a347948b91, type: 3}
+  - {fileID: 8300000, guid: 0e62a987cd8ba71459592120ff2f26fc, type: 3}
+  - {fileID: 8300000, guid: 16e30dc43355cf740bc197145fefdff0, type: 3}
+  - {fileID: 8300000, guid: cdae3b170ecf26e4fa1e9a6e4dec6195, type: 3}
+  equip: {fileID: 8300000, guid: d0b14abf562284a408a90d207c988ce6, type: 3}
+  cycle: {fileID: 0}
+  shotPitch: 1
+  shotVolume: 1
+  flashScale: 1.1
+  flashStyle: 2
+  ejectsCases: 0
+  defaultMods:
+  - AT_Muzzle_Recon_Brake_E
+  - AT_Optic_Recon_O
+  launcher: 1
+  blastRadius: 6
+  blastDamage: 120

@@ -1,0 +1,57 @@
+using UnityEngine;
+
+public enum AttachSlot { Optic, Muzzle, Underbarrel, Laser, Light, Mag, Stock }
+
+// One attachment from the weapon packs (built by the Armory builder). Multipliers are 1 = no change.
+[CreateAssetMenu(menuName = "NoMansLand/Attachment", fileName = "AT_New")]
+public class AttachmentData : ScriptableObject
+{
+    public string displayName = "Attachment";
+    public AttachSlot slot;
+    public GameObject prefab;
+    [Tooltip("Gun families it fits: Rifle, Shotgun, Pistol, Launcher (comma separated)")]
+    public string fits = "Rifle";
+    [Tooltip("Point of the prefab (its own space) that sits on the gun's mount")]
+    public Vector3 anchor;
+    [Tooltip("Optics: eye point (prefab space) used when aiming down sights")]
+    public Vector3 eye;
+
+    [Header("Stats (1 = unchanged)")]
+    public float hipSpread = 1f;
+    public float adsSpread = 1f;
+    public float moveSpread = 1f;
+    public float recoil = 1f;
+    public float adsTime = 1f;
+    public float range = 1f;
+    public float reload = 1f;
+    public int magBonus;
+    [Tooltip("Optics: 0 iron / none, 1 red dot, 2 holo, 3 magnified scope (full-screen scope view when aimed)")]
+    public int reticle;
+    [Tooltip("Optics: radius of the rear lens (prefab space, metres); sizes the scope picture")]
+    public float lensRadius;
+    public float zoom;               // optics: ADS field of view (0 = keep the gun's)
+    public bool suppressed;          // quieter, no flash
+    public bool hidesFlash;
+    public bool bipod;               // big recoil cut while crouched
+    public bool laserBeam;           // draws a laser dot / beam
+    public bool flashlight;          // adds a spot light
+
+    public bool Fits(WeaponData w)
+    {
+        if (w == null) return false;
+        string fam = Family(w);
+        foreach (var f in fits.Split(',')) if (f.Trim() == fam) return true;
+        return false;
+    }
+
+    public static string Family(WeaponData w)
+    {
+        switch (w.weaponClass)
+        {
+            case WeaponClass.Pistol: return "Pistol";
+            case WeaponClass.Shotgun: return "Shotgun";
+            case WeaponClass.Launcher: return "Launcher";
+            default: return "Rifle";
+        }
+    }
+}

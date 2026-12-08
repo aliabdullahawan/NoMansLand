@@ -54,6 +54,7 @@ public class EosLobbyHUD : MonoBehaviour
     {
         try { RoomSettings.PlayerName = PlayerPrefs.GetString("playerName", ""); } catch { }
         try { RoomSettings.PrimaryIndex = Mathf.Clamp(PlayerPrefs.GetInt("primaryGun", 0), 0, RoomSettings.PrimaryNames.Length - 1); } catch { }
+        try { RoomSettings.SidearmIndex = Mathf.Max(0, PlayerPrefs.GetInt("sidearmGun", 0)); } catch { }
         if (string.IsNullOrEmpty(RoomSettings.PlayerName))
             RoomSettings.PlayerName = "Player" + UnityEngine.Random.Range(100, 999);
     }
@@ -78,7 +79,7 @@ public class EosLobbyHUD : MonoBehaviour
     static string BuildRoster()
     {
         var red = new List<string>(); var blue = new List<string>();
-        foreach (var s in FindObjectsByType<PlayerScore>(FindObjectsSortMode.None))
+        foreach (var s in FindObjectsByType<PlayerScore>())
         {
             if (s == null) continue;
             string n = (s.IsBot ? "~" : "") + RoomSettings.CleanName(s.DisplayName);
@@ -118,7 +119,7 @@ public class EosLobbyHUD : MonoBehaviour
     static void CountTeams(out int red, out int blue)
     {
         red = 0; blue = 0;
-        foreach (var s in FindObjectsByType<PlayerScore>(FindObjectsSortMode.None))
+        foreach (var s in FindObjectsByType<PlayerScore>())
         {
             if (s == null || s.IsBot) continue; // humans only
             if (s.Team == 0) red++; else blue++;
@@ -144,7 +145,7 @@ public class EosLobbyHUD : MonoBehaviour
 
     void DrawMain()
     {
-        GUILayout.BeginArea(new Rect(Screen.width - 380, 10, 370, 560), GUI.skin.box);
+        GUILayout.BeginArea(new Rect(Screen.width - 400, 10, 390, Mathf.Min(Screen.height - 20, 700)), GUI.skin.box);
         GUILayout.Label("<b>Epic Online Services</b>", Rich());
         GUILayout.Label("PUID: " + (EOSManager.Initialized ? EOSManager.LocalUserProductIDString : "signing in..."));
 
@@ -175,6 +176,31 @@ public class EosLobbyHUD : MonoBehaviour
             RoomSettings.BotDifficulty = GUILayout.Toolbar(RoomSettings.BotDifficulty, RoomSettings.DifficultyNames);
             GUILayout.EndHorizontal();
         }
+        GUILayout.BeginHorizontal();
+        GUILayout.Label("Map", GUILayout.Width(40));
+        RoomSettings.MapIndex = GUILayout.Toolbar(RoomSettings.MapIndex, RoomSettings.MapNames);
+        GUILayout.EndHorizontal();
+        if (RoomSettings.MapIndex == 0)
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Area", GUILayout.Width(40));
+            int sec = System.Array.IndexOf(MapSector.Choices, RoomSettings.Sector);
+            if (sec < 0) sec = 0;
+            sec = GUILayout.SelectionGrid(sec, MapSector.Choices, 3);
+            RoomSettings.Sector = MapSector.Choices[sec];
+            GUILayout.EndHorizontal();
+        }
+        else RoomSettings.Sector = "Full Map";
+        GUILayout.BeginHorizontal();
+        GUILayout.Label("Mode", GUILayout.Width(40));
+        int mode = Mathf.Max(0, System.Array.IndexOf(RoomSettings.ModeNames, RoomSettings.Mode));
+        RoomSettings.Mode = RoomSettings.ModeNames[GUILayout.Toolbar(mode, RoomSettings.ModeNames)];
+        GUILayout.EndHorizontal();
+        GUILayout.BeginHorizontal();
+        GUILayout.Label("Sky", GUILayout.Width(40));
+        int tod = TimeOfDayApplier.FromName(RoomSettings.TimeOfDay);
+        RoomSettings.TimeOfDay = TimeOfDayApplier.Names[GUILayout.SelectionGrid(tod, TimeOfDayApplier.Names, 4)];
+        GUILayout.EndHorizontal();
         if (GUILayout.Button("Create Lobby")) _dialog = Dialog.CreateTeam;
 
         GUILayout.Space(6);
@@ -302,6 +328,7 @@ public class EosLobbyHUD : MonoBehaviour
         {
             RoomSettings.RoomName = name;
             RoomSettings.Password = _password;
+            NetworkManager.singleton.onlineScene = RoomSettings.MapScenes[Mathf.Clamp(RoomSettings.MapIndex, 0, RoomSettings.MapScenes.Length - 1)];
             _lastTeams = "";
             var attrs = RoomSettings.Build();
             attrs.Add(new AttributeData { Key = KeyTeams, Value = "|" });

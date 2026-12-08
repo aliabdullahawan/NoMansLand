@@ -21,7 +21,7 @@ public class AmmoHUD : MonoBehaviour
 
     void FindLocalPlayer()
     {
-        foreach (var identity in FindObjectsByType<NetworkIdentity>(FindObjectsSortMode.None))
+        foreach (var identity in FindObjectsByType<NetworkIdentity>())
         {
             if (!identity.isLocalPlayer) continue;
             _weapons = identity.GetComponent<WeaponController>();

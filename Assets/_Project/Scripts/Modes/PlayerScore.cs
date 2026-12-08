@@ -57,6 +57,7 @@ public class PlayerScore : NetworkBehaviour
             if (r is ParticleSystemRenderer) continue;
             if (r.GetComponentInParent<Canvas>() != null) continue;
             if (r.GetComponent<TextMesh>() != null) continue;
+            if (r.GetComponentInParent<SoldierIKRelay>() != null || r.GetComponentInParent<GunModel>() != null) continue; // real soldier / gun textures
             r.GetPropertyBlock(block);
             block.SetColor("_BaseColor", c); // URP Lit
             block.SetColor("_Color", c);     // Built-in fallback

@@ -5,7 +5,7 @@ using UnityEngine;
 public class KcpHUD : MonoBehaviour
 {
     [SerializeField] string _address = "127.0.0.1";
-    [SerializeField] int _port = 7777;
+    [SerializeField] int _port = 7900; // outside EOS P2P's default 7777-7876 range
 
     static KcpHUD _instance;
 
@@ -29,7 +29,7 @@ public class KcpHUD : MonoBehaviour
         {
             if (!TransportSelector.KcpMode) yield break;
 
-            EOSHUD[] huds = Object.FindObjectsByType<EOSHUD>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            EOSHUD[] huds = Object.FindObjectsByType<EOSHUD>(FindObjectsInactive.Include);
             if (huds != null && huds.Length > 0)
             {
                 for (int j = 0; j < huds.Length; j++) huds[j].enabled = false;
@@ -85,6 +85,7 @@ public class KcpHUD : MonoBehaviour
 
     void Host()
     {
+        _port = TransportSelector.FreePort(_port); // the label below shows the port actually used
         TransportSelector.EnableKcp(_port, _address);
         NetworkManager.singleton.StartHost();
     }

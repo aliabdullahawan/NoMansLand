@@ -17,6 +17,14 @@ public class PlayerLook : NetworkBehaviour
 
     float _pitch;
     PlayerControls _controls;
+
+    // Aim pitch in degrees, + = up. Owner: live value; everyone else: synced, so the soldier's gun and head follow.
+    [SyncVar] float _netPitch;
+    float _sentPitch, _nextPitchSend;
+    public float AimPitch => isLocalPlayer ? -_pitch : _netPitch;
+
+    [Command(channel = Channels.Unreliable)]
+    void CmdPitch(float p) { _netPitch = Mathf.Clamp(p, -90f, 90f); }
     public float Sensitivity { get => _sensitivity; set => _sensitivity = value; }
 
     void Awake()
@@ -81,7 +89,14 @@ public class PlayerLook : NetworkBehaviour
         _punchVel += (-_punch * _punchStiffness - _punchVel * _punchDamping) * dt;
         _punch += _punchVel * dt;
         if (_camera != null)
-            _camera.transform.localRotation = Quaternion.Euler(-_punch.y, _punch.x, _punch.z);
+            _camera.transform.localRotation = Quaternion.Euler(new Vector3(-_punch.y, _punch.x, _punch.z) + CombatFX.ShakeEuler());
+
+        if (Time.time >= _nextPitchSend && Mathf.Abs(-_pitch - _sentPitch) > 0.4f)
+        {
+            _nextPitchSend = Time.time + 0.08f;
+            _sentPitch = -_pitch;
+            CmdPitch(_sentPitch);
+        }
     }
 
     // ---- recoil state ----
@@ -107,6 +122,13 @@ public class PlayerLook : NetworkBehaviour
         _lastShotTime = Time.time;
         // punch: impulse up, a little sideways and a little roll
         _punchVel += new Vector3(Random.Range(-0.35f, 0.35f) * punch, punch, Random.Range(-0.6f, 0.6f) * punch) * 22f;
+    }
+
+    /// <summary>Test: look straight ahead (level).</summary>
+    public void TestLevel()
+    {
+        _pitch = 0f;
+        if (_pivot != null) _pivot.localRotation = Quaternion.identity;
     }
 
     public void ResetRecoil()

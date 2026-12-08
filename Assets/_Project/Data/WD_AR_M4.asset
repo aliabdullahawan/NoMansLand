@@ -43,10 +43,34 @@ MonoBehaviour:
   adsRecoilScale: 0.7
   adsFov: 52
   adsTime: 0.2
-  viewModel: {fileID: 0}
-  worldModel: {fileID: 0}
+  viewModel: {fileID: 5395085386288662070, guid: 43ceb95c3af892f40b252d4dd29efef2, type: 3}
+  worldModel: {fileID: 5395085386288662070, guid: 43ceb95c3af892f40b252d4dd29efef2, type: 3}
   fireClose:
-  - {fileID: 8300000, guid: 4d453d28bbae6db44bd968e0e839e8a1, type: 3}
+  - {fileID: 8300000, guid: 7a1788b10a259394b9019d21bef463ae, type: 3}
+  - {fileID: 8300000, guid: 4ae73664f9fa52f41b51a2e050901696, type: 3}
+  - {fileID: 8300000, guid: ada2ae050ed4f114eba3fab31db4313e, type: 3}
   fireDistant:
   - {fileID: 8300000, guid: 07e78bdfe7b5644429c39c1042f3efcd, type: 3}
   reload: {fileID: 8300000, guid: 9a0a49e048b7b344886228adfc676ca9, type: 3}
+  tailOutdoor:
+  - {fileID: 8300000, guid: a9195d3b8dbaef940af4175ce12d10e3, type: 3}
+  - {fileID: 8300000, guid: 699f3c622cf808749ad5090e05beb115, type: 3}
+  tailIndoor:
+  - {fileID: 8300000, guid: b3f4100606bad4634ae89b9e4670bb30, type: 3}
+  - {fileID: 8300000, guid: d59fcd2a9fd4f40e98b224aef37c9793, type: 3}
+  reloadSteps:
+  - {fileID: 8300000, guid: 08edb2bef8ffb1f4a8de1858af2f36fb, type: 3}
+  - {fileID: 8300000, guid: ab3d477e689b7c640a37efec61f5a150, type: 3}
+  - {fileID: 8300000, guid: 84b8dc5699eea984d91a0a8e96178771, type: 3}
+  - {fileID: 8300000, guid: d80439cbec359c2429722491566cc218, type: 3}
+  equip: {fileID: 8300000, guid: 43c1734fa36d1674caeee38cab0f249e, type: 3}
+  cycle: {fileID: 0}
+  shotPitch: 1
+  shotVolume: 1
+  flashScale: 1
+  flashStyle: 0
+  ejectsCases: 1
+  defaultMods: []
+  launcher: 0
+  blastRadius: 6
+  blastDamage: 110

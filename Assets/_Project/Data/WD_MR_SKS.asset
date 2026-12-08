@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 87f006ae41be9ab498a3c76617c2066f, type: 3}
   m_Name: WD_MR_SKS
   m_EditorClassIdentifier: Assembly-CSharp::WeaponData
-  displayName: SKS
+  displayName: Harrier DMR
   weaponClass: 4
   fireMode: 1
   damage: 55
@@ -37,10 +37,38 @@ MonoBehaviour:
   adsRecoilScale: 0.7
   adsFov: 45
   adsTime: 0.2
-  viewModel: {fileID: 0}
-  worldModel: {fileID: 0}
+  viewModel: {fileID: 8704713933307659875, guid: a80072fb2f9d03a41992f83861cbeefe, type: 3}
+  worldModel: {fileID: 8704713933307659875, guid: a80072fb2f9d03a41992f83861cbeefe, type: 3}
   fireClose:
-  - {fileID: 8300000, guid: 4d453d28bbae6db44bd968e0e839e8a1, type: 3}
+  - {fileID: 8300000, guid: 7a1788b10a259394b9019d21bef463ae, type: 3}
+  - {fileID: 8300000, guid: 4ae73664f9fa52f41b51a2e050901696, type: 3}
+  - {fileID: 8300000, guid: ada2ae050ed4f114eba3fab31db4313e, type: 3}
   fireDistant:
   - {fileID: 8300000, guid: 07e78bdfe7b5644429c39c1042f3efcd, type: 3}
   reload: {fileID: 8300000, guid: 9a0a49e048b7b344886228adfc676ca9, type: 3}
+  tailOutdoor:
+  - {fileID: 8300000, guid: a9195d3b8dbaef940af4175ce12d10e3, type: 3}
+  - {fileID: 8300000, guid: 699f3c622cf808749ad5090e05beb115, type: 3}
+  tailIndoor:
+  - {fileID: 8300000, guid: b3f4100606bad4634ae89b9e4670bb30, type: 3}
+  - {fileID: 8300000, guid: d59fcd2a9fd4f40e98b224aef37c9793, type: 3}
+  reloadSteps:
+  - {fileID: 8300000, guid: 08edb2bef8ffb1f4a8de1858af2f36fb, type: 3}
+  - {fileID: 8300000, guid: ab3d477e689b7c640a37efec61f5a150, type: 3}
+  - {fileID: 8300000, guid: 84b8dc5699eea984d91a0a8e96178771, type: 3}
+  - {fileID: 8300000, guid: d80439cbec359c2429722491566cc218, type: 3}
+  equip: {fileID: 8300000, guid: 43c1734fa36d1674caeee38cab0f249e, type: 3}
+  cycle: {fileID: 0}
+  shotPitch: 0.88
+  shotVolume: 1
+  flashScale: 1
+  flashStyle: 1
+  ejectsCases: 1
+  defaultMods:
+  - AT_ForwardGrip_AL
+  - AT_Optic_D
+  - AT_Muzzle_Flash Hider_K
+  - AT_Light_D_Left
+  launcher: 0
+  blastRadius: 6
+  blastDamage: 110

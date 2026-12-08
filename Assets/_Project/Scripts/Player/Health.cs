@@ -14,6 +14,16 @@ public class Health : NetworkBehaviour
     [SyncVar(hook = nameof(OnDeadChanged))]
     public bool IsDead;
 
+    // The killing blow was a grenade / launcher blast (soldier plays the blown-away death).
+    [SyncVar] public bool KilledByBlast;
+
+    // Full-map matches: a dead player picks the section to deploy in (DeployMenu); after DeployTimeout
+    // seconds without a choice they are sent to a random section. Bots and single-section matches respawn as before.
+    public const float DeployTimeout = 15f;
+    [SyncVar] public double DiedAt;
+    public float RespawnDelay => _respawnDelay;
+    public bool ChoosesDeploy => MapSector.Active < 0 && GetComponent<PlayerMotor>() != null && TeamSpawn.HasDeploy;
+
     public float Max => _maxHealth;
     public float Normalized => _maxHealth > 0f ? Current / _maxHealth : 0f;
 
@@ -22,6 +32,12 @@ public class Health : NetworkBehaviour
     // Server-only: (damage, attacker). Bots use it to react (take cover, turn to the shooter).
     public event System.Action<float, NetworkIdentity> ServerDamaged;
 
+    public override void OnStartLocalPlayer()
+    {
+        if (GetComponent<PlayerMotor>() != null && GetComponent<DeployMenu>() == null)
+            gameObject.AddComponent<DeployMenu>();
+    }
+
     public override void OnStartServer()
     {
         Current = _maxHealth;
@@ -29,7 +45,7 @@ public class Health : NetworkBehaviour
     }
 
     [Server]
-    public void ServerTakeDamage(float amount, NetworkIdentity attacker)
+    public void ServerTakeDamage(float amount, NetworkIdentity attacker, bool explosive = false)
     {
         if (IsDead || amount <= 0f) return;
         if (MatchManager.Instance != null && MatchManager.Instance.MatchOver) return; // no kills after the timer ends
@@ -48,6 +64,7 @@ public class Health : NetworkBehaviour
 
         if (Current <= 0f)
         {
+            KilledByBlast = explosive;
             IsDead = true;
             var motor = GetComponent<PlayerMotor>();
             if (motor != null) motor.IsDead = true;
@@ -56,17 +73,58 @@ public class Health : NetworkBehaviour
             if (MatchManager.Instance != null)
                 MatchManager.Instance.ServerRegisterKill(attacker, netIdentity);
 
+            DiedAt = NetworkTime.time;
             if (_autoRespawn)
-                Invoke(nameof(ServerRespawn), _respawnDelay);
+            {
+                if (ChoosesDeploy) Invoke(nameof(ServerAutoDeploy), _respawnDelay + DeployTimeout);
+                else Invoke(nameof(ServerRespawn), _respawnDelay);
+            }
         }
     }
 
 
+    // Sent by the local player's DeployMenu: 0..4 = section, anything else = random section.
+    [Command]
+    public void CmdDeploy(int sector)
+    {
+        if (!IsDead || NetworkTime.time - DiedAt < _respawnDelay) return;
+        if (MatchManager.Instance != null && MatchManager.Instance.MatchOver) return;
+        CancelInvoke(nameof(ServerAutoDeploy));
+        ServerRespawnAt(sector);
+    }
+
+    [Server]
+    void ServerAutoDeploy()
+    {
+        if (IsDead) ServerRespawnAt(-1);
+    }
+
+    [Server]
+    void ServerRespawnAt(int sector)
+    {
+        if (sector < 0 || sector >= MapSector.Names.Length) sector = Random.Range(0, MapSector.Names.Length);
+        ServerRevive();
+        var score = GetComponent<PlayerScore>();
+        if (TeamSpawn.PickDeploy(sector, score != null ? score.Team : 0, out var pos, out var rot)) ServerTeleport(pos, rot);
+        else ServerMoveToSpawn();
+    }
+
     [Server]
     void ServerRespawn()
     {
+        ServerRevive();
+        ServerMoveToSpawn();
+    }
+
+    [Server]
+    void ServerRevive()
+    {
         Current = _maxHealth;
+        KilledByBlast = false;
         IsDead = false;
+
+        var nades = GetComponent<GrenadeThrower>();
+        if (nades != null) nades.ServerRefill();
 
         var motor = GetComponent<PlayerMotor>();
         if (motor != null) motor.IsDead = false;
@@ -74,8 +132,6 @@ public class Health : NetworkBehaviour
         // Full health (above) and full ammo on every weapon.
         var weapons = GetComponent<WeaponController>();
         if (weapons != null) weapons.ServerRefillOnRespawn();
-
-        ServerMoveToSpawn();
     }
 
     // Puts this combatant on its own team's spawn (falls back to the old spawn points).
@@ -83,7 +139,6 @@ public class Health : NetworkBehaviour
     public void ServerMoveToSpawn()
     {
         var score = GetComponent<PlayerScore>();
-        var motor = GetComponent<PlayerMotor>();
         var agent = GetComponent<UnityEngine.AI.NavMeshAgent>();
 
         Vector3 pos = default; Quaternion rot = Quaternion.identity;
@@ -99,7 +154,14 @@ public class Health : NetworkBehaviour
             }
         }
         if (!ok) return;
+        ServerTeleport(pos, rot);
+    }
 
+    [Server]
+    void ServerTeleport(Vector3 pos, Quaternion rot)
+    {
+        var motor = GetComponent<PlayerMotor>();
+        var agent = GetComponent<UnityEngine.AI.NavMeshAgent>();
         if (motor != null) motor.ServerTeleport(pos, rot);
         else if (agent != null && agent.enabled) { agent.Warp(pos); transform.rotation = rot; }
         else transform.SetPositionAndRotation(pos, rot);
@@ -125,6 +187,13 @@ public class Health : NetworkBehaviour
     // deactivating the root, which would also stop the respawn timer.
     void ApplyDeadVisuals(bool dead)
     {
+        if (GetComponent<SoldierBody>() != null)
+        {
+            // the soldier model stays and plays its death; only stop the corpse absorbing bullets
+            foreach (var c in GetComponentsInChildren<Collider>(true))
+                if (!(c is CharacterController)) c.enabled = !dead;
+            return;
+        }
         if (_visual != null) _visual.SetActive(!dead);
         else
             foreach (var r in GetComponentsInChildren<Renderer>(true)) r.enabled = !dead;

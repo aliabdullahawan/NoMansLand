@@ -11,6 +11,8 @@ public struct MatchStateMsg : NetworkMessage
     public int team1;
     public string feed;
     public int feedSeq;
+    public int sector;   // MapSector.Active
+    public int tod;      // TimeOfDayApplier.Current
 }
 
 public class MatchManager : MonoBehaviour
@@ -35,6 +37,8 @@ public class MatchManager : MonoBehaviour
     void OnSceneLoaded(Scene s, LoadSceneMode mode)
     {
         if (!NetworkServer.active) return;
+        MapSector.SetActive(MapSector.FromName(RoomSettings.Sector));
+        TimeOfDayApplier.Set(TimeOfDayApplier.FromName(RoomSettings.TimeOfDay));
         NextTeam = 0;
         RemainingTime = 300;
         MatchOver = false;
@@ -70,7 +74,7 @@ public class MatchManager : MonoBehaviour
     int TeamKills(int team)
     {
         int total = 0;
-        foreach (var s in FindObjectsByType<PlayerScore>(FindObjectsSortMode.None))
+        foreach (var s in FindObjectsByType<PlayerScore>())
             if (s.Team == team) total += s.Kills;
         return total;
     }
@@ -85,7 +89,9 @@ public class MatchManager : MonoBehaviour
             team0 = TeamKills(0),
             team1 = TeamKills(1),
             feed = KillFeed,
-            feedSeq = _feedSeq
+            feedSeq = _feedSeq,
+            sector = MapSector.Active,
+            tod = TimeOfDayApplier.Current
         });
     }
 
