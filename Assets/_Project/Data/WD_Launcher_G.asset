@@ -38,6 +38,7 @@ MonoBehaviour:
   adsTime: 0.3
   viewModel: {fileID: 5519540036137641617, guid: bafab21533fe19f4c989f14b3944b9cb, type: 3}
   worldModel: {fileID: 5519540036137641617, guid: bafab21533fe19f4c989f14b3944b9cb, type: 3}
+  hudIcon: {fileID: 21300000, guid: 464324097790b6346814ba86dac7bd05, type: 3}
   fireClose:
   - {fileID: 8300000, guid: a98537918d51770428f1314034a17112, type: 3}
   fireDistant: []

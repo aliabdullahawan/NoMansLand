@@ -38,10 +38,12 @@ MonoBehaviour:
   adsTime: 0.23
   viewModel: {fileID: 7990514985796482528, guid: cc28b692a90f98140b0b9e35781494d2, type: 3}
   worldModel: {fileID: 7990514985796482528, guid: cc28b692a90f98140b0b9e35781494d2, type: 3}
+  hudIcon: {fileID: 21300000, guid: feb0888b07b791b4ebb6347827829d7b, type: 3}
   fireClose:
   - {fileID: 8300000, guid: a42a25bfe713e63498febabb408fceea, type: 3}
   - {fileID: 8300000, guid: b322a4e6a9f59b04a82a3336dde02871, type: 3}
   - {fileID: 8300000, guid: ae2d2db46850b7c47ab85240cdc448f9, type: 3}
+  - {fileID: 8300000, guid: bd5c2f5621daa4647a7697e8545fdfca, type: 3}
   fireDistant: []
   reload: {fileID: 0}
   tailOutdoor:
@@ -57,7 +59,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: d99d971ec0a16cb40a74f53191fb704b, type: 3}
   - {fileID: 8300000, guid: 1e33cfc113bf1b945b17141369ca7953, type: 3}
   - {fileID: 8300000, guid: a9ba81f40042d9a459cc55ed3001caa1, type: 3}
-  equip: {fileID: 8300000, guid: 22eeebf8ebfe4fe41b78c2508d1f8ea8, type: 3}
+  equip: {fileID: 8300000, guid: b885bb8be88e62040b095b9b29881670, type: 3}
   cycle: {fileID: 0}
   shotPitch: 1
   shotVolume: 1

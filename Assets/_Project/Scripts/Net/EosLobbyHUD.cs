@@ -54,6 +54,7 @@ public class EosLobbyHUD : MonoBehaviour
     {
         try { RoomSettings.PlayerName = PlayerPrefs.GetString("playerName", ""); } catch { }
         try { RoomSettings.PrimaryIndex = Mathf.Clamp(PlayerPrefs.GetInt("primaryGun", 0), 0, RoomSettings.PrimaryNames.Length - 1); } catch { }
+        try { RoomSettings.Fog = Mathf.Clamp(PlayerPrefs.GetInt("fog", RoomSettings.Fog), 0, 100); } catch { }
         try { RoomSettings.SidearmIndex = Mathf.Max(0, PlayerPrefs.GetInt("sidearmGun", 0)); } catch { }
         if (string.IsNullOrEmpty(RoomSettings.PlayerName))
             RoomSettings.PlayerName = "Player" + UnityEngine.Random.Range(100, 999);
@@ -203,6 +204,16 @@ public class EosLobbyHUD : MonoBehaviour
         GUILayout.Label("Sky", GUILayout.Width(40));
         int tod = TimeOfDayApplier.FromName(RoomSettings.TimeOfDay);
         RoomSettings.TimeOfDay = TimeOfDayApplier.Names[GUILayout.SelectionGrid(tod, TimeOfDayApplier.Names, 4)];
+        GUILayout.EndHorizontal();
+        GUILayout.BeginHorizontal();
+        GUILayout.Label("Fog", GUILayout.Width(40));
+        int fog = Mathf.RoundToInt(GUILayout.HorizontalSlider(RoomSettings.Fog, 0f, 100f, GUILayout.MinWidth(160f)));
+        if (fog != RoomSettings.Fog)
+        {
+            RoomSettings.Fog = fog;
+            try { PlayerPrefs.SetInt("fog", fog); } catch { }
+        }
+        GUILayout.Label(RoomSettings.Fog + "%" + (RoomSettings.Fog == 0 ? " (clear)" : RoomSettings.Fog >= 70 ? " (thick)" : ""), GUILayout.Width(90));
         GUILayout.EndHorizontal();
         if (GUILayout.Button("Create Lobby")) _dialog = Dialog.CreateTeam;
 

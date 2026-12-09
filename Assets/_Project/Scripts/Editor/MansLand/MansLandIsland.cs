@@ -275,6 +275,7 @@ public static partial class MansLandBuilder
         Ponds.Add(MakePond("Lake", -95f, 86f, 20f, 1.4f));
         Ponds.Add(MakePond("TownPond", -160f, -30f, 7f, 0.8f));
         Ponds.Add(MakePond("Oasis", 152f, -128f, 9f, 1f));
+        PlanCanals();                                                               // port canal + mill stream (adds the mill pond)
         foreach (var p in Ponds) Reserve(p.C.x, p.C.y, p.R * 1.2f);
 
         // ---------------------------------------------------------- roads
@@ -372,6 +373,9 @@ public static partial class MansLandBuilder
                 Reserve(p.x, p.y, 2.5f);
             }
 
+        // ---------------------------------------------------------- more shell holes (clear of the ruins, bunkers, HQ, spawns)
+        PlanExtraCraters();
+
         // ---------------------------------------------------------- spawns stay clear
         foreach (var sp in SpawnPoints()) Reserve(sp.x, sp.z, 5f);
     }
@@ -460,10 +464,12 @@ public static partial class MansLandBuilder
             foreach (var x0 in sx)
             {
                 float z0 = TrenchZ(line, x0);
-                AddTrench(new List<Vector2> { new Vector2(x0, z0), new Vector2(x0 + 3f, z0 + front * 9f), new Vector2(x0 - 2f, z0 + front * 16f) },
-                          1.0f, 1.8f, false, true, false, front);
+                var e = new Vector2(x0 - 2f, z0 + front * 16f);
+                AddTrench(new List<Vector2> { new Vector2(x0, z0), new Vector2(x0 + 3f, z0 + front * 9f), e }, 1.0f, 1.8f, false, false, false, front);
+                AddTrench(new List<Vector2> { e + new Vector2(-4f, front * 0.6f), e + new Vector2(4f, -front * 0.6f) }, 1.0f, 1.8f, true, true, false, front);   // T-head
             }
         }
+        PlanNoMansLandTrenches();       // the old front line in the middle + communication trenches between the lines
 
         foreach (var p in Scatter(new Rect(TrenchX0 + 4f, -146f, TrenchX1 - TrenchX0 - 8f, 44f), 40, 8.5f, (x, z) =>
                  {
@@ -609,6 +615,8 @@ public static partial class MansLandBuilder
                 else if (d < 1.35f) HM[iz, ix] += cc.w * 0.3f * Mathf.Sin((d - 1f) / 0.35f * Mathf.PI);
             });
         }
+
+        CarveCanals();
 
         // ---- terrain asset
         string tdPath = DataDir + "/MansLand_Terrain.asset";
@@ -874,6 +882,18 @@ public static partial class MansLandBuilder
                     }
                 }
 
+                // canals: muddy stream bed + banks, gravel along the stone quays
+                if (Canals.Count > 0)
+                {
+                    Vector2 cpw = CanalPaint(x, z);
+                    float ck = Mathf.Clamp01(cpw.x + cpw.y);
+                    if (ck > 0f)
+                    {
+                        for (int i = 0; i < L; i++) w[i] *= 1f - ck;
+                        w[L_Soil] += cpw.x * 0.7f; w[L_Grass] += cpw.x * 0.3f; w[L_Gravel] += cpw.y;
+                    }
+                }
+
                 // cliffs + steep slopes are rock (snow sticks to the gentler mountain faces)
                 float rock = Sm(30f, 42f, steep);
                 for (int i = 0; i < L; i++) w[i] *= 1f - rock;
@@ -926,15 +946,24 @@ public static partial class MansLandBuilder
         };
         protos.RemoveAll(p => p == null);
         if (protos.Count < 10) { Debug.LogWarning("[MansLand] some detail prefabs are missing - grass skipped."); return; }
+        // 10+: Toby Foliage Engine meadow grass, reeds, flowers and tufts (role per layer)
+        var roles = new List<int>();
+        var perRole = new int[4];
+        foreach (var e in TobyPlantList)
+        {
+            var dp = TobyDetail(e.rel, e.w0, e.w1, e.h0, e.h1);
+            if (dp == null) continue;
+            protos.Add(dp); roles.Add(e.role); perRole[e.role]++;
+        }
         td.detailPrototypes = protos.ToArray();
         td.wavingGrassAmount = 0.5f;
         td.wavingGrassSpeed = 0.5f;
         td.wavingGrassStrength = 0.5f;
         td.wavingGrassTint = new Color(0.7f, 0.6f, 0.5f);
 
-        int res = td.detailResolution;
-        var layers = new int[10][,];
-        for (int i = 0; i < 10; i++) layers[i] = new int[res, res];
+        int res = td.detailResolution, nl = protos.Count;
+        var layers = new int[nl][,];
+        for (int i = 0; i < nl; i++) layers[i] = new int[res, res];
         int ares = Weights.GetLength(0);
         float half = TerrainSize * 0.5f, cell = TerrainSize / res;
         var rnd = new System.Random(Seed + 7);
@@ -943,7 +972,7 @@ public static partial class MansLandBuilder
             for (int ix = 0; ix < res; ix++)
             {
                 float x = -half + (ix + 0.5f) * cell, z = -half + (iz + 0.5f) * cell;
-                if (HmGet(x, z) < 0.6f || InsideBuilding(x, z, 1.5f)) continue;
+                if (HmGet(x, z) < 0.6f || InsideBuilding(x, z, 1.5f) || UnderInlandWater(x, z, 0.02f)) continue;
                 int ax = Mathf.Min(ares - 1, ix * ares / res), az = Mathf.Min(ares - 1, iz * ares / res);
                 float gw = Weights[az, ax, L_Grass], fw = Weights[az, ax, L_Forest], dw = Weights[az, ax, L_Dry], sw = Weights[az, ax, L_Sand];
                 float patch = Mathf.PerlinNoise(x * 0.07f + 3f, z * 0.07f + 3f), patch2 = Mathf.PerlinNoise(x * 0.13f + 40f, z * 0.13f + 40f);
@@ -958,8 +987,22 @@ public static partial class MansLandBuilder
                 layers[7][iz, ix] = Cnt(fw * 0.06f + gw * 0.025f * Sm(0.6f, 0.9f, patch2));
                 layers[8][iz, ix] = Cnt(sw * 0.05f * Sm(0.5f, 0.9f, patch) + dw * 0.05f);
                 layers[9][iz, ix] = Cnt(fw * 0.08f * patch + gw * 0.04f * patch2 + dw * 0.04f);
+                if (nl > 10)
+                {
+                    float meadow = Sm(0.48f, 0.72f, Mathf.PerlinNoise(x * 0.025f + 71f, z * 0.025f + 71f));
+                    float bloom = Sm(0.55f, 0.8f, Mathf.PerlinNoise(x * 0.045f + 133f, z * 0.045f + 133f));
+                    float wet = WetNear(x, z);
+                    float[] want =
+                    {
+                        gw * (0.15f + 0.85f * meadow) + fw * 0.12f * patch,                   // short meadow grass
+                        wet * 1.3f + gw * 0.12f * meadow * patch2,                            // tall grass + reeds by the water
+                        gw * (0.06f + 0.55f * meadow * bloom) + dw * 0.02f * bloom,           // flowers
+                        gw * 0.12f + dw * 0.12f + sw * 0.04f,                                 // single tufts
+                    };
+                    for (int i = 10; i < nl; i++) { int ro = roles[i - 10]; layers[i][iz, ix] = Cnt(want[ro] / perRole[ro]); }
+                }
             }
-        for (int i = 0; i < 10; i++) td.SetDetailLayer(0, 0, i, layers[i]);
+        for (int i = 0; i < nl; i++) td.SetDetailLayer(0, 0, i, layers[i]);
     }
 
     // ================================================================== forest: Terrain Sample pines as terrain trees (wind + LOD + billboards)

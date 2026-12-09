@@ -705,6 +705,30 @@ public static class ArmoryGuns
     static AudioClip[] Clips(params string[] rel) => rel.Select(Clip).Where(c => c != null).ToArray();
     const string FW = "FreeWeaponSFX_v1.1/", KS = "Weapons of Choice FREE - Komposite Sound/";
 
+    // the user's extra recordings (Audio/OtherAudioSamples)
+    public const string OAS = "Assets/ThirdParty/AssetsFromThirdpartySites/Audio/OtherAudioSamples/";
+    public const string ShotgunBlast = "universfield-shotgun-blast-352038", ShotgunPump = "ivanisms-first-person-pumping-shotgun-variation-b-639572",
+        Kar98Bolt = "u_azd0z4ksl5-kar98_rechamber-506178", ClipPing = "u_awm9pwrwxi-m1-garand-clip-ejection-sound-214386",
+        GunReload = "freesounds-4u-gun-reload-2-395177", LoadGun = "beetpro-load-gun-sound-effect-5-11003",
+        RevolverReload = "freesound_community-clean-revolver-reload-6889", PistolShot = "universfield-pistol-shot-278821",
+        PistolHeavy = "universfield-powerful-pistol-gunshot-636239";
+    public static readonly string[] NewExplosions = { "dragon-studio-explosion-fx-425453", "soundreality-explosion-fx-343683", "u_xg7ssi08yr-bomb-explosion-1-381972", "u_xg7ssi08yr-bomb-explosion-2-381970" };
+    public const string WeaponAudio = "Assets/_Project/Audio/Weapons/";
+    // the trimmed copy (no leading silence, mono, even level) when "Apply Weapon Sounds" has made it, else the recording
+    public static AudioClip O(string name) => Or(AssetDatabase.LoadAssetAtPath<AudioClip>(WeaponAudio + name + ".wav"), AssetDatabase.LoadAssetAtPath<AudioClip>(OAS + name + ".wav"));
+
+    // longest length (s) and peak level of each trimmed copy: shots and explosions loud, handling quieter
+    // (tighten: pauses longer than that are shortened, so the 3.4 s revolver reload fits the gun's 2.6 s)
+    static readonly (string name, float len, float peak, float tighten)[] TrimSpec =
+    {
+        (ShotgunBlast, 2.6f, 0.89f, 0f), (PistolShot, 1.8f, 0.89f, 0f), (PistolHeavy, 1.8f, 0.89f, 0f),
+        (ShotgunPump, 1.2f, 0.6f, 0f), (Kar98Bolt, 1.6f, 0.6f, 0f), (ClipPing, 1.0f, 0.5f, 0f), (GunReload, 1.2f, 0.6f, 0f),
+        (LoadGun, 0.8f, 0.6f, 0f), (RevolverReload, 3.5f, 0.6f, 0.1f),
+        (NewExplosions[0], 7f, 0.89f, 0f), (NewExplosions[1], 7f, 0.89f, 0f), (NewExplosions[2], 7f, 0.89f, 0f), (NewExplosions[3], 7f, 0.89f, 0f),
+    };
+    static AudioClip[] Plus(AudioClip[] a, params AudioClip[] more) => (a ?? new AudioClip[0]).Concat(more.Where(c => c != null)).ToArray();
+    static AudioClip Or(AudioClip a, AudioClip b) => a != null ? a : b;
+
     static void Sounds(WeaponData w, Def d)
     {
         AudioClip[] indoor = Clips(KS + "GUN/Pistol_01_Room_Tail_SFX.wav", KS + "GUN/Pistol_01_Hallway_Tail_SFX.wav");
@@ -716,6 +740,8 @@ public static class ArmoryGuns
                 w.tailOutdoor = Clips(FW + "Handgun/Gunshots/sfx_wpn_hgn_tail_01.wav", FW + "Handgun/Gunshots/sfx_wpn_hgn_tail_02.wav", KS + "GUN/Pistol_01_Street_Tail_SFX.wav", KS + "GUN/Pistol_01_Mountain_Tail_SFX.wav");
                 w.reloadSteps = d.revolver ? Clips(KS + "GUN/Handling_Gun_01_Clip_Out_SFX.wav", KS + "GUN/Handling_Gun_01_Reload_Sq_SFX.wav", KS + "GUN/Handling_Gun_01_Clip_In_SFX.wav", KS + "GUN/Handling_Gun_01_Arming_SFX.wav")
                                            : Clips(FW + "Handgun/Reload/sfx_wpn_hgn_reload_02_magOut.wav", FW + "Handgun/Reload/sfx_wpn_hgn_reload_03_magDraw.wav", FW + "Handgun/Reload/sfx_wpn_hgn_reload_04_magIn.wav", FW + "Handgun/Reload/sfx_wpn_hgn_reload_05_charge.wav");
+                w.fireClose = Plus(w.fireClose, d.revolver || d.id == "Colt1911" ? O(PistolHeavy) : O(PistolShot));
+                if (d.revolver && O(RevolverReload) != null) w.reloadSteps = new[] { O(RevolverReload) };
                 w.equip = Clip(FW + "Handgun/Foley/sfx_wpn_hgn_foley_equip_01.wav");
                 w.cycle = null; w.shotPitch = d.revolver ? 0.9f : 1f; w.flashScale = 0.65f;
                 break;
@@ -724,8 +750,13 @@ public static class ArmoryGuns
                 w.tailOutdoor = Clips(FW + "Shotgun/Gunshots/sfx_wpn_sgn_tail_01.wav", FW + "Shotgun/Gunshots/sfx_wpn_sgn_tail_02.wav");
                 w.reloadSteps = Clips(FW + "Shotgun/Reload/sfx_wpn_sgn_reload_02_pumpBack.wav", FW + "Shotgun/Reload/sfx_wpn_sgn_reload_03_shellDraw.wav", FW + "Shotgun/Reload/sfx_wpn_sgn_reload_04_chambering.wav",
                                       FW + "Shotgun/Reload/sfx_wpn_sgn_reload_03_shellDraw.wav", FW + "Shotgun/Reload/sfx_wpn_sgn_reload_04_chambering.wav", FW + "Shotgun/Reload/sfx_wpn_sgn_reload_05_pumpForward.wav");
-                w.equip = Clip(FW + "Shotgun/Foley/sfx_wpn_sgn_foley_equip_01.wav");
-                w.cycle = d.mode == FireMode.Bolt ? Clip(FW + "Shotgun/Reload/sfx_wpn_sgn_reload_01_charge.wav") : null;
+                w.fireClose = Plus(w.fireClose, O(ShotgunBlast));
+                if (O(ShotgunPump) != null && d.mode == FireMode.Bolt)      // pump-action: shells in, then rack it
+                    w.reloadSteps = Plus(Clips(FW + "Shotgun/Reload/sfx_wpn_sgn_reload_03_shellDraw.wav", FW + "Shotgun/Reload/sfx_wpn_sgn_reload_04_chambering.wav",
+                                               FW + "Shotgun/Reload/sfx_wpn_sgn_reload_03_shellDraw.wav", FW + "Shotgun/Reload/sfx_wpn_sgn_reload_04_chambering.wav",
+                                               FW + "Shotgun/Reload/sfx_wpn_sgn_reload_03_shellDraw.wav", FW + "Shotgun/Reload/sfx_wpn_sgn_reload_04_chambering.wav"), O(ShotgunPump));
+                w.equip = Or(O(ShotgunPump), Clip(FW + "Shotgun/Foley/sfx_wpn_sgn_foley_equip_01.wav"));
+                w.cycle = d.mode == FireMode.Bolt ? Or(O(ShotgunPump), Clip(FW + "Shotgun/Reload/sfx_wpn_sgn_reload_01_charge.wav")) : null;
                 w.shotPitch = d.mode == FireMode.Auto ? 1.06f : 1f; w.flashScale = 1.3f;
                 break;
             case WeaponClass.Launcher:
@@ -739,9 +770,15 @@ public static class ArmoryGuns
                 w.fireClose = Clips(FW + "AssaultRifle/Gunshots/sfx_wpn_ar_gunshot_01.wav", FW + "AssaultRifle/Gunshots/sfx_wpn_ar_gunshot_02.wav", FW + "AssaultRifle/Gunshots/sfx_wpn_ar_gunshot_03.wav");
                 w.tailOutdoor = Clips(FW + "AssaultRifle/Gunshots/sfx_wpn_ar_tail_01.wav", FW + "AssaultRifle/Gunshots/sfx_wpn_ar_tail_02.wav");
                 w.reloadSteps = Clips(FW + "AssaultRifle/Reload/sfx_wpn_ar_reload_01_magOut.wav", FW + "AssaultRifle/Reload/sfx_wpn_ar_reload_02_magDraw.wav", FW + "AssaultRifle/Reload/sfx_wpn_ar_reload_03_magIn.wav", FW + "AssaultRifle/Reload/sfx_wpn_ar_reload_04_charge.wav");
-                w.equip = Clip(FW + "AssaultRifle/Foley/sfx_wpn_ar_foley_equip_01.wav");
+                w.equip = Or(O(LoadGun), Clip(FW + "AssaultRifle/Foley/sfx_wpn_ar_foley_equip_01.wav"));
                 bool bolt = d.mode == FireMode.Bolt;
-                w.cycle = bolt ? Clip(KS + "GUN/Handling_Gun_01_Arming_SFX.wav") : null;
+                w.cycle = bolt ? Or(O(Kar98Bolt), Clip(KS + "GUN/Handling_Gun_01_Arming_SFX.wav")) : null;
+                if (d.cls == WeaponClass.OldRifle && O(Kar98Bolt) != null)
+                    w.reloadSteps = new[] { O(GunReload), O(ClipPing), O(Kar98Bolt) }.Where(c => c != null).ToArray();   // rounds in, clip away, bolt home
+                else if (d.cls == WeaponClass.MR && O(LoadGun) != null)
+                    w.reloadSteps = Plus(Clips(FW + "AssaultRifle/Reload/sfx_wpn_ar_reload_01_magOut.wav", FW + "AssaultRifle/Reload/sfx_wpn_ar_reload_02_magDraw.wav", FW + "AssaultRifle/Reload/sfx_wpn_ar_reload_03_magIn.wav"), O(LoadGun));
+                else if (d.cls == WeaponClass.SMG && O(GunReload) != null)
+                    w.reloadSteps = Plus(new[] { O(GunReload) }, Clip(FW + "AssaultRifle/Reload/sfx_wpn_ar_reload_04_charge.wav"));
                 w.shotPitch = d.cls == WeaponClass.SMG ? 1.14f : d.cls == WeaponClass.LMG ? 0.92f : d.cls == WeaponClass.MR ? 0.88f : d.cls == WeaponClass.SR ? 0.74f : d.cls == WeaponClass.OldRifle ? 0.8f : 1f;
                 w.shotVolume = d.cls == WeaponClass.SMG ? 0.85f : d.cls == WeaponClass.SR || d.cls == WeaponClass.OldRifle ? 1.15f : 1f;
                 w.flashScale = d.cls == WeaponClass.SMG ? 0.8f : d.cls == WeaponClass.LMG ? 1.1f : d.cls == WeaponClass.SR || d.cls == WeaponClass.OldRifle ? 1.3f : 1f;
@@ -751,6 +788,46 @@ public static class ArmoryGuns
         if (w.fireDistant != null && w.fireDistant.Any(c => c == null)) w.fireDistant = w.fireDistant.Where(c => c != null).ToArray();
         w.flashStyle = Mathf.Abs(d.id.GetHashCode()) % 3;
         w.ejectsCases = d.cls != WeaponClass.Launcher && !d.revolver;
+    }
+
+    /// <summary>Re-applies the weapon sounds to every gun (and the explosion list); the gun prefabs are not touched.</summary>
+    [MenuItem("Tools/NoMansLand/Armory/Apply Weapon Sounds")]
+    public static void ApplySounds()
+    {
+        // trimmed mono copies: the recordings start with up to half a second of silence (a late bolt / a late bang)
+        int trimmed = 0;
+        foreach (var t in TrimSpec)
+            if (EnvPrep.Trim(OAS + t.name + ".wav", WeaponAudio + t.name + ".wav", t.len, t.peak, false, t.tighten)) trimmed++;
+            else Debug.LogWarning("[Armory] missing sound " + t.name);
+        AssetDatabase.Refresh();
+        // FMOD reads decoded samples: every new clip is decompressed on load
+        foreach (var t in TrimSpec)
+        {
+            if (!(AssetImporter.GetAtPath(WeaponAudio + t.name + ".wav") is AudioImporter ai)) continue;
+            var s = ai.defaultSampleSettings;
+            if (s.loadType == AudioClipLoadType.DecompressOnLoad && ai.forceToMono) continue;
+            s.loadType = AudioClipLoadType.DecompressOnLoad; s.compressionFormat = AudioCompressionFormat.Vorbis; s.quality = 0.8f; s.preloadAudioData = true;
+            ai.defaultSampleSettings = s; ai.forceToMono = true; ai.loadInBackground = false;
+            EditorUtility.SetDirty(ai); ai.SaveAndReimport();
+        }
+        int n2 = 0;
+        foreach (var d in Roster())
+        {
+            var w = AssetDatabase.LoadAssetAtPath<WeaponData>(DataDir + "/" + d.asset + ".asset");
+            if (w == null) continue;
+            Sounds(w, d);
+            EditorUtility.SetDirty(w); n2++;
+        }
+        var cat = AssetDatabase.LoadAssetAtPath<WeaponCatalog>("Assets/_Project/Resources/WeaponCatalog.asset");
+        if (cat != null)
+        {
+            var ex = (cat.explosionClips ?? new AudioClip[0]).Where(c => c != null && !AssetDatabase.GetAssetPath(c).StartsWith(OAS)).ToList();
+            foreach (var n in NewExplosions) { var c = O(n); if (c != null && !ex.Contains(c)) ex.Add(c); }
+            cat.explosionClips = ex.ToArray();
+            EditorUtility.SetDirty(cat);
+        }
+        AssetDatabase.SaveAssets();
+        Debug.Log($"[Armory] weapon sounds applied to {n2} guns ({trimmed} new clips trimmed); {(cat != null ? cat.explosionClips.Length : 0)} explosion sounds");
     }
 
     /// <summary>Rebuilds one gun's prefab (markers, sights) and relinks its weapon data; nothing else changes.</summary>

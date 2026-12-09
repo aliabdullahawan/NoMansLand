@@ -361,7 +361,6 @@ MonoBehaviour:
   _groundMask:
     serializedVersion: 2
     m_Bits: 4294967295
-  IsCrouching: 0
   _visual: {fileID: 6727545930291541115}
 --- !u!114 &3031171256342997121
 MonoBehaviour:
@@ -512,6 +511,8 @@ MonoBehaviour:
   _autoRespawn: 1
   _respawnDelay: 3
   _visual: {fileID: 2325086259926902224}
+  _regenDelay: 5
+  _regenPerSecond: 6
   Current: 100
   IsDead: 0
   KilledByBlast: 0
@@ -652,7 +653,6 @@ MonoBehaviour:
   testPitch: 0
   testCrouch: 0
   testDead: 0
-  testCover: 0
   firstPerson: 0
   fpGun: {fileID: 0}
   fpEye: {fileID: 0}
@@ -683,7 +683,6 @@ MonoBehaviour:
   syncDirection: 0
   syncMode: 0
   syncInterval: 0
-  Count: 0
 --- !u!1 &5377321064124779057
 GameObject:
   m_ObjectHideFlags: 0

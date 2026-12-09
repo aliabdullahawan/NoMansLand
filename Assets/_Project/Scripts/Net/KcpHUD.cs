@@ -41,10 +41,24 @@ public class KcpHUD : MonoBehaviour
         }
     }
 
+    GUIStyle _line;
+
     void OnGUI()
     {
         if (NetworkManager.singleton == null) return;
         if (!TransportSelector.KcpMode) return;
+
+        // in a match: one quiet line in the corner instead of the whole panel, and [H] / [J] do nothing
+        if (NetworkServer.active || NetworkClient.active)
+        {
+            if (_line == null)
+                _line = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperRight, fontSize = 12, normal = { textColor = new Color(1f, 1f, 1f, 0.55f) } };
+            string s = NetworkServer.active ? "LAN host  port " + TransportSelector.Port + "  players " + NetworkServer.connections.Count   // the host's own connection is one of them
+                     : NetworkClient.isConnected ? "LAN  connected to " + _address
+                     : "LAN  connecting to " + _address + "...";
+            GUI.Label(new Rect(Screen.width - 330, 4, 320, 20), s, _line);
+            return;
+        }
 
         if (Event.current.type == EventType.KeyDown)
         {
@@ -55,13 +69,8 @@ public class KcpHUD : MonoBehaviour
         GUILayout.BeginArea(new Rect(Screen.width - 340, 10, 320, 190), GUI.skin.box);
         GUILayout.Label("LAN / Localhost (KCP)  [H]ost  [J]oin");
 
-        bool busy = NetworkServer.active || NetworkClient.active;
-        GUI.enabled = !busy;
-
         if (GUILayout.Button("Host")) Host();
         if (GUILayout.Button("Join")) Join();
-
-        GUI.enabled = true;
 
         GUILayout.BeginHorizontal();
         GUILayout.Label("Address", GUILayout.Width(60));
@@ -75,10 +84,7 @@ public class KcpHUD : MonoBehaviour
         if (int.TryParse(portText, out parsed)) _port = parsed;
         GUILayout.EndHorizontal();
 
-        if (NetworkServer.active) GUILayout.Label("Hosting on port " + _port + "  players=" + (NetworkServer.connections.Count + 1));
-        else if (NetworkClient.active && NetworkClient.isConnected) GUILayout.Label("Connected to " + _address);
-        else if (NetworkClient.active) GUILayout.Label("Connecting to " + _address + "...");
-        else GUILayout.Label("Idle");
+        GUILayout.Label("Idle");
 
         GUILayout.EndArea();
     }

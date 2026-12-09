@@ -17,6 +17,7 @@ public class TransportSelector : MonoBehaviour
     bool _applied;
 
     public static bool KcpMode { get { return _kcpMode; } }
+    public static int Port => _port;      // the LAN (KCP) port in use
 
     // First UDP port from `start` that can be bound (a crashed editor Play session can keep the old one).
     public static int FreePort(int start)

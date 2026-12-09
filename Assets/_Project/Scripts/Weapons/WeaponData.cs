@@ -46,6 +46,7 @@ public class WeaponData : ScriptableObject
     [Header("Presentation")]
     public GameObject viewModel;     // gun prefab (GunModel) shown in first person
     public GameObject worldModel;    // gun prefab (GunModel) held by the third-person soldier
+    public Sprite hudIcon;           // picture of the gun for the HUD ("Tools > NoMansLand > UI > Render HUD Icons")
     public AudioClip[] fireClose;
     public AudioClip[] fireDistant;
     public AudioClip reload;

@@ -38,6 +38,7 @@ MonoBehaviour:
   adsTime: 0.2
   viewModel: {fileID: 8183125036588737982, guid: cbd613d6c9848124ba01d8c3b648a02b, type: 3}
   worldModel: {fileID: 8183125036588737982, guid: cbd613d6c9848124ba01d8c3b648a02b, type: 3}
+  hudIcon: {fileID: 21300000, guid: 62ae58050b19cb84aa2b79f76f13a82f, type: 3}
   fireClose:
   - {fileID: 8300000, guid: 7a1788b10a259394b9019d21bef463ae, type: 3}
   - {fileID: 8300000, guid: 4ae73664f9fa52f41b51a2e050901696, type: 3}
@@ -52,12 +53,11 @@ MonoBehaviour:
   - {fileID: 8300000, guid: b3f4100606bad4634ae89b9e4670bb30, type: 3}
   - {fileID: 8300000, guid: d59fcd2a9fd4f40e98b224aef37c9793, type: 3}
   reloadSteps:
-  - {fileID: 8300000, guid: 08edb2bef8ffb1f4a8de1858af2f36fb, type: 3}
-  - {fileID: 8300000, guid: ab3d477e689b7c640a37efec61f5a150, type: 3}
-  - {fileID: 8300000, guid: 84b8dc5699eea984d91a0a8e96178771, type: 3}
-  - {fileID: 8300000, guid: d80439cbec359c2429722491566cc218, type: 3}
-  equip: {fileID: 8300000, guid: 43c1734fa36d1674caeee38cab0f249e, type: 3}
-  cycle: {fileID: 8300000, guid: 9158afb6966d445db9caf1dccf7acbcc, type: 3}
+  - {fileID: 8300000, guid: e0a710e41e0f9fb4697b3e9b7fcad856, type: 3}
+  - {fileID: 8300000, guid: d9ca4be9721b50245a1db38ef31be2c6, type: 3}
+  - {fileID: 8300000, guid: 02f6ea42725d82049b5c3d3fda826972, type: 3}
+  equip: {fileID: 8300000, guid: 549203879b8c1e44895b052dd8c9d6c8, type: 3}
+  cycle: {fileID: 8300000, guid: 02f6ea42725d82049b5c3d3fda826972, type: 3}
   shotPitch: 0.8
   shotVolume: 1.15
   flashScale: 1.3

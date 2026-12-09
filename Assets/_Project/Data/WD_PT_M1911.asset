@@ -40,10 +40,12 @@ MonoBehaviour:
   adsTime: 0.2
   viewModel: {fileID: 5539647720771301185, guid: ee7a0fa2590cb0947a4bc58582047be3, type: 3}
   worldModel: {fileID: 5539647720771301185, guid: ee7a0fa2590cb0947a4bc58582047be3, type: 3}
+  hudIcon: {fileID: 21300000, guid: df99b2f492b55ba48b9d0f1654946af9, type: 3}
   fireClose:
   - {fileID: 8300000, guid: 99348524f0ef5b3469b6d1976f17370c, type: 3}
   - {fileID: 8300000, guid: 0910b552636052c42a5d5fb6d168dc27, type: 3}
   - {fileID: 8300000, guid: 8115c336b0fa59f41b1cb0af599a2271, type: 3}
+  - {fileID: 8300000, guid: bff30be01f511734d9708b03ee2da5a3, type: 3}
   fireDistant:
   - {fileID: 8300000, guid: 07e78bdfe7b5644429c39c1042f3efcd, type: 3}
   reload: {fileID: 8300000, guid: 9a0a49e048b7b344886228adfc676ca9, type: 3}

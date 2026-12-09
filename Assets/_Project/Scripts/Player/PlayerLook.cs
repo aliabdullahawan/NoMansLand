@@ -57,7 +57,8 @@ public class PlayerLook : NetworkBehaviour
         if (Cursor.lockState != CursorLockMode.Locked) return;
 
         if (_wc == null) _wc = GetComponent<WeaponController>();
-        Vector2 mouseDelta = _controls.Player.Look.ReadValue<Vector2>() * _sensitivity * (_wc != null ? _wc.LookScale : 1f);
+        Vector2 mouseDelta = PlayerMotor.TestNoInput ? Vector2.zero
+                           : _controls.Player.Look.ReadValue<Vector2>() * _sensitivity * (_wc != null ? _wc.LookScale : 1f) * GrenadeFX.LookScale;
         float dt = Time.deltaTime;
 
         // 1) Aim climb: each kick is applied ONCE in total, spread over ~50 ms (frame-rate independent).
@@ -127,10 +128,13 @@ public class PlayerLook : NetworkBehaviour
     }
 
     /// <summary>Test: look straight ahead (level).</summary>
-    public void TestLevel()
+    public void TestLevel() => TestPitch(0f);
+
+    /// <summary>Test: look up (positive) or down by this many degrees.</summary>
+    public void TestPitch(float upDegrees)
     {
-        _pitch = 0f;
-        if (_pivot != null) _pivot.localRotation = Quaternion.identity;
+        _pitch = Mathf.Clamp(-upDegrees, _minPitch, _maxPitch);
+        if (_pivot != null) _pivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
     }
 
     public void ResetRecoil()

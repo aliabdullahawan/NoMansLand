@@ -276,6 +276,7 @@ public class SoldierBody : MonoBehaviour
         float dt = Mathf.Max(Time.deltaTime, 1e-4f);
         Vector3 v = standalone ? testVelocity : (feet - _lastFeet) / dt;
         if (!standalone && (feet - _lastFeet).sqrMagnitude > 9f) v = Vector3.zero; // teleport / respawn
+        float up = v.y;
         v.y = 0f;
         _lastFeet = feet;
         _vel = Vector3.Lerp(_vel, v, 1f - Mathf.Exp(-12f * dt));
@@ -288,6 +289,8 @@ public class SoldierBody : MonoBehaviour
         bool crouch = standalone ? testCrouch : _motor != null ? _motor.IsCrouching : _bot != null && _bot.Crouched;
         bool dead = standalone ? testDead : _health != null && _health.IsDead;
         bool grounded = Grounded(feet);
+        bool takeoff = _groundedRaw && !grounded && up > 2f;   // a jump (not a step off a ledge)
+        _groundedRaw = grounded;
         _airTime = grounded ? 0f : _airTime + dt;
         float speed = local.magnitude;
         bool sprint = !crouch && local.z > 5.0f && Time.time - _lastShot > 0.4f && !Reloading;
@@ -299,6 +302,9 @@ public class SoldierBody : MonoBehaviour
         if (dead && !_dead) OnDied();
         else if (!dead && _dead) OnRevived();
         _dead = dead;
+        // footsteps by surface (every soldier, on every client)
+        if (!standalone) Footsteps.Tick(ref _steps, feet, speed, crouch, sprint, _airTime < 0.15f, takeoff, dead, IsOwner, dt);
+        if (!standalone && IsOwner) Breathing.Tick((_motor != null ? _motor.IsSprinting : sprint) && _airTime < 0.5f && speed > 3f, dead, dt);
 
         _anim.SetFloat(PMoveX, local.x, 0.08f, dt);
         _anim.SetFloat(PMoveZ, local.z, 0.08f, dt);
@@ -337,6 +343,8 @@ public class SoldierBody : MonoBehaviour
         }
     }
     float _upperW, _doorAt = -99f;
+    Footsteps.State _steps;
+    bool _groundedRaw = true;
 
     bool Reloading => Time.time - _reloadStart < _reloadDur;
     bool Throwing => Time.time - _throwStart < 1.15f;

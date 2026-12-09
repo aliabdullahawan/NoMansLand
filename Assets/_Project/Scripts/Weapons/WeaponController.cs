@@ -62,6 +62,10 @@ public class WeaponController : NetworkBehaviour
     int _current;
 
     readonly SyncList<int> _ammo = new SyncList<int>();
+    readonly SyncList<int> _reserve = new SyncList<int>();     // spare rounds per slot (refilled on respawn and at supply crates)
+
+    /// <summary>Local player only: rounds (both guns together) and whether a frag was added, after a supply crate.</summary>
+    public static event System.Action<int, bool> LocalRestocked;
 
     float _nextFireTime;
     float _serverNextFireTime;
@@ -80,6 +84,10 @@ public class WeaponController : NetworkBehaviour
 
     public WeaponData CurrentWeapon => _loadout[_current];
     public int CurrentAmmo => GetAmmo(_current);
+    public int CurrentReserve => GetReserve(_current);
+    public int AmmoFor(int slot) => GetAmmo(slot);
+    public int ReserveFor(int slot) => GetReserve(slot);
+    public int MagSizeFor(int slot) => slot >= 0 && slot < _loadout.Length ? MagOf(slot) : 0;
     public WeaponData[] Loadout => _loadout;
     public int CurrentIndex => _current;
     public Camera Cam => _camera;
@@ -111,6 +119,75 @@ public class WeaponController : NetworkBehaviour
     {
         if (index < 0 || index >= _ammo.Count) return;
         _ammo[index] = value;
+    }
+
+    int GetReserve(int index)
+    {
+        if (index < 0 || index >= _reserve.Count) return 0;
+        return _reserve[index];
+    }
+
+    [Server]
+    void SetReserve(int index, int value)
+    {
+        if (index < 0 || index >= _reserve.Count) return;
+        _reserve[index] = Mathf.Max(0, value);
+    }
+
+    // Spare rounds carried for a gun: whole magazines beyond the loaded one.
+    int MaxReserveOf(int slot)
+    {
+        var w = slot >= 0 && slot < _loadout.Length ? _loadout[slot] : null;
+        if (w == null) return 0;
+        int mags = w.launcher || w.weaponClass == WeaponClass.Launcher ? 2
+                 : w.weaponClass == WeaponClass.LMG ? 2
+                 : w.weaponClass == WeaponClass.Shotgun || w.weaponClass == WeaponClass.SR || w.weaponClass == WeaponClass.OldRifle ? 5
+                 : 4;
+        return MagOf(slot) * mags;
+    }
+
+    void FillReserves()
+    {
+        while (_reserve.Count < _loadout.Length) _reserve.Add(0);
+        for (int i = 0; i < _loadout.Length; i++) _reserve[i] = MaxReserveOf(i);
+    }
+
+    /// <summary>Server: a supply crate tops up the spare rounds of both guns (and one frag). False when nothing was missing.</summary>
+    [Server]
+    public bool ServerRestock()
+    {
+        if (IsOwnerDead()) return false;
+        int added = 0;
+        for (int i = 0; i < _loadout.Length && i < _reserve.Count; i++)
+        {
+            int give = MaxReserveOf(i) - GetReserve(i);
+            if (give > 0) { SetReserve(i, GetReserve(i) + give); added += give; }
+        }
+        bool nade = _nade != null && _nade.ServerAddFrag();
+        if (added <= 0 && !nade) return false;
+        if (connectionToClient != null) TargetRestocked(connectionToClient, added, nade);
+        return true;
+    }
+
+    [TargetRpc]
+    void TargetRestocked(NetworkConnectionToClient target, int rounds, bool nade)
+    {
+        LocalRestocked?.Invoke(rounds, nade);
+    }
+
+    /// <summary>Server: set a gun's spare rounds (clamped to what it can carry); for game modes and the play test.</summary>
+    [Server]
+    public void ServerSetReserve(int slot, int value) => SetReserve(slot, Mathf.Min(value, MaxReserveOf(slot)));
+
+    /// <summary>Server: set the rounds in a gun's magazine (clamped to the magazine); for the play test.</summary>
+    [Server]
+    public void ServerSetAmmo(int slot, int value) => SetAmmo(slot, Mathf.Clamp(value, 0, MagOf(slot)));
+
+    /// <summary>Server: is anything missing that a supply crate would give?</summary>
+    public bool NeedsSupplies()
+    {
+        for (int i = 0; i < _loadout.Length && i < _reserve.Count; i++) if (GetReserve(i) < MaxReserveOf(i)) return true;
+        return _nade != null && _nade.CanTakeFrag;
     }
 
     public override void OnStartClient()
@@ -175,6 +252,7 @@ public class WeaponController : NetworkBehaviour
         RefreshStats();
         for (int i = 0; i < _loadout.Length && i < _ammo.Count; i++)
             if (_loadout[i] != null) _ammo[i] = MagOf(i);
+        FillReserves();
         _current = 0;
         _shotIndex = 0;
         if (_nade != null) _nade.ServerRefill();
@@ -237,6 +315,7 @@ public class WeaponController : NetworkBehaviour
         RefreshStats();
         for (int i = 0; i < _loadout.Length && i < _ammo.Count; i++)
             if (_loadout[i] != null) _ammo[i] = MagOf(i);
+        FillReserves();
     }
 
     // Swap the primary (slot 0) for any gun in the catalog.
@@ -254,6 +333,7 @@ public class WeaponController : NetworkBehaviour
         _primaryMods = Gunsmith.Sanitize(list[idx], mods);
         RefreshStats();
         SetAmmo(0, MagOf(0));
+        SetReserve(0, MaxReserveOf(0));
         _current = 0;                      // equip the new gun
         _shotIndex = 0;
     }
@@ -271,6 +351,7 @@ public class WeaponController : NetworkBehaviour
         _sidearmMods = Gunsmith.Sanitize(list[idx], mods);
         RefreshStats();
         SetAmmo(1, MagOf(1));
+        SetReserve(1, MaxReserveOf(1));
         _current = 1;
         _shotIndex = 0;
     }
@@ -285,14 +366,16 @@ public class WeaponController : NetworkBehaviour
         RefreshStats();
         if (slot == _current) { CancelInvoke(nameof(ServerFinishReload)); _reloadEndTime = 0f; }
         SetAmmo(slot, Mathf.Min(GetAmmo(slot), MagOf(slot)));
+        SetReserve(slot, Mathf.Min(GetReserve(slot), MaxReserveOf(slot)));
     }
 
     public override void OnStartServer()
     {
-        _ammo.Clear();
+        _ammo.Clear(); _reserve.Clear();
         RefreshStats();
         for (int i = 0; i < _loadout.Length; i++)
             _ammo.Add(_loadout[i] != null ? MagOf(i) : 0);
+        FillReserves();
     }
 
 
@@ -329,6 +412,7 @@ public class WeaponController : NetworkBehaviour
         if (_motor != null) _motor.SprintBlocked = TestHoldAds || (m != null && (m.leftButton.isPressed || m.rightButton.isPressed));
 
         HandleAds();
+        if (PlayerMotor.TestNoInput) return;       // play test: no keys or clicks from other windows
         HandleSwitch();
         HandleReload();
         HandleFire();
@@ -338,7 +422,7 @@ public class WeaponController : NetworkBehaviour
     void HandleAds()
     {
         var st = CurrentStats;
-        bool wantAds = (TestHoldAds || (Mouse.current != null && Mouse.current.rightButton.isPressed))
+        bool wantAds = (TestHoldAds || (!PlayerMotor.TestNoInput && Mouse.current != null && Mouse.current.rightButton.isPressed))
                        && !_motor.IsSprinting
                        && !IsReloading;
 
@@ -389,6 +473,7 @@ public class WeaponController : NetworkBehaviour
     {
         var kb = Keyboard.current;
         if (kb == null || !kb.rKey.wasPressedThisFrame) return;
+        if (CurrentReserve <= 0 || CurrentAmmo >= CurrentMagSize || IsReloading) return;   // nothing to load
         CmdReload();
     }
 
@@ -408,7 +493,8 @@ public class WeaponController : NetworkBehaviour
         if (_motor.IsSprinting) return;
         if (CurrentAmmo <= 0)
         {
-            if (_autoReload) CmdReload();
+            if (CurrentReserve > 0) { if (_autoReload) CmdReload(); }
+            else if (mouse.leftButton.wasPressedThisFrame) { CombatFX.DryFire(); _nextFireTime = Time.time + 0.25f; }   // empty: click
             return;
         }
 
@@ -530,6 +616,7 @@ public class WeaponController : NetworkBehaviour
         if (IsOwnerDead()) return;
         if (IsReloading) return;
         if (GetAmmo(_current) >= CurrentMagSize) return;
+        if (GetReserve(_current) <= 0) return;           // no spare rounds left
 
         float t = CurrentStats.reloadTime > 0f ? CurrentStats.reloadTime : CurrentWeapon.reloadTime;
         _reloadEndTime = Time.time + t; _reloadDur = t;
@@ -582,8 +669,11 @@ public class WeaponController : NetworkBehaviour
     [Server]
     void ServerFinishReload()
     {
-        if (CurrentWeapon != null)
-            SetAmmo(_current, CurrentMagSize);
+        if (CurrentWeapon == null) return;
+        int take = Mathf.Min(CurrentMagSize - GetAmmo(_current), GetReserve(_current));
+        if (take <= 0) return;
+        SetAmmo(_current, GetAmmo(_current) + take);
+        SetReserve(_current, GetReserve(_current) - take);
     }
 
     [Command]

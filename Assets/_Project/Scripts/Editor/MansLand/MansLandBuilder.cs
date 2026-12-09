@@ -92,7 +92,7 @@ public static partial class MansLandBuilder
             AssetDatabase.DeleteAsset(AssetDatabase.GUIDToAssetPath(g));
 
         R = new Random(Seed);
-        Keep.Clear(); Flat.Clear(); UsedNames.Clear(); SectorGroups.Clear(); ModelCache.Clear();
+        Keep.Clear(); Flat.Clear(); UsedNames.Clear(); SectorGroups.Clear(); ModelCache.Clear(); SupplyHints.Clear();
         Placed.Clear(); _doorId = 0; StoreCache.Clear(); VariantCache.Clear(); FrontYawCache.Clear();
         LoadMaterials();
         MakeFxMaterials();
@@ -103,6 +103,7 @@ public static partial class MansLandBuilder
         PlanLayout();              // map plan: buildings, roads, trenches, ponds, zip lines -> flat zones + keep-out circles
         BuildTerrain();
         BuildWater();
+        BuildCanals();
         BuildBuildings();
         BuildPort();
         BuildOldTown();
@@ -113,10 +114,13 @@ public static partial class MansLandBuilder
         BuildCoast();
         RoadLamps();
         BuildZipLines();
+        BuildNature();
         Debug.Log("[MansLand] " + HomeAndRoadLights());
         BuildSpawnsAndSectors();
+        BuildSupplies();
         BuildLighting();
         BuildRuntime();
+        BuildEnvRuntime();
         // the saved scene shows the default sky's lights (MapLight re-applies them at runtime)
         float dark = TimeOfDayApplier.Presets[TimeOfDayApplier.DefaultIndex].darkness;
         foreach (var ml in Object.FindObjectsByType<MapLight>())
@@ -219,6 +223,9 @@ public static partial class MansLandBuilder
             Mats[s.name] = m;
             MeshKit.Tile[m] = s.tile;
         }
+        // the store tree bark (scanned, tiling) for logs, seats, trunks and chevaux de frise
+        var bark = AssetDatabase.LoadAssetAtPath<Material>(MansLandAssets.Store + "/TreeBarkMaterialPack/URP/Materials/M_TreeBark_03.mat");
+        if (bark != null) { Mats["Bark"] = bark; MeshKit.Tile[bark] = 1.4f; }
     }
 
     static Texture2D Tex(string set, string kind) =>
@@ -290,6 +297,7 @@ public static partial class MansLandBuilder
         if (InPond(x, z, r)) return false;
         if (LineDist(Roads, x, z) < r + 0.6f) return false;
         if (LineDist(Trenches, x, z) < r + 0.8f) return false;
+        if (CanalLines.Count > 0 && LineDist(CanalLines, x, z) < r + 1.2f) return false;
         return true;
     }
 

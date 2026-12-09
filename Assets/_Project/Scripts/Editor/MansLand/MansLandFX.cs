@@ -122,6 +122,12 @@ public static partial class MansLandBuilder
         l.renderMode = LightRenderMode.ForcePixel;
         var ml = go.AddComponent<MapLight>();
         ml.kind = kind; ml.baseIntensity = intensity; ml.glow = glow; ml.effects = fx;
+        if (kind == MapLight.Kind.Fire)
+        {
+            var em = go.AddComponent<AmbientEmitter>();
+            em.kind = AmbientEmitter.Kind.Fire; em.onlyWhenLit = l;
+            em.range = Mathf.Clamp(range * 1.6f, 12f, 30f); em.near = 2f; em.volume = Mathf.Clamp(intensity / 12f, 0.25f, 0.7f);
+        }
         return l;
     }
 
@@ -273,11 +279,13 @@ public static partial class MansLandBuilder
         var go = Put("barrel_stove", x, z, Rf(0f, 360f), 1f, parent);
         if (go == null) return;
         Vector3 top = G(x, z) + Vector3.up * 0.86f;
-        var f = Flames(go.transform, top - Vector3.up * 0.05f, 0.75f);
-        var s = Smoke(go.transform, top + Vector3.up * 0.6f, 0.6f);
+        var fx = new List<ParticleSystem>();
+        var pack = PackFire(go.transform, top - Vector3.up * 0.08f, FirePool(false), 0.5f);
+        if (pack != null) fx.AddRange(pack); else fx.Add(Flames(go.transform, top - Vector3.up * 0.05f, 0.75f));
+        fx.Add(Smoke(go.transform, top + Vector3.up * 0.6f, 0.6f));
         var glow = GlowBall(go.transform, top - Vector3.up * 0.04f, 0.42f, _glowFireMat);
         glow.transform.localScale = new Vector3(0.48f, 0.06f, 0.48f);
-        AddLight(go.transform, "FireLight", top + Vector3.up * 0.45f, LightType.Point, FireColor, 5f, 11f, MapLight.Kind.Fire, null, 0f, null, new[] { f, s });
+        AddLight(go.transform, "FireLight", top + Vector3.up * 0.45f, LightType.Point, FireColor, 5f, 11f, MapLight.Kind.Fire, null, 0f, null, fx.ToArray());
         if (go.GetComponentInChildren<Collider>() == null) go.AddComponent<CapsuleCollider>().height = 0.9f;
     }
 
@@ -294,26 +302,45 @@ public static partial class MansLandBuilder
             k.Box(p + Vector3.up * 0.08f, new Vector3(0.32f, 0.22f, 0.26f), Quaternion.Euler(Rf(-10f, 10f), a * Mathf.Rad2Deg, Rf(-10f, 10f)), M("StoneWall"));
         }
         Vector3 c = G(x, z);
-        for (int i = 0; i < 4; i++)
+        var logs = ScanLogs();
+        if (logs.Count > 0)
         {
-            float a = i * 45f + Rf(-10f, 10f);
-            Quaternion r = Quaternion.Euler(0f, a, 0f);
-            k.Cylinder(c + r * new Vector3(-0.5f, 0.05f, 0f), c + r * new Vector3(0.5f, 0.25f, 0f), 0.07f, 0.06f, 6, M("BurntWood"));
+            for (int i = 0; i < 4; i++)                                                // scanned logs stacked as a teepee
+            {
+                float a = (i * 90f + Rf(-15f, 15f)) * Mathf.Deg2Rad;
+                Vector3 foot = c + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 0.45f, tip = c + Vector3.up * 0.6f;
+                PlaceLog(root, logs[R.Next(logs.Count)], (foot + tip) * 0.5f, tip - foot, 0.9f, false);
+            }
+            for (int i = 0; i < 2; i++)                                                // seat logs
+            {
+                Quaternion r = Quaternion.Euler(0f, Rf(0f, 360f), 0f);
+                PlaceLog(root, logs[R.Next(logs.Count)], c + r * new Vector3(0f, 0.2f, 2.2f), r * Vector3.right, Rf(1.8f, 2.2f), true, true);
+            }
         }
-        // seats
-        for (int i = 0; i < 2; i++)
+        else
         {
-            float a = Rf(0f, 360f);
-            Quaternion r = Quaternion.Euler(0f, a, 0f);
-            Vector3 p = c + r * new Vector3(0f, 0f, 2.2f);
-            k.Cylinder(p + r * new Vector3(-0.9f, 0.22f, 0f), p + r * new Vector3(0.9f, 0.22f, 0f), 0.22f, 0.2f, 10, M("Bark"));
+            for (int i = 0; i < 4; i++)
+            {
+                float a = i * 45f + Rf(-10f, 10f);
+                Quaternion r = Quaternion.Euler(0f, a, 0f);
+                k.Cylinder(c + r * new Vector3(-0.5f, 0.05f, 0f), c + r * new Vector3(0.5f, 0.25f, 0f), 0.07f, 0.06f, 6, M("BurntWood"));
+            }
+            for (int i = 0; i < 2; i++)                                                // seats
+            {
+                float a = Rf(0f, 360f);
+                Quaternion r = Quaternion.Euler(0f, a, 0f);
+                Vector3 p = c + r * new Vector3(0f, 0f, 2.2f);
+                k.Cylinder(p + r * new Vector3(-0.9f, 0.22f, 0f), p + r * new Vector3(0.9f, 0.22f, 0f), 0.22f, 0.2f, 10, M("Bark"));
+            }
         }
         k.Bake(Unique("campfire"), root, Vector3.zero, Quaternion.identity, MeshDir, false);
-        var f = Flames(root, c + Vector3.up * 0.1f, 1f);
-        var s = Smoke(root, c + Vector3.up * 1.1f, 0.8f);
+        var fx = new List<ParticleSystem>();
+        var pack = PackFire(root, c + Vector3.up * 0.04f, FirePool(false), Rf(0.9f, 1.15f));
+        if (pack != null) fx.AddRange(pack); else fx.Add(Flames(root, c + Vector3.up * 0.1f, 1f));
+        fx.Add(Smoke(root, c + Vector3.up * 1.1f, 0.8f));
         var glow = GlowBall(root, c + Vector3.up * 0.1f, 0.6f, _glowFireMat);
         glow.transform.localScale = new Vector3(0.7f, 0.1f, 0.7f);
-        AddLight(root, "FireLight", c + Vector3.up * 0.8f, LightType.Point, FireColor, 7f, 14f, MapLight.Kind.Fire, null, 0f, null, new[] { f, s });
+        AddLight(root, "FireLight", c + Vector3.up * 0.8f, LightType.Point, FireColor, 7f, 14f, MapLight.Kind.Fire, null, 0f, null, fx.ToArray());
     }
 
     static void BurningWreck(Transform parent, float x, float z, float yaw)
@@ -325,10 +352,15 @@ public static partial class MansLandBuilder
         var root = new GameObject("BurningWreck").transform;
         root.SetParent(parent, false);
         Vector3 c = G(x, z) + Vector3.up * 1.1f;
-        var f1 = Flames(root, c, 1.5f);
-        var f2 = Flames(root, c + Quaternion.Euler(0f, yaw, 0f) * new Vector3(0f, -0.2f, 1.2f), 1.1f);
-        var s = Smoke(root, c + Vector3.up * 1.5f, 2f, 0.12f);
-        AddLight(root, "FireLight", c + Vector3.up * 1.2f, LightType.Point, FireColor, 10f, 18f, MapLight.Kind.Fire, null, 0f, null, new[] { f1, f2, s });
+        var fx = new List<ParticleSystem>();
+        var cat = EnvCatalog.I;
+        var p1 = PackFire(root, c - Vector3.up * 0.2f, cat != null ? cat.fireMedium : null, 1f);
+        if (p1 != null) fx.AddRange(p1); else fx.Add(Flames(root, c, 1.5f));
+        Vector3 c2 = c + Quaternion.Euler(0f, yaw, 0f) * new Vector3(0f, -0.2f, 1.2f);
+        var p2 = PackFire(root, new Vector3(c2.x, Ground(c2.x, c2.z) + 0.05f, c2.z), FirePool(false, true), 0.8f);
+        if (p2 != null) fx.AddRange(p2); else fx.Add(Flames(root, c2, 1.1f));
+        fx.Add(Smoke(root, c + Vector3.up * 1.5f, 2f, 0.12f));
+        AddLight(root, "FireLight", c + Vector3.up * 1.2f, LightType.Point, FireColor, 10f, 18f, MapLight.Kind.Fire, null, 0f, null, fx.ToArray());
     }
 
     // ================================================================== water
@@ -362,8 +394,11 @@ public static partial class MansLandBuilder
     {
         var g = Group("Water");
         var nor = WaterNormal();
-        var sea = WaterMat("M_Sea", nor, new Color(0.10f, 0.42f, 0.44f), new Color(0.03f, 0.12f, 0.18f), 5f, 0.26f, 26f, 0.55f, 17f, 1.1f);
-        var lake = WaterMat("M_Lake", nor, new Color(0.16f, 0.30f, 0.22f), new Color(0.03f, 0.09f, 0.07f), 1.4f, 0.02f, 6f, 0.45f, 6f, 0.35f);
+        // the store water (Simple Water Shader URP, made by Env/Prepare Env Assets) if it renders here, else our own water
+        Material packSea = PackWater("M_Water_Sea"), packLake = PackWater("M_Water_Lake"), packCanal = PackWater("M_Water_Canal");
+        var sea = packSea != null ? packSea : WaterMat("M_Sea", nor, new Color(0.10f, 0.42f, 0.44f), new Color(0.03f, 0.12f, 0.18f), 5f, 0.26f, 26f, 0.55f, 17f, 1.1f);
+        var lake = packLake != null ? packLake : WaterMat("M_Lake", nor, new Color(0.16f, 0.30f, 0.22f), new Color(0.03f, 0.09f, 0.07f), 1.4f, 0.02f, 6f, 0.45f, 6f, 0.35f);
+        float su = packSea != null ? WaterUV : 1f, lu = packLake != null ? WaterUV : 1f;
 
         // sea: a fine grid around the island (waves need vertices) + a coarse skirt out to the horizon
         const float half = 360f, cell = 3.6f;
@@ -373,7 +408,7 @@ public static partial class MansLandBuilder
             for (int ix = 0; ix <= n; ix++)
             {
                 float x = -half + ix * cell, z = -half + iz * cell;
-                v.Add(new Vector3(x, 0f, z)); uv.Add(new Vector2(x, z));
+                v.Add(new Vector3(x, 0f, z)); uv.Add(new Vector2(x, z) * su);
             }
         for (int iz = 0; iz < n; iz++)
             for (int ix = 0; ix < n; ix++)
@@ -399,8 +434,8 @@ public static partial class MansLandBuilder
             new Vector3(-half, 0f, -half), new Vector3(half, 0f, -half), new Vector3(half, 0f, half), new Vector3(-half, 0f, half),
             new Vector3(-far, 0f, -far), new Vector3(far, 0f, -far), new Vector3(far, 0f, far), new Vector3(-far, 0f, far),
         };
-        sk.uv = new[] { new Vector2(-half, -half), new Vector2(half, -half), new Vector2(half, half), new Vector2(-half, half),
-                        new Vector2(-far, -far), new Vector2(far, -far), new Vector2(far, far), new Vector2(-far, far) };
+        sk.uv = new[] { new Vector2(-half, -half) * su, new Vector2(half, -half) * su, new Vector2(half, half) * su, new Vector2(-half, half) * su,
+                        new Vector2(-far, -far) * su, new Vector2(far, -far) * su, new Vector2(far, far) * su, new Vector2(-far, far) * su };
         sk.triangles = new[] { 0, 1, 4, 1, 5, 4, 1, 2, 5, 2, 6, 5, 2, 3, 6, 3, 7, 6, 3, 0, 7, 0, 4, 7 };
         sk.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up, Vector3.up, Vector3.up, Vector3.up, Vector3.up };
         sk.RecalculateTangents();
@@ -411,21 +446,24 @@ public static partial class MansLandBuilder
         {
             const int seg = 64;
             var pv = new List<Vector3> { new Vector3(p.C.x, p.Level, p.C.y) };
-            var pu = new List<Vector2> { p.C };
+            var pu = new List<Vector2> { p.C * lu };
             var pt = new List<int>();
             for (int i = 0; i <= seg; i++)
             {
                 float a = i / (float)seg * Mathf.PI * 2f, r = PondShape(p, a) * 1.12f;
                 var w = new Vector3(p.C.x + Mathf.Cos(a) * r, p.Level, p.C.y + Mathf.Sin(a) * r);
-                pv.Add(w); pu.Add(new Vector2(w.x, w.z));
+                pv.Add(w); pu.Add(new Vector2(w.x, w.z) * lu);
                 if (i > 0) { pt.Add(0); pt.Add(i + 1); pt.Add(i); }
             }
             var pm = new Mesh { name = "pond_" + p.Name };
             pm.SetVertices(pv); pm.SetUVs(0, pu); pm.SetTriangles(pt, 0);
             var pn = new Vector3[pv.Count]; for (int i = 0; i < pn.Length; i++) pn[i] = Vector3.up;
             pm.normals = pn; pm.RecalculateBounds(); pm.RecalculateTangents();
-            MeshObject("water_" + p.Name, g, pm, lake);
+            var pgo = MeshObject("water_" + p.Name, g, pm, lake);
+            var wb = pgo.AddComponent<WaterBody>();
+            wb.kind = WaterBody.Kind.Pond; wb.center = p.C; wb.radius = p.R * 1.12f; wb.level = p.Level;
         }
+        CanalWater(g, packCanal != null ? packCanal : lake, packCanal != null ? WaterUV : lu);
 
         // one realtime probe over the whole island: re-rendered by TimeOfDayApplier when the sky changes
         var pr = new GameObject("ReflectionProbe_Island");

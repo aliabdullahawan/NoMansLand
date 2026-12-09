@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c6761b445aba864cb18dad153d28fd9, type: 3}
+  m_Name: HudCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::HudCatalog
+  hud: {fileID: 9131594245989677782, guid: e994f49ea0144129bc3239da98078940, type: 3}
+  toast: {fileID: 3892285445725369519, guid: 6dfd061fa9e34accb233a58118e8a87b, type: 3}
+  font: {fileID: 11400000, guid: c724c528bd414d80b34967b0ab01c875, type: 2}
+  fontBold: {fileID: 11400000, guid: 1b305d81720e49ce9a3441697c20fb58, type: 2}
+  iconRifle: {fileID: 21300000, guid: 33903954da2f49a5ab909df84033f4ed, type: 3}
+  iconShotgun: {fileID: 21300000, guid: 85125bfb967b463788b6ca484c179a67, type: 3}
+  iconSniper: {fileID: 21300000, guid: 75f4110d0dd649d5998a60979f2d4104, type: 3}
+  iconPistol: {fileID: 21300000, guid: 7abeb2f74e8a4e66b2e6849bbc26074e, type: 3}
+  iconGrenade: {fileID: 21300000, guid: dda7057c1d054efca7b84a661a6c05de, type: 3}
+  grenadeIcons:
+  - {fileID: 21300000, guid: 4658b59be8a6aaa41b9cddfe1c6529e6, type: 3}
+  - {fileID: 21300000, guid: 5a8d6971796902d46a9873585a9f33fa, type: 3}
+  - {fileID: 21300000, guid: 4321b508d4888ac459dcce3aa8f4c458, type: 3}
+  - {fileID: 21300000, guid: 1d3cc5c58f1261344bff57fea6d32a11, type: 3}
+  - {fileID: 21300000, guid: 7a15886b75fca624a80b044a8cbf6f92, type: 3}

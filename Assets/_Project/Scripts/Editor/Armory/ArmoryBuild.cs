@@ -106,7 +106,7 @@ public static class ArmoryBuild
     }
 
     // A clean model wrapper: no scripts / physics / lights / trails / LODs, centred, scaled to size (0 = keep).
-    static GameObject Wrap(GameObject src, string name, float size, bool keepLargestOnly = false)
+    public static GameObject Wrap(GameObject src, string name, float size, bool keepLargestOnly = false)
     {
         if (src == null) return null;
         Directory.CreateDirectory(FxDir);
@@ -167,7 +167,8 @@ public static class ArmoryBuild
         cat.bloodHit = FindPrefab(blood, "VFX_Splat_Directional_01_Floor_Once");
         cat.bloodSplat = FindPrefab(blood, "VFX_Splat_01_Floor_Rot_Once");
 
-        cat.explosionClips = new[] { A("Grenades testing/Audio/Explosion1.wav"), A("Grenades testing/Audio/Explosion2.wav"), A("Grenades testing/Audio/Explosion3.wav"), A("FreeWeaponSFX_v1.1/GrenadeLauncher/sfx_wpn_gl_explosion.wav") }.Where(c => c != null).ToArray();
+        cat.explosionClips = new[] { A("Grenades testing/Audio/Explosion1.wav"), A("Grenades testing/Audio/Explosion2.wav"), A("Grenades testing/Audio/Explosion3.wav"), A("FreeWeaponSFX_v1.1/GrenadeLauncher/sfx_wpn_gl_explosion.wav") }
+            .Concat(ArmoryGuns.NewExplosions.Select(ArmoryGuns.O)).Where(c => c != null).ToArray();
         cat.grenadeThrow = A("Grenades testing/Audio/Throw.wav");
         cat.grenadeBounce = A("Grenades testing/Audio/Impact.wav");
         cat.grenadePin = A("Grenades testing/Audio/Pickup.wav");

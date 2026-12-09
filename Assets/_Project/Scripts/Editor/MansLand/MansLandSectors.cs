@@ -494,8 +494,11 @@ public static partial class MansLandBuilder
         Bk(kp, "pallets", props);
 
         var lights = Sub(2, "Lights");
-        foreach (float z in new[] { -24f, 18f, 52f })
+        foreach (float z0 in new[] { -24f, 18f, 52f })
+        {
+            float z = InQuayGap(z0, 2f) ? 10f : z0;                                 // not in the canal mouth
             if (KeepFree(QuayX - 2.5f, z, 0.5f)) Floodlight(lights, QuayX - 2.5f, z, 270f);
+        }
         foreach (var f in new[] { new Vector3(66f, 20f, 90f), new Vector3(130f, 30f, 270f), new Vector3(100f, -30f, 0f), new Vector3(80f, 72f, 180f), new Vector3(150f, 62f, 225f) })
             if (Free(f.x, f.y, 0.8f)) { Floodlight(lights, f.x, f.y, f.z); Reserve(f.x, f.y, 1f); }
         foreach (var p in Scatter(portArea, 4, 30f, (x, z) => WP(x, z) > 0.6f && Free(x, z, 1.5f)))
@@ -658,6 +661,8 @@ public static partial class MansLandBuilder
 
         foreach (var c in new[] { new Vector2(-15f, -126f), new Vector2(50f, -130f) })
             if (Free(c.x, c.y, 3f)) { BurningWreck(debris, c.x, c.y, Rf(0f, 360f)); Reserve(c.x, c.y, 3.5f); }
+
+        BuildWW1Battlefield();
     }
 
     // ================================================================== desert + oasis village (south-east)

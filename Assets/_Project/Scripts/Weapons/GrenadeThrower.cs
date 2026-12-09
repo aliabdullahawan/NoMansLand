@@ -1,16 +1,28 @@
+using System.Collections;
 using Mirror;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// Frag grenades. [4] takes the grenade out (pin pulled), hold the fire button to wind up: a red arc shows where it
-// will fly and land - short hold = soft lob, long hold = far throw. Release throws, then the gun comes back.
-// The server flies it with the same integrator as every client, blows it up after the fuse and applies the blast.
-// Bots use ServerThrowAt.
+// Grenades: [4] frag, [5] flash, [6] stun, [7] smoke, [8] molotov. The key takes that grenade out (pin pulled),
+// the same key again puts it away. Hold the fire button to wind up: a red arc shows where it will fly and land -
+// short hold = soft lob, long hold = far throw. Release throws, then the gun comes back.
+// The server flies it with the same integrator as every client and sets it off after the fuse (the molotov on the
+// first thing it touches); what each one does is in GrenadeFX. Bots use ServerThrowAt.
 public class GrenadeThrower : NetworkBehaviour
 {
-    [SyncVar] public int Count;
+    public const int Types = 5;
+    public static readonly string[] Names = { "FRAG", "FLASH", "STUN", "SMOKE", "MOLOTOV" };
+    static readonly float[] Fuses = { -1f, 1.6f, 2.0f, 1.8f, 6f };      // -1 = from the weapon catalog (frag)
+    static readonly int[] PerLife = { -1, 1, 1, 1, 1 };                   // -1 = from the weapon catalog (frag)
+
+    // counts of all five kinds, 4 bits each
+    [SyncVar] int _packed;
+
+    public int CountOf(GrenadeType t) => (_packed >> (4 * (int)t)) & 0xF;
+    public int Count => CountOf(GrenadeType.Frag);                       // frags (bots)
 
     public bool Active { get; private set; }       // grenade in hand (local player)
+    public GrenadeType Selected { get; private set; } = GrenadeType.Frag;
     public float Charge { get; private set; }      // 0..1 wind-up
     public bool Charging { get; private set; }
     public float ThrownAt { get; private set; } = -99f;
@@ -32,11 +44,62 @@ public class GrenadeThrower : NetworkBehaviour
     public override void OnStartServer() => ServerRefill();
 
     [Server]
+    void SetCount(GrenadeType t, int n)
+    {
+        int s = 4 * (int)t;
+        _packed = (_packed & ~(0xF << s)) | (Mathf.Clamp(n, 0, 15) << s);
+    }
+
+    static int FragsPerLife { get { var cat = WeaponCatalog.I; return cat != null ? cat.grenadesPerLife : 2; } }
+    public bool CanTakeFrag => CountOf(GrenadeType.Frag) < FragsPerLife;
+
+    /// <summary>Server: one more frag from a supply crate, up to the per-life count.</summary>
+    [Server]
+    public bool ServerAddFrag()
+    {
+        if (!CanTakeFrag) return false;
+        SetCount(GrenadeType.Frag, CountOf(GrenadeType.Frag) + 1);
+        return true;
+    }
+
+    [Server]
     public void ServerRefill()
     {
         var cat = WeaponCatalog.I;
-        Count = cat != null ? cat.grenadesPerLife : 2;
+        for (int i = 0; i < Types; i++)
+            SetCount((GrenadeType)i, PerLife[i] >= 0 ? PerLife[i] : cat != null ? cat.grenadesPerLife : 2);
     }
+
+    static float Fuse(GrenadeType t)
+    {
+        float f = Fuses[(int)t];
+        if (f >= 0f) return f;
+        var cat = WeaponCatalog.I;
+        return cat != null ? cat.grenadeFuse : 3.2f;
+    }
+
+    static bool Impact(GrenadeType t) => t == GrenadeType.Molotov;
+
+    // What the grenade looks like (frags: one of the three models, the same on every client for one throw).
+    public static GameObject ModelFor(GrenadeType t, int id)
+    {
+        var ec = EnvCatalog.I; var wc = WeaponCatalog.I;
+        GameObject m = null;
+        if (ec != null)
+            switch (t)
+            {
+                case GrenadeType.Frag: m = EnvCatalog.PickBy(ec.fragModels, id); break;
+                case GrenadeType.Flash: m = ec.flashModel; break;
+                case GrenadeType.Stun: m = ec.stunModel; break;
+                case GrenadeType.Smoke: m = ec.smokeModel; break;
+                case GrenadeType.Molotov: m = ec.molotovModel; break;
+            }
+        return m != null ? m : wc != null ? wc.grenadeModel : null;
+    }
+
+    /// <summary>The model in the hand right now (first-person view).</summary>
+    public GameObject HandModel => ModelFor(Selected, _handPick);
+    int _handPick;
 
     public override void OnStartLocalPlayer()
     {
@@ -67,12 +130,15 @@ public class GrenadeThrower : NetworkBehaviour
     }
 
     // ------------------------------------------------------------------ local input
+    bool _wasDead;
+
     void Update()
     {
         if (!isLocalPlayer) return;
         bool dead = _health != null && _health.IsDead;
+        if (dead != _wasDead) { _wasDead = dead; GrenadeFX.ResetLocal(); }
         var kb = Keyboard.current; var mouse = Mouse.current;
-        if (dead || Cursor.lockState != CursorLockMode.Locked)
+        if (dead || Cursor.lockState != CursorLockMode.Locked || PlayerMotor.TestNoInput)
         {
             if (dead) { Active = false; }
             Charging = false; Charge = 0f; ShowArc(false);
@@ -81,17 +147,20 @@ public class GrenadeThrower : NetworkBehaviour
 
         if (kb != null)
         {
-            if (kb.digit4Key.wasPressedThisFrame)
+            int key = kb.digit4Key.wasPressedThisFrame ? 0 : kb.digit5Key.wasPressedThisFrame ? 1 : kb.digit6Key.wasPressedThisFrame ? 2
+                    : kb.digit7Key.wasPressedThisFrame ? 3 : kb.digit8Key.wasPressedThisFrame ? 4 : -1;
+            if (key >= 0)
             {
-                if (!Active && Count > 0) Equip(true);
-                else if (Active) Equip(false);
+                var t = (GrenadeType)key;
+                if (Active && Selected == t) Equip(false);
+                else if (CountOf(t) > 0) { if (Active) Equip(false); Selected = t; Equip(true); }
             }
             if (Active && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame)) Equip(false);
         }
 
         if (!Active) { ShowArc(false); return; }
         if (Time.time - ThrownAt < 0.45f) { ShowArc(false); return; }   // follow-through
-        if (Count <= 0) { Equip(false); return; }
+        if (CountOf(Selected) <= 0) { Equip(false); return; }
 
         if (mouse != null && mouse.leftButton.isPressed)
         {
@@ -108,7 +177,7 @@ public class GrenadeThrower : NetworkBehaviour
             ShowArc(false);
             ThrownAt = Time.time;
             Charge = 0f;
-            CmdThrow(o, v);
+            CmdThrow(o, v, (byte)Selected);
             Invoke(nameof(Unequip), 0.5f);   // gun comes back after the throw
         }
         else ShowArc(false);
@@ -116,10 +185,21 @@ public class GrenadeThrower : NetworkBehaviour
 
     void Unequip() => Equip(false);
 
+    /// <summary>Play test (local player): take a grenade of this type in hand, as keys 4-8 do, or put it away.</summary>
+    public void TestHold(GrenadeType t, bool on)
+    {
+        if (!on) { Equip(false); return; }
+        if (Active && Selected == t) return;
+        if (Active) Equip(false);
+        Selected = t;
+        Equip(true);
+    }
+
     void Equip(bool on)
     {
         if (Active == on) return;
         Active = on; Charging = false; Charge = 0f;
+        if (on) _handPick = Random.Range(0, 1000);
         var cat = WeaponCatalog.I;
         if (on && cat != null) CombatFX.Play2D(cat.grenadePin, 0.7f);
         if (!on) ShowArc(false);
@@ -139,14 +219,14 @@ public class GrenadeThrower : NetworkBehaviour
 
     void DrawArc(Vector3 o, Vector3 v)
     {
-        int n = ProjectileSim.Predict(o, v, 0.33f, transform, _buf, out Vector3 land, out Vector3 nrm);
+        int n = ProjectileSim.Predict(o, v, Impact(Selected) ? 0f : 0.33f, transform, _buf, out Vector3 land, out Vector3 nrm);
         _arc.positionCount = n;
         _arc.SetPositions(_buf);
         _arc.enabled = n > 1;
         const int seg = 28;
         _ring.positionCount = seg;
         Quaternion r = Quaternion.FromToRotation(Vector3.up, nrm);
-        float rad = 0.55f;
+        float rad = Selected == GrenadeType.Molotov ? GrenadeFX.FireRadius : Selected == GrenadeType.Smoke ? 1.2f : 0.55f;
         for (int i = 0; i < seg; i++)
         {
             float a = i * Mathf.PI * 2f / seg;
@@ -163,37 +243,48 @@ public class GrenadeThrower : NetworkBehaviour
 
     // ------------------------------------------------------------------ network
     [Command]
-    void CmdThrow(Vector3 origin, Vector3 vel)
+    void CmdThrow(Vector3 origin, Vector3 vel, byte type)
     {
-        if (Count <= 0 || (_health != null && _health.IsDead)) return;
+        if (type >= Types) return;
+        var t = (GrenadeType)type;
+        if (CountOf(t) <= 0 || (_health != null && _health.IsDead)) return;
         if ((origin - transform.position).sqrMagnitude > 4f * 4f) return;
         if (vel.magnitude > MaxSpeed + 8f) vel = vel.normalized * (MaxSpeed + 8f);
-        ServerLaunch(origin, vel);
+        ServerLaunch(origin, vel, t);
     }
 
     [Server]
-    void ServerLaunch(Vector3 origin, Vector3 vel)
+    void ServerLaunch(Vector3 origin, Vector3 vel, GrenadeType t)
     {
         var cat = WeaponCatalog.I;
-        float fuse = cat != null ? cat.grenadeFuse : 3.2f;
         float radius = cat != null ? cat.grenadeRadius : 7.5f;
         float dmg = cat != null ? cat.grenadeDamage : 140f;
-        Count--;
+        SetCount(t, CountOf(t) - 1);
         int id = Explosives.NewId();
-        RpcThrown(id, origin, vel);
+        RpcThrown(id, origin, vel, (byte)t);
         var who = netIdentity;
-        StartCoroutine(Explosives.ServerFlight(origin, vel, false, fuse, transform, p =>
+        StartCoroutine(Explosives.ServerFlight(origin, vel, Impact(t), Fuse(t), transform, p =>
         {
-            RpcExplode(id, p);
-            Explosives.ServerBlast(p, radius, dmg, who);
+            RpcExplode(id, p, (byte)t);
+            switch (t)
+            {
+                case GrenadeType.Frag: Explosives.ServerBlast(p, radius, dmg, who); break;
+                case GrenadeType.Flash: GrenadeFX.ServerFlash(p); break;
+                case GrenadeType.Stun: GrenadeFX.ServerStun(p, who); break;
+                case GrenadeType.Smoke: GrenadeFX.ServerSmoke(p); break;
+                case GrenadeType.Molotov: StartCoroutine(GrenadeFX.ServerBurn(p, who)); break;
+            }
         }));
     }
 
     // Bot throw: lob onto a point with a ~38 degree arc.
     [Server]
-    public bool ServerThrowAt(Vector3 from, Vector3 target)
+    public bool ServerThrowAt(Vector3 from, Vector3 target) => ServerThrowAt(from, target, GrenadeType.Frag);
+
+    [Server]
+    public bool ServerThrowAt(Vector3 from, Vector3 target, GrenadeType t)
     {
-        if (Count <= 0) return false;
+        if (CountOf(t) <= 0) return false;
         Vector3 flat = target - from; float h = flat.y; flat.y = 0f;
         float d = flat.magnitude;
         if (d < 4f || d > 32f) return false;
@@ -205,44 +296,70 @@ public class GrenadeThrower : NetworkBehaviour
         Vector3 dir = flat / d * Mathf.Cos(ang) + Vector3.up * Mathf.Sin(ang);
         // a bit of human error
         dir = Quaternion.Euler(Random.Range(-3f, 3f), Random.Range(-5f, 5f), 0f) * dir;
-        ServerLaunch(from, dir * speed * Random.Range(0.93f, 1.05f));
+        ServerLaunch(from, dir * speed * Random.Range(0.93f, 1.05f), t);
         return true;
     }
 
     [ClientRpc]
-    void RpcThrown(int id, Vector3 origin, Vector3 vel)
+    void RpcThrown(int id, Vector3 origin, Vector3 vel, byte type)
     {
         var cat = WeaponCatalog.I;
+        var t = (GrenadeType)Mathf.Min(type, Types - 1);
         if (_body != null) _body.Throw();
         if (cat != null)
         {
             if (isLocalPlayer) CombatFX.Play2D(cat.grenadeThrow, 0.8f);
             else CombatFX.PlayAt(cat.grenadeThrow, origin, 0.7f, 1f, 2f, 30f);
         }
-        ProjectileView.Spawn(id, cat != null ? cat.grenadeModel : null, origin, vel, false, cat != null ? cat.grenadeFuse : 3.2f, transform);
+        ProjectileView.Spawn(id, ModelFor(t, id), origin, vel, Impact(t), Fuse(t), transform, false, t != GrenadeType.Molotov);
     }
 
     [ClientRpc]
-    void RpcExplode(int id, Vector3 pos)
+    void RpcExplode(int id, Vector3 pos, byte type)
     {
         ProjectileView.Remove(id);
-        var cat = WeaponCatalog.I;
-        CombatFX.Explosion(pos, cat != null ? cat.grenadeRadius : 7.5f, false);
+        GrenadeFX.Explode((GrenadeType)Mathf.Min(type, Types - 1), id, pos);
     }
+
+    // ------------------------------------------------------------------ HUD
+    GUIStyle _st;
 
     void OnGUI()
     {
-        if (!isLocalPlayer || (_health != null && _health.IsDead)) return;
-        var st = new GUIStyle(GUI.skin.label) { fontSize = 15, alignment = TextAnchor.MiddleRight, richText = true };
-        string c = Active ? "<color=#ff5a4a>" : "<color=#dddddd>";
-        GUI.Label(new Rect(Screen.width - 260f, Screen.height - 118f, 240f, 24f), c + "GRENADE x" + Count + "  [4]</color>", st);
-        if (Active && Charging)
+        if (!isLocalPlayer) return;
+        // flash-bang white-out (over everything)
+        float w = GrenadeFX.White01;
+        if (w > 0.001f)
         {
-            float w = 160f;
-            var r = new Rect(Screen.width / 2f - w / 2f, Screen.height / 2f + 60f, w, 8f);
-            GUI.color = new Color(0f, 0f, 0f, 0.5f); GUI.DrawTexture(r, Texture2D.whiteTexture);
-            GUI.color = new Color(1f, 0.2f, 0.12f, 0.95f); GUI.DrawTexture(new Rect(r.x, r.y, w * Charge, r.height), Texture2D.whiteTexture);
+            GUI.depth = -100;
+            GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(w));
+            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = Color.white;
         }
+        if (_health != null && _health.IsDead) return;
+        if (GameHUD.Visible) { ChargeBar(); return; }    // the HUD shows the grenade counts
+        if (_st == null) _st = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.MiddleRight, richText = true };
+        var sb = new System.Text.StringBuilder();
+        for (int i = 0; i < Types; i++)
+        {
+            int n = CountOf((GrenadeType)i);
+            bool sel = Active && (int)Selected == i;
+            string col = sel ? "#ff5a4a" : n > 0 ? "#dddddd" : "#777777";
+            if (i > 0) sb.Append("<color=#888888>  ·  </color>");
+            sb.Append("<color=").Append(col).Append(">").Append(Names[i]).Append(" ").Append(n).Append(" [").Append(4 + i).Append("]</color>");
+        }
+        GUI.Label(new Rect(Screen.width - 620f, Screen.height - 118f, 600f, 24f), sb.ToString(), _st);
+        ChargeBar();
+    }
+
+    // throw wind-up bar under the crosshair
+    void ChargeBar()
+    {
+        if (!Active || !Charging) return;
+        float bw = 160f;
+        var r = new Rect(Screen.width / 2f - bw / 2f, Screen.height / 2f + 60f, bw, 8f);
+        GUI.color = new Color(0f, 0f, 0f, 0.5f); GUI.DrawTexture(r, Texture2D.whiteTexture);
+        GUI.color = new Color(1f, 0.2f, 0.12f, 0.95f); GUI.DrawTexture(new Rect(r.x, r.y, bw * Charge, r.height), Texture2D.whiteTexture);
+        GUI.color = Color.white;
     }
 }

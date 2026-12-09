@@ -10,11 +10,13 @@ public static class RoomSettings
     public const string KeyBots = "bots";
     public const string KeyMaxHumans = "maxHumans";
     public const string KeyHasPassword = "hasPassword";
+    public const string KeyFog = "fog";
 
     public static string RoomName = "My Room";
     public static string Mode = "TDM";
     public static string Sector = "Forest";
     public static string TimeOfDay = "Noon";
+    public static int Fog = 20;           // 0 = clear air .. 100 = thick fog (host slider)
     public static bool Bots = true;
     public static int MaxHumans = 8;
     public static string Password = "";
@@ -70,6 +72,7 @@ public static class RoomSettings
             new AttributeData { Key = KeyBots, Value = Bots },
             new AttributeData { Key = KeyMaxHumans, Value = (long)MaxHumans },
             new AttributeData { Key = KeyHasPassword, Value = !string.IsNullOrEmpty(Password) },
+            new AttributeData { Key = KeyFog, Value = (long)UnityEngine.Mathf.Clamp(Fog, 0, 100) },
             new AttributeData { Key = KeyBotDifficulty, Value = DifficultyNames[UnityEngine.Mathf.Clamp(BotDifficulty, 0, 2)] },
         };
     }

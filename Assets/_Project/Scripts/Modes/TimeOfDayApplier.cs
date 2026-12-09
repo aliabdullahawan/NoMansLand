@@ -66,6 +66,7 @@ public class TimeOfDayApplier : MonoBehaviour
     }
 
     void Awake() { _instance = this; }
+    public static bool HasInstance => _instance != null;
     void Start() { Apply(Current); }
 
     public static void Set(int tod)

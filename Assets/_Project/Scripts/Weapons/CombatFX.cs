@@ -149,6 +149,9 @@ public class CombatFX : MonoBehaviour
         }
     }
     static Vector3 ListenerPos { get { var t = Ear; return t != null ? t.position : Vector3.zero; } }
+    public static Transform Listener => Ear;
+    public static void AddShake(float amount) { _shake = Mathf.Max(_shake, amount); }
+    public static void LightAt(Vector3 pos, float intensity, float range, float duration, Color? color = null) { I.LightFlash(pos, intensity, range, duration, color); }
 
     // how each cue changes a sound (cutoff = low-pass multiplier, gain = loudness multiplier)
     public static float BehindCut = 0.42f, BehindGain = 0.8f;
@@ -250,6 +253,9 @@ public class CombatFX : MonoBehaviour
                 volume *= h.gain; cutoff = Mathf.Min(cutoff, h.cutoff); hp = h.highPass;
             }
         }
+        // FMOD first (room reverb, sample-accurate travel delay); Unity voices when FMOD can't take this clip yet
+        float reverb = world ? (IsIndoors(pos) ? 1f : 0.75f) : spatial > 0f ? 0.5f : 0.08f;
+        if (GameAudio.OneShot(clip, pos, Mathf.Clamp01(volume), pitch, cutoff, hp, spatial, delay, reverb)) return;
         var v = I.NextVoice();
         v.src.transform.position = pos;
         v.src.clip = clip; v.src.volume = Mathf.Clamp01(volume); v.src.pitch = pitch;
@@ -294,6 +300,13 @@ public class CombatFX : MonoBehaviour
     {
         if (clip == null) return;
         PlayAt(clip, ListenerPos, volume, pitch, 1f, 50f, 0f, 22000f, 0f);
+    }
+
+    /// <summary>The local player pulls the trigger on an empty gun with no spare rounds left: a dry click.</summary>
+    public static void DryFire()
+    {
+        var ec = EnvCatalog.I;
+        if (ec != null) Play2D(EnvCatalog.Pick(ec.dryFire), 0.55f, Random.Range(0.95f, 1.05f));
     }
 
     static AudioClip Pick(AudioClip[] list)
@@ -520,7 +533,7 @@ public class CombatFX : MonoBehaviour
 
     static float Sq(float v) => v * v;
 
-    void LightFlash(Vector3 p, float intensity, float range, float time)
+    void LightFlash(Vector3 p, float intensity, float range, float time, Color? color = null)
     {
         int best = 0; float oldest = float.MaxValue;
         for (int i = 0; i < _lights.Count; i++)
@@ -530,6 +543,7 @@ public class CombatFX : MonoBehaviour
         }
         var l = _lights[best];
         l.transform.position = p; l.range = range; l.intensity = intensity; l.enabled = true;
+        l.color = color ?? new Color(1f, 0.72f, 0.38f);
         _lightEnd[best] = Time.time + time; _lightPeak[best] = intensity;
     }
 
@@ -602,12 +616,56 @@ public class CombatFX : MonoBehaviour
             Vector3 d = pellets > 1 ? PelletDir(dir, rng) : dir;
             bool hitSomething = Cast(origin, d, 600f, shooter, out var hit);
             Vector3 end = hitSomething ? hit.point : origin + d * 400f;
+            // into water: a splash where the round goes in; a metre or so under, it is spent (no puff on the bottom)
+            bool wet = WaterBody.RayEnter(origin, end, out Vector3 wp);
+            if (wet)
+            {
+                if (Vector3.Distance(wp, end) > 1.2f) hitSomething = false;
+                end = wp;
+            }
             float dist = Vector3.Distance(origin, end);
             // tracer: every shot from 3rd person, your own shots as FpTracerChance says (all by default)
             if (dist > 4f && (!firstPerson || Random.value < FpTracerChance) && (pellets == 1 || p < 2))
-                TracerLine(mp, end, firstPerson ? TracerWidthFp : TracerWidth3p);
+            {
+                // your own tracer shows a little way out: at the muzzle there is the one flash and nothing else
+                Vector3 from = firstPerson && dist > 8f ? mp + (end - mp).normalized * 2.5f : mp;
+                TracerLine(from, end, firstPerson ? TracerWidthFp : TracerWidth3p);
+            }
+            if (wet && (pellets == 1 || p < 3)) WaterHit(wp, local, WaterStrength(w, pellets));
             if (hitSomething) Impact(hit, d);
         }
+    }
+
+    // A round hitting water: a small spout and ring (the pack's splash, bullet sized) and a short "plip".
+    static readonly List<(float at, Vector3 pos)> _recentSplash = new List<(float, Vector3)>();
+    static float WaterStrength(WeaponData w, int pellets) =>
+        pellets > 1 ? 0.55f :
+        w.weaponClass == WeaponClass.Pistol ? 0.7f :
+        w.weaponClass == WeaponClass.SMG ? 0.8f :
+        w.weaponClass == WeaponClass.SR || w.weaponClass == WeaponClass.OldRifle ? 1.25f :
+        w.weaponClass == WeaponClass.LMG ? 1.1f : 1f;
+
+    public static void WaterHit(Vector3 pos, bool local, float strength = 1f)
+    {
+        float now = Time.time;
+        _recentSplash.RemoveAll(x => now - x.at > 0.05f);
+        foreach (var x in _recentSplash) if ((x.pos - pos).sqrMagnitude < 0.25f) return;   // shotgun pellets: one splash each spot
+        _recentSplash.Add((now, pos));
+        var ec = EnvCatalog.I;
+        if (WaterImpact.Hit(pos, strength)) { }
+        else if (ec != null && ec.waterSplash != null)
+        {
+            var s = Instantiate(ec.waterSplash, pos, Quaternion.identity);
+            foreach (var ps in s.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                var main = ps.main; main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+            }
+            s.transform.localScale = Vector3.one * Random.Range(0.2f, 0.28f);
+            Destroy(s, 3f);
+        }
+        var clip = ec != null ? Pick(ec.stepWater) : null;
+        float dist = Vector3.Distance(pos, ListenerPos);
+        if (clip != null) PlayAt(clip, pos, local ? 0.5f : 0.65f, Random.Range(1.35f, 1.75f), 2f, 70f, dist / 343f, 22000f);
     }
 
     // Shotgun pellet spread, identical on the server and every client (same seed).
@@ -749,12 +807,13 @@ public class CombatFX : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ explosions
-    public static void Explosion(Vector3 pos, float radius, bool launcher)
+    public static void Explosion(Vector3 pos, float radius, bool launcher, GameObject look = null)
     {
         var cat = WeaponCatalog.I;
         if (cat == null) return;
         bool grounded = Physics.Raycast(pos + Vector3.up * 0.3f, Vector3.down, 1.6f, RayMask, QueryTriggerInteraction.Ignore);
         GameObject prefab = launcher && cat.launcherExplosion != null ? cat.launcherExplosion : grounded && cat.explosionGround != null ? cat.explosionGround : cat.explosion;
+        if (look != null) prefab = look;
         if (prefab != null) Destroy(Instantiate(prefab, pos, prefab.transform.localRotation), 8f);
         float dist = Vector3.Distance(pos, ListenerPos);
         PlayAt(Pick(cat.explosionClips), pos, 1f, Random.Range(0.92f, 1.05f), 18f, 1200f, dist / 343f, dist > 500f ? 1600f : 22000f);

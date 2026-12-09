@@ -8,6 +8,13 @@ public class Health : NetworkBehaviour
     [SerializeField] float _respawnDelay = 3f;
     [SerializeField] GameObject _visual;
 
+    [Header("Regeneration")]
+    [Tooltip("Seconds without taking damage before health starts to come back.")]
+    [SerializeField] float _regenDelay = 5f;
+    [Tooltip("Health points per second while regenerating (slow).")]
+    [SerializeField] float _regenPerSecond = 6f;
+    float _lastHurt = -999f;
+
     [SyncVar(hook = nameof(OnHealthChanged))]
     public float Current = 100f;
 
@@ -59,6 +66,7 @@ public class Health : NetworkBehaviour
         }
 
         Current = Mathf.Max(0f, Current - amount);
+        _lastHurt = Time.time;
         ServerDamaged?.Invoke(amount, attacker);
         Debug.Log($"[Health] {name} took {amount:F1} → {Current:F1}/{_maxHealth}");
 
@@ -116,9 +124,22 @@ public class Health : NetworkBehaviour
         ServerMoveToSpawn();
     }
 
+    // Health slowly comes back after a few seconds without damage (server; the SyncVar carries it to everyone).
+    [ServerCallback]
+    void Update()
+    {
+        if (IsDead || Current <= 0f || Current >= _maxHealth || _regenPerSecond <= 0f) return;
+        if (Time.time - _lastHurt < _regenDelay) return;
+        Current = Mathf.Min(_maxHealth, Current + _regenPerSecond * Time.deltaTime);
+    }
+
+    /// <summary>Seconds until regeneration starts (0 = regenerating or full). Server-side value.</summary>
+    public float RegenDelay => _regenDelay;
+
     [Server]
     void ServerRevive()
     {
+        _lastHurt = -999f;
         Current = _maxHealth;
         KilledByBlast = false;
         IsDead = false;

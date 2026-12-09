@@ -80,11 +80,11 @@ public class ProjectileView : MonoBehaviour
 {
     static readonly Dictionary<int, ProjectileView> Live = new Dictionary<int, ProjectileView>();
 
-    int _id; Vector3 _pos, _vel; float _bounce, _age, _life; Transform _ignore; bool _impact;
+    int _id; Vector3 _pos, _vel; float _bounce, _age, _life; Transform _ignore; bool _impact, _face;
     float _acc; Vector3 _prev;
     TrailRenderer _trail;
 
-    public static void Spawn(int id, GameObject model, Vector3 pos, Vector3 vel, bool impactRound, float life, Transform ignore)
+    public static void Spawn(int id, GameObject model, Vector3 pos, Vector3 vel, bool impactRound, float life, Transform ignore, bool trail = true, bool faceVelocity = true)
     {
         GameObject go;
         if (model != null) { go = Instantiate(model, pos, Quaternion.LookRotation(vel.sqrMagnitude > 0.01f ? vel : Vector3.forward)); foreach (var c in go.GetComponentsInChildren<Collider>(true)) Destroy(c); }
@@ -97,9 +97,9 @@ public class ProjectileView : MonoBehaviour
         }
         foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 2;
         var v = go.AddComponent<ProjectileView>();
-        v._id = id; v._pos = v._prev = pos; v._vel = vel; v._impact = impactRound; v._life = life; v._ignore = ignore;
+        v._id = id; v._pos = v._prev = pos; v._vel = vel; v._impact = impactRound; v._life = life; v._ignore = ignore; v._face = impactRound && faceVelocity;
         v._bounce = impactRound ? 0f : 0.33f;
-        if (impactRound)
+        if (impactRound && trail)
         {
             v._trail = go.AddComponent<TrailRenderer>();
             v._trail.time = 0.25f; v._trail.widthMultiplier = 0.06f;
@@ -140,7 +140,7 @@ public class ProjectileView : MonoBehaviour
         transform.position = Vector3.Lerp(_prev, _pos, a);
         if (_vel.sqrMagnitude > 0.2f)
         {
-            if (_impact) transform.rotation = Quaternion.LookRotation(_vel);
+            if (_face) transform.rotation = Quaternion.LookRotation(_vel);
             else transform.Rotate(new Vector3(540f, 120f, 0f) * Time.deltaTime, Space.Self);
         }
     }

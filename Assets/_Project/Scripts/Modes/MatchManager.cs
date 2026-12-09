@@ -13,6 +13,7 @@ public struct MatchStateMsg : NetworkMessage
     public int feedSeq;
     public int sector;   // MapSector.Active
     public int tod;      // TimeOfDayApplier.Current
+    public int fog;      // Weather.FogLevel (0..100)
 }
 
 public class MatchManager : MonoBehaviour
@@ -39,6 +40,7 @@ public class MatchManager : MonoBehaviour
         if (!NetworkServer.active) return;
         MapSector.SetActive(MapSector.FromName(RoomSettings.Sector));
         TimeOfDayApplier.Set(TimeOfDayApplier.FromName(RoomSettings.TimeOfDay));
+        Weather.FogLevel = UnityEngine.Mathf.Clamp(RoomSettings.Fog, 0, 100);
         NextTeam = 0;
         RemainingTime = 300;
         MatchOver = false;
@@ -91,7 +93,8 @@ public class MatchManager : MonoBehaviour
             feed = KillFeed,
             feedSeq = _feedSeq,
             sector = MapSector.Active,
-            tod = TimeOfDayApplier.Current
+            tod = TimeOfDayApplier.Current,
+            fog = Weather.FogLevel
         });
     }
 

@@ -42,6 +42,16 @@ public class PlayerMotor : NetworkBehaviour
     [System.NonSerialized] public bool SprintBlocked;
     /// <summary>Real sprint: shift held, moving forward, standing, not firing / aiming.</summary>
     public bool IsSprinting => _sprintHeld && !SprintBlocked && !IsCrouching && _moveInput.y > 0.1f;
+
+    /// <summary>Play tests: the local player ignores keyboard and mouse (keys typed in other windows can reach the
+    /// editor). Off at the start of every play session; the play test sets it while it runs.</summary>
+    public static bool TestNoInput;
+    /// <summary>Play tests (only while TestNoInput): the stick / WASD input and whether shift is held.</summary>
+    public static Vector2 TestMove; public static bool TestSprint;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetTestInput() { TestNoInput = false; TestMove = Vector2.zero; TestSprint = false; }
+    /// <summary>Play tests: jump (as the jump key would).</summary>
+    public void TestJump() => _jumpQueued = true;
     /// <summary>Shift is held (whatever else is going on).</summary>
     public bool SprintHeld => _sprintHeld;
     /// <summary>Eye height (local) from the soldier's animated head; set by SoldierBody for the owner. &lt;= 0: use the fixed heights.</summary>
@@ -134,6 +144,7 @@ public class PlayerMotor : NetworkBehaviour
         if (!isLocalPlayer) return;
         if (IsDead) { if (_zip != null) StopZip(false); return; }
         _moveInput = _controls.Player.Move.ReadValue<Vector2>();
+        if (TestNoInput) { _moveInput = TestMove; _sprintHeld = TestSprint; }
 
         if (UpdateZip()) return;
 
@@ -147,7 +158,7 @@ public class PlayerMotor : NetworkBehaviour
             QueryTriggerInteraction.Ignore);
 
         bool canSprint = IsSprinting;
-        float targetSpeed = (IsCrouching ? _crouchSpeed * 1.1f : canSprint ? _sprintSpeed : _walkSpeed) * Mathf.Clamp(SpeedMultiplier, 0.8f, 1.1f);
+        float targetSpeed = (IsCrouching ? _crouchSpeed * 1.1f : canSprint ? _sprintSpeed : _walkSpeed) * Mathf.Clamp(SpeedMultiplier, 0.8f, 1.1f) * (isLocalPlayer ? GrenadeFX.MoveScale : 1f);
 
         Vector3 wish = transform.right * _moveInput.x + transform.forward * _moveInput.y;
         if (wish.sqrMagnitude > 1f) wish.Normalize();
@@ -178,7 +189,7 @@ public class PlayerMotor : NetworkBehaviour
 
         if (!isLocalPlayer) return;
 
-        bool shouldEnable = !IsDead;
+        bool shouldEnable = !IsDead && !TestNoInput;
         if (shouldEnable != _inputEnabled)
         {
             _inputEnabled = shouldEnable;
@@ -258,6 +269,7 @@ public class PlayerMotor : NetworkBehaviour
 
     static bool GrabPressed()
     {
+        if (TestNoInput) return false;
         var kb = Keyboard.current; var gp = Gamepad.current;
         return (kb != null && kb.eKey.wasPressedThisFrame) || (gp != null && gp.buttonNorth.wasPressedThisFrame);
     }

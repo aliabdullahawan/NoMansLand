@@ -29,7 +29,6 @@ public class BotBrain : NetworkBehaviour
 
     [Header("Audio")]
     [SerializeField] AudioClip _shotClip;
-    AudioSource _audio;
 
     [Header("Weapon")]
     [SerializeField] int _magSize = 30;
@@ -244,12 +243,19 @@ public class BotBrain : NetworkBehaviour
         bool seeTarget = _target != null && visible == _target;
         float dist = _target != null ? Vector3.Distance(transform.position, _target.transform.position) : 999f;
 
-        // Enemy just ducked behind something: sometimes cook him out with a grenade.
-        if (_nade != null && _nade.Count > 0 && _target != null && !seeTarget && Time.time >= _nextNade
+        // Enemy just ducked behind something: sometimes cook him out with a grenade (frag, flash or molotov).
+        if (_nade != null && _target != null && !seeTarget && Time.time >= _nextNade
             && Time.time - _lastSeenTime < 4f && Time.time - _lastSeenTime > 0.6f && Random.value < 0.07f)
         {
             float d = Vector3.Distance(transform.position, _lastSeenPos);
-            if (d > 8f && d < 28f && _nade.ServerThrowAt(Eye(), _lastSeenPos)) _nextNade = Time.time + Random.Range(14f, 25f);
+            if (d > 8f && d < 28f && PickNade(d, out GrenadeType t) && _nade.ServerThrowAt(Eye(), _lastSeenPos, t)) _nextNade = Time.time + Random.Range(14f, 25f);
+        }
+        // Hurt and under fire: pop smoke between us and him, then fall back.
+        if (_nade != null && seeTarget && _health != null && _health.Current < 45f && _nade.CountOf(GrenadeType.Smoke) > 0
+            && Time.time >= _nextNade && Random.value < 0.02f && dist > 10f)
+        {
+            Vector3 mid = Vector3.Lerp(transform.position, _target.transform.position, Mathf.Clamp01(7f / dist));
+            if (_nade.ServerThrowAt(Eye(), mid, GrenadeType.Smoke)) { _nextNade = Time.time + Random.Range(10f, 18f); GoToCover(); }
         }
 
         switch (_state)
@@ -537,17 +543,7 @@ public class BotBrain : NetworkBehaviour
             return;
         }
         if (_shotClip == null) return;
-        if (_audio == null)
-        {
-            _audio = gameObject.AddComponent<AudioSource>();
-            _audio.playOnAwake = false;
-            _audio.spatialBlend = 1f;
-            _audio.rolloffMode = AudioRolloffMode.Logarithmic;
-            _audio.minDistance = 4f;
-            _audio.maxDistance = 120f;
-        }
-        _audio.pitch = Random.Range(0.93f, 1.07f);
-        _audio.PlayOneShot(_shotClip, 0.8f);
+        CombatFX.PlayAt(_shotClip, transform.position + Vector3.up * 1.5f, 0.8f, Random.Range(0.93f, 1.07f), 4f, 120f);
     }
 
     [ClientRpc]
@@ -596,11 +592,46 @@ public class BotBrain : NetworkBehaviour
         return s != null && h != _health && (_score == null || s.Team != _score.Team);
     }
 
+    bool PickNade(float d, out GrenadeType t)
+    {
+        t = GrenadeType.Frag;
+        if (_nade.CountOf(GrenadeType.Flash) > 0 && d < 18f && Random.value < 0.3f) t = GrenadeType.Flash;
+        else if (_nade.CountOf(GrenadeType.Molotov) > 0 && Random.value < 0.3f) t = GrenadeType.Molotov;
+        else if (_nade.CountOf(GrenadeType.Frag) > 0) t = GrenadeType.Frag;
+        else if (_nade.CountOf(GrenadeType.Stun) > 0) t = GrenadeType.Stun;
+        else if (_nade.CountOf(GrenadeType.Molotov) > 0) t = GrenadeType.Molotov;
+        else if (_nade.CountOf(GrenadeType.Flash) > 0) t = GrenadeType.Flash;
+        else return false;
+        return true;
+    }
+
+    // A flash / stun went off: bots that saw it can't see anything for a moment, and look for cover.
+    public static void NotifyFlash(Vector3 pos, float range, float strength)
+    {
+        foreach (var b in All)
+        {
+            if (b == null || (b._health != null && b._health.IsDead)) continue;
+            Vector3 eye = b.Eye();
+            float d = Vector3.Distance(eye, pos);
+            if (d > range) continue;
+            if (Physics.Linecast(eye, pos + Vector3.up * 0.2f, out RaycastHit hit, SightMask, QueryTriggerInteraction.Ignore)
+                && hit.collider.GetComponentInParent<Health>() == null) continue;
+            float facing = Vector3.Dot(b.transform.forward, (pos - eye).normalized);
+            float k = (facing > 0.2f ? 1f : 0.5f) * (1f - d / range) * strength;
+            if (k < 0.05f) continue;
+            b._blindUntil = Mathf.Max(b._blindUntil, Time.time + Mathf.Lerp(0.8f, 4.5f, k));
+            if (b._state != State.Cover) b.GoToCover();
+        }
+    }
+    float _blindUntil;
+
     bool CanSee(Health h)
     {
+        if (Time.time < _blindUntil) return false;          // flashed
         Vector3 from = Eye();
         Vector3 to = AimPoint(h, false);
         if ((to - from).sqrMagnitude > _range * _range * 1.5f) return false;
+        if (GrenadeFX.SmokeBlocks(from, to)) return false;   // smoke in between
         if (!Physics.Linecast(from, to, out RaycastHit hit, SightMask, QueryTriggerInteraction.Ignore)) return true;
         return hit.collider.GetComponentInParent<Health>() == h;
     }

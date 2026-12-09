@@ -7,6 +7,7 @@ using UnityEngine.InputSystem;
 public class DebugOverlay : MonoBehaviour
 {
     bool _show;
+    public static bool Shown { get; private set; }    // the HUD hides its own FPS counter while this is open
     float _fps, _fpsTimer;
     int _frames;
 
@@ -22,6 +23,7 @@ public class DebugOverlay : MonoBehaviour
     {
         var kb = Keyboard.current;
         if (kb != null && kb.f3Key.wasPressedThisFrame) _show = !_show;
+        Shown = _show;
 
         _frames++;
         _fpsTimer += Time.unscaledDeltaTime;

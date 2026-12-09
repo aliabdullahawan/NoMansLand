@@ -38,7 +38,7 @@ public class MatchHUD : MonoBehaviour
 
     void OnState(MatchStateMsg msg)
     {
-        if (!Mirror.NetworkServer.active) { MapSector.SetActive(msg.sector); TimeOfDayApplier.Set(msg.tod); }
+        if (!Mirror.NetworkServer.active) { MapSector.SetActive(msg.sector); TimeOfDayApplier.Set(msg.tod); Weather.FogLevel = msg.fog; }
         _remaining = msg.remaining;
         _over = msg.over;
         _winner = msg.winner;

@@ -164,12 +164,17 @@ public class ViewModel : MonoBehaviour
         if (want != null) _arms = FirstPersonArms.Create(want, _holder, CombatFX.ViewLayer);
     }
 
+    GameObject _grenadeOf;
+
     void EnsureGrenade()
     {
-        if (_grenade != null) return;
-        var cat = WeaponCatalog.I;
-        if (cat == null || cat.grenadeModel == null) return;
-        _grenade = Instantiate(cat.grenadeModel, _holder);
+        var want = _nade != null ? _nade.HandModel : null;
+        if (want == null) { var cat = WeaponCatalog.I; want = cat != null ? cat.grenadeModel : null; }
+        if (_grenade != null && _grenadeOf == want) return;
+        if (want == null) return;
+        if (_grenade != null) Destroy(_grenade);
+        _grenadeOf = want;
+        _grenade = Instantiate(want, _holder);
         _grenade.name = "FP_Grenade";
         foreach (var c in _grenade.GetComponentsInChildren<Collider>(true)) Destroy(c);
         foreach (var t in _grenade.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = CombatFX.ViewLayer;
@@ -283,11 +288,15 @@ public class ViewModel : MonoBehaviour
 
         Vector3 nadePos = new Vector3(0f, -0.32f, -0.05f) * _grenadeW;
 
-        // recoil springs
-        _recoilPosVel += (-_recoilPos * 300f - _recoilPosVel * 24f) * dt;
-        _recoilPos += _recoilPosVel * dt;
-        _recoilRotVel += (-_recoilRot * 230f - _recoilRotVel * 20f) * dt;
-        _recoilRot += _recoilRotVel * dt;
+        // recoil springs, in small fixed steps: a slow frame must not overshoot (the gun flipping up, the flash with it)
+        for (float left = Mathf.Min(dt, 0.25f); left > 1e-5f; )
+        {
+            float h = Mathf.Min(left, 1f / 240f); left -= h;
+            _recoilPosVel += (-_recoilPos * 300f - _recoilPosVel * 24f) * h;
+            _recoilPos += _recoilPosVel * h;
+            _recoilRotVel += (-_recoilRot * 230f - _recoilRotVel * 20f) * h;
+            _recoilRot += _recoilRotVel * h;
+        }
 
         float wl = Mathf.SmoothStep(0f, 1f, _wall);
         Vector3 wallPos = new Vector3(-0.02f, -0.03f, -0.22f) * wl;

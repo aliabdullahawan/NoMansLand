@@ -135,7 +135,8 @@ public static partial class MansLandBuilder
         var k = new MeshKit();
         Material c = M("Concrete"), dark = M("Cont_Frame");
         float top = 2.45f, bot = -8.5f;
-        k.Box(new Vector3(QuayX + 0.4f, (top + bot) * 0.5f, (PortZ0 + PortZ1) * 0.5f), new Vector3(1.6f, top - bot, PortZ1 - PortZ0 + 1.6f), c);
+        foreach (var sp in QuaySpans(PortZ0 - 0.8f, PortZ1 + 0.8f))              // the quay wall, open where the port canal comes in
+            k.Box(new Vector3(QuayX + 0.4f, (top + bot) * 0.5f, (sp.x + sp.y) * 0.5f), new Vector3(1.6f, top - bot, sp.y - sp.x), c);
         foreach (float z in new[] { PortZ0, PortZ1 })
         {
             float s = z < 0 ? -1f : 1f;
@@ -144,10 +145,11 @@ public static partial class MansLandBuilder
         }
         for (float z = PortZ0 + 4f; z < PortZ1 - 2f; z += 10f)
         {
-            k.Cylinder(new Vector3(QuayX - 0.5f, top, z), new Vector3(QuayX - 0.5f, top + 0.65f, z), 0.24f, 0.28f, 10, dark);  // bollard
-            k.Box(new Vector3(QuayX + 1.25f, 0.6f, z + 5f), new Vector3(0.35f, 2.4f, 1.2f), dark);                             // fender
+            if (!InQuayGap(z, 0.3f)) k.Cylinder(new Vector3(QuayX - 0.5f, top, z), new Vector3(QuayX - 0.5f, top + 0.65f, z), 0.24f, 0.28f, 10, dark);  // bollard
+            if (!InQuayGap(z + 5f, 0.8f)) k.Box(new Vector3(QuayX + 1.25f, 0.6f, z + 5f), new Vector3(0.35f, 2.4f, 1.2f), dark);                     // fender
         }
-        k.Box(new Vector3(QuayX + 0.95f, top + 0.12f, (PortZ0 + PortZ1) * 0.5f), new Vector3(0.3f, 0.25f, PortZ1 - PortZ0), dark); // kerb
+        foreach (var sp in QuaySpans(PortZ0, PortZ1))
+            k.Box(new Vector3(QuayX + 0.95f, top + 0.12f, (sp.x + sp.y) * 0.5f), new Vector3(0.3f, 0.25f, sp.y - sp.x), dark);   // kerb
         k.Bake("quay", parent, Vector3.zero, Quaternion.identity, MeshDir);
     }
 
