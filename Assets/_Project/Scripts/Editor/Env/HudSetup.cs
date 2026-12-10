@@ -7,7 +7,7 @@ using UnityEngine;
 // in-match HUD (GameHUD) builds itself from.
 public static class HudSetup
 {
-    const string Pack = "Assets/ThirdParty/AssetsFromStore/StylizedFPSUI_Lite";
+    const string Pack = "Assets/ThirdParty/StoreUsed/StylizedFPSUI_Lite";
     const string CatPath = "Assets/_Project/Resources/HudCatalog.asset";
 
     [MenuItem("Tools/NoMansLand/UI/Setup HUD")]

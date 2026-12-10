@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
+  m_Name: AT_Thermal_4x
+  m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
+  displayName: Thermal 4x Scope
+  slot: 0
+  prefab: {fileID: 1504499651616062406, guid: 196abdd46a2ec054aafe96e009aad702, type: 3}
+  fits: Rifle,Shotgun,Launcher
+  anchor: {x: 0, y: 0, z: 0}
+  eye: {x: 0, y: 0.04875, z: -0.106}
+  hipSpread: 1
+  adsSpread: 1
+  moveSpread: 1
+  recoil: 1
+  adsTime: 1.1872
+  range: 1
+  reload: 1
+  magBonus: 0
+  reticle: 3
+  lensRadius: 0.015433452
+  window: 0
+  windowAspect: 1
+  magnification: 4
+  tubeDepth: 0
+  zoom: 15
+  thermal: 1
+  thermalPalette: 0
+  suppressed: 0
+  hidesFlash: 0
+  bipod: 0
+  laserBeam: 0
+  flashlight: 0

@@ -12,7 +12,7 @@ using UnityEngine.SceneManagement;
 [InitializeOnLoad]
 public static class MansLandPlayTest
 {
-    const string KHud = "MLPT_hud", KSteps = "MLPT_steps", KFx = "MLPT_fx", KWater = "MLPT_water", KNight = "MLPT_night", KSights = "MLPT_sights", KActive = "MLPT_active", KStart = "MLPT_start", KHosted = "MLPT_hosted", KTod = "MLPT_tod", KErr = "MLPT_err";
+    const string KThermal = "MLPT_thermal", KHud = "MLPT_hud", KSteps = "MLPT_steps", KFx = "MLPT_fx", KWater = "MLPT_water", KNight = "MLPT_night", KSights = "MLPT_sights", KActive = "MLPT_active", KStart = "MLPT_start", KHosted = "MLPT_hosted", KTod = "MLPT_tod", KErr = "MLPT_err";
     const double HostAfter = 6.0, Duration = 126.0, CycleFrom = 56.0, CycleStep = 2.4;
 
     static double _nextTod, _lastTick;
@@ -38,6 +38,12 @@ public static class MansLandPlayTest
     // scopes and a pistol dot, aimed, snapped with the scope overlay (sight_NN_*.png); muzzle flash snaps (flash_NN.png).
     [MenuItem("Tools/NoMansLand/Mans Land/Play Test Sights")]
     public static void RunSights() => Begin(true);
+
+    // Thermal scopes: the sight run with the six thermal scopes (1x .. 8x) at noon, then 4x and 8x at night; before each
+    // one the training dummy is put in front of the player (further out for stronger scopes), so the shots show a warm
+    // body in the white-hot picture (sight_NN_Thermal_*.png). The log says how many bodies were drawn hot.
+    [MenuItem("Tools/NoMansLand/Mans Land/Play Test Thermal")]
+    public static void RunThermal() => Begin(true, thermal: true);
 
     // Short run at night: hosts, switches to the Night sky and photographs the lit villages, a home lantern, the
     // country-road lamps, the old town street and the player's own view (Library/MansLandCmd/night_*.png).
@@ -66,9 +72,10 @@ public static class MansLandPlayTest
     [MenuItem("Tools/NoMansLand/Mans Land/Play Test Steps")]
     public static void RunSteps() => Begin(false, steps: true);
 
-    static void Begin(bool sights, bool night = false, bool water = false, bool fx = false, bool hud = false, bool steps = false)
+    static void Begin(bool sights, bool night = false, bool water = false, bool fx = false, bool hud = false, bool steps = false, bool thermal = false)
     {
         if (EditorApplication.isPlaying) return;
+        SessionState.SetBool(KThermal, thermal);
         SessionState.SetBool(KSteps, steps);
         _stepsStep = 0; _stepSpots = null;
         SessionState.SetBool(KSights, sights);
@@ -1056,7 +1063,15 @@ public static class MansLandPlayTest
     }
 
     // sight test: (primary weapon asset or "" for the first optic-ready AR, optic asset or "" for none); "S:" = sidearm
-    static readonly (string gun, string optic)[] Sights =
+    static (string gun, string optic)[] Sights => SessionState.GetBool(KThermal, false) ? ThermalSights : AllSights;
+    static readonly (string gun, string optic)[] ThermalSights =
+    {
+        ("", "AT_Thermal_1x"), ("", "AT_Thermal_2x"), ("", "AT_Thermal_3x"), ("", "AT_Thermal_4x"), ("", "AT_Thermal_6x"), ("", "AT_Thermal_8x"),
+        ("", "AT_Thermal_1x_Red"), ("", "AT_Thermal_4x_Red"), ("", "AT_Thermal_8x_Red"),
+        ("", "AT_Thermal_4x"), ("", "AT_Thermal_8x"), ("", "AT_Thermal_4x_Red"), ("", "AT_Thermal_8x_Red"),   // night
+    };
+    const int ThermalNightFrom = 9;
+    static readonly (string gun, string optic)[] AllSights =
     {
         ("", "AT_Optic_A"), ("", "AT_Optic_Q"), ("", "AT_Optic_AJ"), ("", "AT_Optic_I"), ("", "AT_Optic_S"), ("", "AT_Optic_U"),
         ("", "AT_Optic_H"), ("", "AT_Optic_L"), ("", "AT_Optic_J"), ("", "AT_Optic_AM"), ("", "AT_Optic_AR"), ("", "AT_Optic_Recon_B"),
@@ -1078,12 +1093,14 @@ public static class MansLandPlayTest
         if (k >= Sights.Length) { WeaponController.TestHoldAds = false; return; }
         if (k != _sightIdx)
         {
-            if (_sightIdx < 0) TimeOfDayApplier.Set(2);
+            bool therm = SessionState.GetBool(KThermal, false);
+            if (_sightIdx < 0 || therm) TimeOfDayApplier.Set(therm && k >= ThermalNightFrom ? TimeOfDayApplier.FromName("Night") : 2);
             _sightIdx = k; _sightPhase = 0;
             WeaponController.TestHoldAds = false;
             var look = wc.GetComponent<PlayerLook>();
             if (look != null) look.TestLevel();
             var (gun, optic) = Sights[k];
+            if (therm) ThermalTarget(wc, optic);
             var mods = new AttachmentData[Gunsmith.Slots];
             var a = string.IsNullOrEmpty(optic) ? null : cat.attachments.FirstOrDefault(x => x != null && x.name == optic);
             if (a != null) mods[(int)AttachSlot.Optic] = a;
@@ -1119,13 +1136,107 @@ public static class MansLandPlayTest
         {
             _sightPhase = 2;
             string tag = (string.IsNullOrEmpty(Sights[k].optic) ? Sights[k].gun.Replace("S:", "") : Sights[k].optic).Replace("AT_", "").Replace("WD_", "");
+            if (SessionState.GetBool(KThermal, false) && k >= ThermalNightFrom) tag += "_night";
             Snap(wc.Cam, $"sight_{k:00}_{tag}");
+            if (SessionState.GetBool(KThermal, false)) SnapScopePicture($"sight_{k:00}_{tag}_scope");
             var g = vm != null ? vm.Gun : null;
             var so = Object.FindAnyObjectByType<ScopeOverlay>();
             string eyeInfo = so != null && g != null && g.SightKind == ScopeOverlay.Kind.Scope
-                ? $" eye ({so.EyePx.x:0},{so.EyePx.y:0}) axis ({so.AxisPx.x:0},{so.AxisPx.y:0}) shadow ({so.EyeShadowOffset.x:0},{so.EyeShadowOffset.y:0}) look {wc.LookScale:0.00}" : "";
+                ? $" eye ({so.EyePx.x:0},{so.EyePx.y:0}) axis ({so.AxisPx.x:0},{so.AxisPx.y:0}) shadow ({so.EyeShadowOffset.x:0},{so.EyeShadowOffset.y:0}) look {wc.LookScale:0.00}" +
+                  (g.Thermal ? $" thermal mode {g.ThermalMode} on {so.ThermalOn} hot renderers {so.HotCount} flames {so.FlameCount}" +
+                   (_thermalTarget != null && wc.Cam != null ? $" target at view {(Vector2)wc.Cam.WorldToViewportPoint(_thermalTarget.transform.position + Vector3.up * 1.1f):F2} {Vector3.Distance(_thermalTarget.transform.position, wc.transform.position):0} m" : "") : "") : "";
             Debug.Log($"[PlayTest] sight {k:00} {tag}: gun {(g != null ? g.name : "-")} kind {(g != null ? g.SightKind.ToString() : "-")} mag {(g != null ? g.Magnification : 0f):0.#} ads {wc.AdsBlend:0.00} fov {wc.CameraFov:0.0} adsFov {wc.AdsFov:0.0} spread {wc.CurrentSpreadDeg:0.000}{eyeInfo}");
         }
+    }
+
+    // Thermal run: the training dummy (or, without one, the nearest bot) stands on the ground straight ahead of the player,
+    // facing them, further out for stronger scopes.
+    static GameObject _thermalFire; static Health _thermalTarget;
+
+    // terrain trees have no colliders: a tree trunk within `r` metres of the line of sight blocks the view
+    static bool TreeInTheWay(Vector3 a, Vector3 b, float r)
+    {
+        foreach (var t in Terrain.activeTerrains)
+        {
+            var td = t.terrainData; if (td == null) continue;
+            Vector3 o = t.transform.position, size = td.size;
+            foreach (var tr in td.treeInstances)
+            {
+                Vector3 p = o + Vector3.Scale(tr.position, size);
+                Vector2 p2 = new Vector2(p.x, p.z), a2 = new Vector2(a.x, a.z), b2 = new Vector2(b.x, b.z);
+                Vector2 ab = b2 - a2; float k = Mathf.Clamp01(Vector2.Dot(p2 - a2, ab) / Mathf.Max(ab.sqrMagnitude, 1e-4f));
+                if (k > 0.03f && k < 0.97f && (a2 + ab * k - p2).sqrMagnitude < r * r) return true;
+            }
+        }
+        return false;
+    }
+    static void ThermalTarget(WeaponController wc, string optic)
+    {
+        var all = Object.FindObjectsByType<Health>(FindObjectsSortMode.None).Where(h => h != null && !h.IsDead && h.gameObject != wc.gameObject).ToList();
+        var target = all.FirstOrDefault(h => h.GetComponent<BotBrain>() == null && h.GetComponent<PlayerMotor>() == null)
+                     ?? all.Where(h => h.GetComponent<BotBrain>() != null).OrderBy(h => (h.transform.position - wc.transform.position).sqrMagnitude).FirstOrDefault();
+        if (target == null) { Debug.Log("[PlayTest] thermal: no target to place"); return; }
+        int mag = 4; int.TryParse(new string(optic.Where(char.IsDigit).ToArray()), out mag);
+        float dist = 7f + 3.4f * Mathf.Max(1, mag);
+        // turn the player to the most open direction (longest clear view at eye height, ground not far below)
+        Vector3 eye0 = wc.transform.position + Vector3.up * 1.6f;
+        float bestYaw = wc.transform.eulerAngles.y, best = -1f;
+        for (int i = 0; i < 36; i++)
+        {
+            float yaw = i * 10f;
+            Vector3 d = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+            float free = Physics.Raycast(eye0, d, out var h, 60f) ? h.distance : 60f;
+            if (free < dist + 4f) continue;
+            Vector3 at = eye0 + d * dist;
+            if (!Physics.Raycast(at + Vector3.up * 5f, Vector3.down, out var g, 30f) || Mathf.Abs(g.point.y - wc.transform.position.y) > 3f) continue;
+            if (TreeInTheWay(eye0, at, 1.4f) || TreeInTheWay(eye0, at + Vector3.Cross(Vector3.up, d) * 2.2f, 1.4f)) continue;
+            if (free > best) { best = free; bestYaw = yaw; }
+        }
+        wc.transform.rotation = Quaternion.Euler(0f, bestYaw, 0f);
+        Vector3 fwd = wc.transform.forward; fwd.y = 0f; fwd = fwd.sqrMagnitude > 0.01f ? fwd.normalized : Vector3.forward;
+        Vector3 p = wc.transform.position + fwd * dist;
+        foreach (var hit in Physics.RaycastAll(p + Vector3.up * 40f, Vector3.down, 90f).OrderBy(h => h.distance))
+            if (hit.collider.GetComponentInParent<Health>() == null) { p = hit.point; break; }
+        // a camp fire burning 2.2 m to the dummy's side, so the shots show fire too
+        var env = EnvCatalog.I;
+        var firePrefab = env != null && env.fireMedium != null ? env.fireMedium.FirstOrDefault(f => f != null) : null;
+        if (firePrefab != null)
+        {
+            if (_thermalFire == null) _thermalFire = Object.Instantiate(firePrefab);
+            Vector3 side = Vector3.Cross(Vector3.up, fwd);
+            Vector3 fp = p + side * 2.2f;
+            if (Physics.Raycast(fp + Vector3.up * 5f, Vector3.down, out var fg, 20f)) fp = fg.point;
+            _thermalFire.transform.position = fp;
+        }
+        _thermalTarget = target;
+        var agent = target.GetComponent<UnityEngine.AI.NavMeshAgent>();
+        if (agent != null && agent.enabled && agent.isOnNavMesh) agent.Warp(p); else target.transform.position = p;
+        target.transform.rotation = Quaternion.LookRotation(-fwd);
+        bool clear = !Physics.Linecast(wc.Cam != null ? wc.Cam.transform.position : wc.transform.position + Vector3.up * 1.6f, p + Vector3.up * 1.2f, out var block)
+                     || block.collider.GetComponentInParent<Health>() == target;
+        Debug.Log($"[PlayTest] thermal: {target.name} placed {dist:0} m ahead for {optic} (line of sight {(clear ? "clear" : "blocked by " + block.collider.name)})");
+    }
+
+    // Thermal run: the scope picture exactly as the player sees it inside the eyepiece (scope camera through the thermal
+    // material), without the game camera's post-processing that the full-screen snap puts over the overlay.
+    static void SnapScopePicture(string name)
+    {
+        var so = Object.FindAnyObjectByType<ScopeOverlay>();
+        var sc = so != null ? so.GetComponentInChildren<Camera>() : null;
+        if (sc == null || sc.targetTexture == null) return;
+        var cat = WeaponCatalog.I;
+        var vm = Object.FindObjectsByType<ViewModel>(FindObjectsSortMode.None).FirstOrDefault(v => v.Gun != null);
+        var mat = vm != null && vm.Gun.ThermalMode == 2 ? cat.thermalViewRed : cat.thermalView;
+        sc.Render();
+        var src = sc.targetTexture;
+        var rt = RenderTexture.GetTemporary(src.width, src.height, 0);
+        Graphics.Blit(src, rt, mat);
+        var prev = RenderTexture.active; RenderTexture.active = rt;
+        var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+        tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0); tex.Apply();
+        RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt);
+        System.IO.File.WriteAllBytes("Library/MansLandCmd/" + name + ".png", tex.EncodeToPNG());
+        Object.DestroyImmediate(tex);
     }
 
     // Renders the game camera into Library/MansLandCmd/<name>.png (works with the editor unfocused), with the scope

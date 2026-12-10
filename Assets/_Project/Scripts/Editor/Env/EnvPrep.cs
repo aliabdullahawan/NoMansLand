@@ -18,7 +18,7 @@ using Object = UnityEngine.Object;
 //  * grenade models (3 frags, flash, stun, smoke can, a molotov bottle made here) and water materials.
 public static class EnvPrep
 {
-    const string Store = "Assets/ThirdParty/AssetsFromStore";
+    const string Store = "Assets/ThirdParty/StoreUsed";
     const string Sites = "Assets/ThirdParty/AssetsFromThirdpartySites/Audio";
     const string Bg = Sites + "/BackGroundSounds";
     public const string Other = Sites + "/OtherAudioSamples";

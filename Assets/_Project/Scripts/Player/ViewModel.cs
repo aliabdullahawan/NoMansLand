@@ -316,7 +316,7 @@ public class ViewModel : MonoBehaviour
         // sight picture (scope image / red dot), placed on the gun's eye point after the gun has moved this frame
         bool canAim = !_wc.IsReloading && _grenadeW < 0.02f && _wall < 0.3f && Cursor.lockState == CursorLockMode.Locked;
         _scope.Show(canAim ? _gun.SightKind : ScopeOverlay.Kind.None, _wc.AdsBlend, _main, _main, _gun.Eye, _gun.LensRadius, _wc.AdsFov, _wc.DefaultFov,
-                    _gun.SightWindow, _gun.SightAspect, _gun.Magnification > 2.4f ? ScopeFill : ScopeFill2x, _gun.TubeDepth);
+                    _gun.SightWindow, _gun.SightAspect, _gun.Magnification > 2.4f ? ScopeFill : ScopeFill2x, _gun.TubeDepth, _gun.ThermalMode);
 
         // ---------- grenade in hand
         if (_grenade != null && _grenade.activeSelf)

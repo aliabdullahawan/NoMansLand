@@ -62,6 +62,10 @@ public class GunModel : MonoBehaviour
     /// <summary>1x tube sight in use: how far its rear opening sits behind the eye point (metres); 0 = open sight.</summary>
     public float TubeDepth => Optic != null && Optic.tubeDepth > 0f ? Optic.tubeDepth * transform.lossyScale.z : 0f;
     /// <summary>Magnification of the sight in use (1 = irons / red dot / holo).</summary>
+    /// <summary>The fitted optic is a thermal scope.</summary>
+    public bool Thermal => Optic != null && Optic.thermal;
+    /// <summary>Thermal picture of the fitted optic: 0 none, 1 white-hot grey, 2 red heat on the normal world.</summary>
+    public int ThermalMode => Thermal ? 1 + Mathf.Clamp(Optic.thermalPalette, 0, 1) : 0;
     public float Magnification => Optic != null ? Mathf.Max(1f, Optic.magnification) : builtInScope ? 4f : 1f;
     public ScopeOverlay.Kind SightKind => Optic != null
         ? (Optic.reticle == 3 ? ScopeOverlay.Kind.Scope : Optic.reticle == 2 ? ScopeOverlay.Kind.Holo : Optic.reticle == 1 ? ScopeOverlay.Kind.Dot : ScopeOverlay.Kind.None)

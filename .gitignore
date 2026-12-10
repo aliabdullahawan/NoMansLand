@@ -149,3 +149,8 @@ crashlytics-build.properties
 /[Aa]ssets/Plugins/FMOD/
 /[Aa]ssets/Plugins/FMOD.meta
 /_Quarantine/
+
+# Asset Store package downloads (Unity cache moved into the project)
+/AssetStoreDownloads/
+/[Aa]ssets/ThirdParty/StoreUsed/
+/[Aa]ssets/ThirdParty/StoreUsed.meta

@@ -13,10 +13,10 @@ public static class ArmoryInspect
     {
         var sb = new StringBuilder();
         string[] roots = {
-            "Assets/ThirdParty/AssetsFromStore/Low Poly AR Weapon Pack 3/Prefabs/Weapons",
-            "Assets/ThirdParty/AssetsFromStore/Low Poly ShotGun Weapon Pack 2/Prefabs/Weapons",
-            "Assets/ThirdParty/AssetsFromStore/Low Poly Weapon Pack 4_MW_1/Prefabs/Weapons",
-            "Assets/ThirdParty/AssetsFromStore/Low Poly Weapon Series V 1/Prefabs/New/Weapons",
+            "Assets/ThirdParty/StoreUsed/Low Poly AR Weapon Pack 3/Prefabs/Weapons",
+            "Assets/ThirdParty/StoreUsed/Low Poly ShotGun Weapon Pack 2/Prefabs/Weapons",
+            "Assets/ThirdParty/StoreUsed/Low Poly Weapon Pack 4_MW_1/Prefabs/Weapons",
+            "Assets/ThirdParty/StoreUsed/Low Poly Weapon Series V 1/Prefabs/New/Weapons",
         };
         foreach (var r in roots)
             foreach (var g in AssetDatabase.FindAssets("t:Prefab", new[] { r }))
@@ -38,7 +38,7 @@ public static class ArmoryInspect
     public static void InspectAttachments()
     {
         var sb = new StringBuilder();
-        foreach (var g in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/ThirdParty/AssetsFromStore" }))
+        foreach (var g in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/ThirdParty/StoreUsed" }))
         {
             string p = AssetDatabase.GUIDToAssetPath(g);
             if (!p.Contains("Low Poly") || p.Contains("/Weapons/")) continue;
@@ -56,7 +56,7 @@ public static class ArmoryInspect
     public static void InspectMisc()
     {
         var sb = new StringBuilder();
-        foreach (var dir in new[] { "Assets/ThirdParty/AssetsFromStore/JMO Assets/WarFX", "Assets/ThirdParty/AssetsFromStore/Vefects", "Assets/ThirdParty/AssetsFromStore/Grenades testing" })
+        foreach (var dir in new[] { "Assets/ThirdParty/StoreUsed/JMO Assets/WarFX", "Assets/ThirdParty/StoreUsed/Vefects", "Assets/ThirdParty/StoreUsed/Grenades testing" })
             foreach (var g in AssetDatabase.FindAssets("t:Prefab", new[] { dir }))
             {
                 string p = AssetDatabase.GUIDToAssetPath(g);
@@ -99,7 +99,7 @@ public static class ArmoryInspect
         foreach (var p in new[] { "Assets/_Project/Art/Soldiers/Soldier_Tactical.fbx", "Assets/_Project/Art/Soldiers/Soldier_Vanguard.fbx", "Assets/_Project/Art/Soldiers/Soldier_Mark.fbx",
             "Assets/_Project/Art/Soldiers/Soldier_FinalEcho.fbx", "Assets/ThirdParty/AssetsFromThirdpartySites/Characters/06/source/H5 Soldier Women.fbx",
             "Assets/ThirdParty/AssetsFromThirdpartySites/Characters/07/source/H5 Soldier.fbx", "Assets/ThirdParty/AssetsFromThirdpartySites/CharacterAnimations/01/b083-runtoblastb.fbx",
-            "Assets/ThirdParty/AssetsFromThirdpartySites/CharacterAnimations/MixamoProRiflePack/X Bot.fbx", "Assets/ThirdParty/AssetsFromStore/Grenades testing/Prefabs/Hi-Ex Grenade Thrown.prefab" })
+            "Assets/ThirdParty/AssetsFromThirdpartySites/CharacterAnimations/MixamoProRiflePack/X Bot.fbx", "Assets/ThirdParty/StoreUsed/Grenades testing/Prefabs/Hi-Ex Grenade Thrown.prefab" })
         {
             var go = AssetDatabase.LoadAssetAtPath<GameObject>(p);
             if (go == null) { sb.Append("MISSING ").Append(p).Append('\n'); continue; }

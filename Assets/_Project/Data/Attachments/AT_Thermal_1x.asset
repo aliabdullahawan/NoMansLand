@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2941d5a131a76644bbf4b23285d2d0b1, type: 3}
+  m_Name: AT_Thermal_1x
+  m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
+  displayName: Thermal 1x Scope
+  slot: 0
+  prefab: {fileID: 3178007995811925893, guid: e81b79a34952ab64f9c754a9ca7c7f0f, type: 3}
+  fits: Rifle,Shotgun,Launcher
+  anchor: {x: 0, y: 0, z: 0}
+  eye: {x: 0, y: 0.064375006, z: -0.06600001}
+  hipSpread: 1
+  adsSpread: 1
+  moveSpread: 1
+  recoil: 1
+  adsTime: 1.1235999
+  range: 1
+  reload: 1
+  magBonus: 0
+  reticle: 3
+  lensRadius: 0.013685
+  window: 1
+  windowAspect: 1
+  magnification: 1
+  tubeDepth: 0
+  zoom: 0
+  thermal: 1
+  thermalPalette: 0
+  suppressed: 0
+  hidesFlash: 0
+  bipod: 0
+  laserBeam: 0
+  flashlight: 0

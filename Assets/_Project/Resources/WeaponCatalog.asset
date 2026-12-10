@@ -321,6 +321,18 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 3c6e0bf26092d174aa3c64317d37c276, type: 2}
   - {fileID: 11400000, guid: e355c44e49f68af43807cbb5ed7fbee5, type: 2}
   - {fileID: 11400000, guid: e81e78394cc194544af2b96a9c9e8363, type: 2}
+  - {fileID: 11400000, guid: 63429e53d8e33514c979e2e5ac69cf8f, type: 2}
+  - {fileID: 11400000, guid: f728744e4ef811648a61cdc5a92abf0c, type: 2}
+  - {fileID: 11400000, guid: cb1a7f96436f4eb4f915f8c317e79670, type: 2}
+  - {fileID: 11400000, guid: 3723c2f0415b535408b5cb79f06faefb, type: 2}
+  - {fileID: 11400000, guid: 15960b618b243b641813589033a68476, type: 2}
+  - {fileID: 11400000, guid: ce186226162f4b24d819849d6de5ea43, type: 2}
+  - {fileID: 11400000, guid: 1817670e58eebc24b8665f5e91864d8c, type: 2}
+  - {fileID: 11400000, guid: 401e97231a8b1884fb48a5006fc697f2, type: 2}
+  - {fileID: 11400000, guid: 223c938f27c012348a4dde5544320dc7, type: 2}
+  - {fileID: 11400000, guid: fe3590255e7dc644a879b51d7a7043d0, type: 2}
+  - {fileID: 11400000, guid: 730cff630712c19439b6004b699961ce, type: 2}
+  - {fileID: 11400000, guid: 71590e4421b71c24c95d95d65b0682b8, type: 2}
   team0Soldiers:
   - {fileID: 1649808940163051254, guid: 82e535aa3ed41de44b7f124636b0ce5c, type: 3}
   - {fileID: 8031451965928822518, guid: 66cf555aff224174992abae8bcc82ed6, type: 3}
@@ -357,6 +369,10 @@ MonoBehaviour:
   impactSoft: {fileID: 100002, guid: 957385c45b877e645a128e11a3efb2f9, type: 3}
   bloodHit: {fileID: 8086314461076744572, guid: d8a3bd14b7eb0b04894e617225311e7a, type: 3}
   bloodSplat: {fileID: 8086314461076744572, guid: 93d688dc3ea0c55459b8e9d957c68fd3, type: 3}
+  thermalView: {fileID: 2100000, guid: a877fa1502befab44ab702f60526b414, type: 2}
+  thermalHeat: {fileID: 2100000, guid: 1b5d4899a77d7a447b1cc9fc054569f5, type: 2}
+  thermalViewRed: {fileID: 2100000, guid: 4ae47d7ccd1cfa14280df9ffa1b71861, type: 2}
+  thermalHeatFlame: {fileID: 2100000, guid: b2144f712065f5f4883333b8d211bbc5, type: 2}
   bloodDecal: {fileID: 2100000, guid: f9ef0e4fad2fa154596fee8ffe6d5c90, type: 2}
   explosion: {fileID: 100004, guid: b46890100828db6429ff69c322b45893, type: 3}
   explosionGround: {fileID: 100006, guid: 93485fd5fc2ccf2439cb3239186f6382, type: 3}

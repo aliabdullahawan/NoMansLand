@@ -61,12 +61,36 @@ public static class Gunsmith
         return Encode(mods);
     }
 
+    /// <summary>Aim view through open sights (iron sights, red dots, holo, 1x scopes): about 1.2x, the natural
+    /// "lean into the sights" zoom. Guns whose own aim view is wider (pistols, shotguns, SMGs) keep theirs.</summary>
+    public const float OpenSightFov = 50f;
+
+    /// <summary>Aim field of view set by the sight actually on the gun: a fitted magnified scope gives its own zoom
+    /// (60 / magnification), a fitted 1x sight or bare iron sights give open-sight zoom, and a gun whose model has its
+    /// own scope (no rail) zooms by that scope's magnification. A sniper with iron sights no longer aims like a scope.</summary>
+    public static float SightFov(WeaponData w, AttachmentData optic)
+    {
+        if (w == null) return 60f;
+        float open = Mathf.Max(w.adsFov, OpenSightFov);
+        if (optic != null)
+        {
+            if (optic.reticle == 3 && optic.magnification > 1.01f) return optic.zoom > 1f ? optic.zoom : 60f / optic.magnification;
+            return open;
+        }
+        var gm = w.Gun != null ? w.Gun.GetComponent<GunModel>() : null;
+        if (gm != null && gm.builtInScope) return 60f / gm.Magnification;   // the model's own scope (4x)
+        return open;
+    }
+
     public static GunStats Compute(WeaponData w, AttachmentData[] mods)
     {
         var s = new GunStats();
         if (w == null) return s;
         s.hipSpread = w.hipSpread; s.adsSpread = 1f; s.moveSpread = w.moveSpreadAdd;   // adsSpread: attachment multiplier first
-        s.recoil = 1f; s.adsTime = w.adsTime; s.adsFov = w.adsFov;
+        s.recoil = 1f; s.adsTime = w.adsTime;
+        AttachmentData optic = null;
+        if (mods != null) foreach (var a in mods) if (a != null && a.slot == AttachSlot.Optic && a.Fits(w)) optic = a;
+        s.adsFov = SightFov(w, optic);
         s.magSize = w.magSize; s.reloadTime = w.reloadTime;
         s.falloffStart = w.falloffStart; s.falloffEnd = w.falloffEnd;
         s.mobility = 1f;
@@ -78,7 +102,6 @@ public static class Gunsmith
             s.falloffStart *= a.range; s.falloffEnd *= a.range;
             s.reloadTime *= a.reload;
             s.magSize = Mathf.Max(1, s.magSize + a.magBonus);
-            if (a.zoom > 1f) s.adsFov = Mathf.Min(s.adsFov, a.zoom);
             s.suppressed |= a.suppressed; s.hidesFlash |= a.hidesFlash | a.suppressed;
             s.bipod |= a.bipod; s.flashlight |= a.flashlight; s.laser |= a.laserBeam;
             // heavier handling slows the soldier a little

@@ -39,6 +39,10 @@ public class AttachmentData : ScriptableObject
              "The view through the tube is drawn instead of its inside. 0 = open sight")]
     public float tubeDepth;
     public float zoom;               // optics: ADS field of view (0 = keep the gun's)
+    [Tooltip("Optics: thermal scope (white-hot picture: soldiers, bots and fresh bodies glow, the world goes cold grey)")]
+    public bool thermal;
+    [Tooltip("Thermal scopes: 0 white-hot grey picture, 1 normal colours with warm bodies and fire in red")]
+    public int thermalPalette;
     public bool suppressed;          // quieter, no flash
     public bool hidesFlash;
     public bool bipod;               // big recoil cut while crouched

@@ -10,8 +10,8 @@ using UnityEngine;
 public static partial class MansLandBuilder
 {
     static readonly List<Vector2> SupplyHints = new List<Vector2>();     // in front of the WW1 supply dumps
-    const string GrenadeProps = "Assets/ThirdParty/AssetsFromStore/RealisticGrenadesPack/Props/";
-    const string AmmoCasePf = "Assets/ThirdParty/AssetsFromStore/Low Poly Weapon Series V 1/Prefabs/New/Cases/AmmoCase_A.prefab";
+    const string GrenadeProps = "Assets/ThirdParty/StoreUsed/RealisticGrenadesPack/Props/";
+    const string AmmoCasePf = "Assets/ThirdParty/StoreUsed/Low Poly Weapon Series V 1/Prefabs/New/Cases/AmmoCase_A.prefab";
     const int MaxSupplies = 64;     // SupplyNet keeps the open set in one 64-bit mask
 
     static void BuildSupplies()

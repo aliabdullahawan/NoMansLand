@@ -129,5 +129,74 @@ public class TimeOfDayApplier : MonoBehaviour
             if (probe.mode == ReflectionProbeMode.Realtime) probe.RenderProbe();
     }
 
+    // ---------------------------------------------------------------- daylight for one camera (thermal scopes)
+    // Between DaylightBegin and DaylightEnd the sun, ambient light, fog and sky are Noon's, so a camera rendering in
+    // between (a thermal scope) sees the world as at noon. Nothing happens when it already is noon.
+    bool _dayOn;
+    Quaternion _svSunRot; Color _svSunColor; float _svSunInt, _svSunShadow;
+    SphericalHarmonicsL2 _svProbe; Color _svFog; float _svFogStart, _svFogEnd; Material _svSky; AmbientMode _svMode;
+    Color _svAmbSky, _svAmbEq, _svAmbGr;
+    Material _noonSky;
+
+    public static void DaylightBegin()
+    {
+        var a = _instance;
+        if (a == null || a._dayOn || Current == DefaultIndex) return;
+        a._dayOn = true;
+        var p = Presets[DefaultIndex];
+        if (a._sun != null)
+        {
+            a._svSunRot = a._sun.transform.rotation; a._svSunColor = a._sun.color; a._svSunInt = a._sun.intensity; a._svSunShadow = a._sun.shadowStrength;
+            a._sun.transform.rotation = Quaternion.Euler(p.sunPitch, p.sunYaw, 0f);
+            a._sun.color = p.sunColor; a._sun.intensity = p.sunIntensity; a._sun.shadowStrength = Mathf.Min(1f, p.shadowStrength + 0.2f);
+        }
+        a._svProbe = RenderSettings.ambientProbe; a._svMode = RenderSettings.ambientMode;
+        a._svAmbSky = RenderSettings.ambientSkyColor; a._svAmbEq = RenderSettings.ambientEquatorColor; a._svAmbGr = RenderSettings.ambientGroundColor;
+        a._svFog = RenderSettings.fogColor; a._svFogStart = RenderSettings.fogStartDistance; a._svFogEnd = RenderSettings.fogEndDistance;
+        a._svSky = RenderSettings.skybox;
+        const float fill = 0.78f;
+        RenderSettings.ambientSkyColor = p.ambientSky * fill; RenderSettings.ambientEquatorColor = p.ambientEquator * fill; RenderSettings.ambientGroundColor = p.ambientGround * fill;
+        var sh = new SphericalHarmonicsL2();
+        sh.AddAmbientLight(p.ambientEquator * fill);
+        sh.AddDirectionalLight(Vector3.up, (p.ambientSky - p.ambientEquator) * fill, 1f);
+        sh.AddDirectionalLight(Vector3.down, (p.ambientGround - p.ambientEquator) * fill * 0.5f, 1f);
+        RenderSettings.ambientProbe = sh;
+        RenderSettings.fogColor = p.fogColor; RenderSettings.fogStartDistance = p.fogStart; RenderSettings.fogEndDistance = p.fogEnd;
+        var noonSrc = a._skies != null && DefaultIndex < a._skies.Length ? a._skies[DefaultIndex] : null;
+        if (noonSrc != null)
+        {
+            if (a._noonSky == null)
+            {
+                a._noonSky = new Material(noonSrc) { name = noonSrc.name + " (scope)" };
+                if (a._noonSky.HasProperty("_Exposure")) a._noonSky.SetFloat("_Exposure", p.skyExposure);
+                if (a._noonSky.HasProperty("_Rotation")) a._noonSky.SetFloat("_Rotation", p.skyRotation);
+                if (a._noonSky.HasProperty("_Tint")) a._noonSky.SetColor("_Tint", p.skyTint * 0.5f);
+            }
+            RenderSettings.skybox = a._noonSky;
+        }
+    }
+
+    public static void DaylightEnd()
+    {
+        var a = _instance;
+        if (a == null || !a._dayOn) return;
+        a._dayOn = false;
+        if (a._sun != null)
+        {
+            a._sun.transform.rotation = a._svSunRot; a._sun.color = a._svSunColor; a._sun.intensity = a._svSunInt; a._sun.shadowStrength = a._svSunShadow;
+        }
+        RenderSettings.ambientMode = a._svMode;
+        RenderSettings.ambientSkyColor = a._svAmbSky; RenderSettings.ambientEquatorColor = a._svAmbEq; RenderSettings.ambientGroundColor = a._svAmbGr;
+        RenderSettings.ambientProbe = a._svProbe;
+        RenderSettings.fogColor = a._svFog; RenderSettings.fogStartDistance = a._svFogStart; RenderSettings.fogEndDistance = a._svFogEnd;
+        RenderSettings.skybox = a._svSky;
+    }
+
+    void OnDestroy()
+    {
+        DaylightEnd();
+        if (_noonSky != null) Destroy(_noonSky);
+    }
+
     static Color Hex(int rgb) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
 }

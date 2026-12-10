@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
@@ -14,6 +16,14 @@ using UnityEngine.UI;
 //    with the world around it, so the inside of the tube never shows up as a grey funnel.
 // The lens glass is hidden on the first-person gun, so nothing hazy covers the view.
 // Textures and mask sprites are generated at runtime: no assets to lose.
+//  * Thermal scopes: the same scope picture. While the scope camera renders (without post-processing), every warm
+//    body (anything with Health, and corpses) draws with the ThermalHeat material and every flame particle with a
+//    ThermalHeatParticle copy of its own texture; the picture is shown through ThermalView: white-hot grey (world cold
+//    grey, black sky, heat white) or red heat (the world in its own colours, heat bright red).
+//    Walls still hide bodies: it is a real render, not an outline through walls. Grey scopes: at dawn, dusk, night or
+//    in a storm the scope camera renders with noon light (TimeOfDayApplier.DaylightBegin / End) and the picture's
+//    brightness adjusts itself, so the scope shows the world as clearly as at noon while the rest of the screen stays
+//    dark. Red scopes show the real time of day (night stays night), heat in red.
 public class ScopeOverlay : MonoBehaviour
 {
     public enum Kind { None, Dot, Holo, Scope }
@@ -41,6 +51,21 @@ public class ScopeOverlay : MonoBehaviour
     bool _offCentre;
     Vector2 _eyeOff;
     static Sprite _maskSprite, _rectMaskSprite;
+
+    // thermal
+    int _thermal;                     // 0 off, 1 white-hot grey, 2 red heat
+    readonly Dictionary<Material, Material> _flameMats = new Dictionary<Material, Material>();
+    readonly List<Renderer> _hot = new List<Renderer>();
+    readonly List<List<Material>> _hotSaved = new List<List<Material>>();
+    readonly List<Material> _heatList = new List<Material>();
+    float _nextHotScan;
+    bool _swapped;
+    /// <summary>Thermal picture in use (last frame).</summary>
+    public bool ThermalOn => _thermal > 0 && _scopeCam != null && _scopeCam.enabled;
+    /// <summary>Flame particle systems drawn hot in the last thermal frame.</summary>
+    public int FlameCount { get; private set; }
+    /// <summary>Warm bodies drawn hot in the last thermal frame.</summary>
+    public int HotCount { get; private set; }
 
     public static ScopeOverlay Create()
     {
@@ -111,7 +136,7 @@ public class ScopeOverlay : MonoBehaviour
     /// <param name="fill">smallest share of the screen height the scope picture takes when fully aimed</param>
     /// <param name="tubeDepth">1x tube sights: distance from the eye point back to the tube's rear opening (0 = open sight)</param>
     public void Show(Kind kind, float ads, Camera main, Camera view, Transform eye, float lensRadius, float zoomFov, float baseFov,
-                     int window = 0, float aspect = 1f, float fill = 0f, float tubeDepth = 0f)
+                     int window = 0, float aspect = 1f, float fill = 0f, float tubeDepth = 0f, int thermal = 0)
     {
         if (main == null || view == null || eye == null) { Hide(); return; }
         Vector3 c = view.WorldToScreenPoint(eye.position);
@@ -146,6 +171,7 @@ public class ScopeOverlay : MonoBehaviour
 
             int h = Mathf.Clamp(Mathf.NextPowerOfTwo((int)d), 256, 1024);
             EnsureScopeCam(main, Mathf.Max(64, Mathf.RoundToInt(h * w / d)), h);
+            SetThermal(thermal, main);
             _scopeCam.enabled = true;
             // looks exactly down the scope: same eye, the scope's own direction (sway and recoil move the picture)
             _scopeCam.transform.SetPositionAndRotation(main.transform.position, eye.rotation);
@@ -203,6 +229,7 @@ public class ScopeOverlay : MonoBehaviour
         _reticle.texture = TubeTex();
         int px = Mathf.Clamp(Mathf.CeilToInt(d / 64f) * 64, 64, 2048);   // about screen resolution, few re-allocations
         EnsureScopeCam(main, px, px);
+        SetThermal(0, main);
         _scopeCam.enabled = true;
         _scopeCam.transform.SetPositionAndRotation(main.transform.position, main.transform.rotation);
         _scopeCam.fieldOfView = main.fieldOfView;
@@ -230,7 +257,8 @@ public class ScopeOverlay : MonoBehaviour
     void EnsureScopeCam(Camera main, int w, int h)
     {
         if (_rt != null && (_rt.width != w || _rt.height != h)) { if (_scopeCam != null) _scopeCam.targetTexture = null; _rt.Release(); Destroy(_rt); _rt = null; }
-        if (_rt == null) _rt = new RenderTexture(w, h, 24) { name = "ScopeRT", antiAliasing = 1 };
+        // mip maps: the thermal picture reads the smallest one as the picture's average brightness (auto gain)
+        if (_rt == null) _rt = new RenderTexture(w, h, 24) { name = "ScopeRT", antiAliasing = 1, useMipMap = true, autoGenerateMips = true };
         if (_scopeCam == null)
         {
             var go = new GameObject("ScopeCamera");
@@ -251,8 +279,133 @@ public class ScopeOverlay : MonoBehaviour
         _scopeCam.aspect = (float)w / h;
     }
 
+    // ---------------------------------------------------------------- thermal
+    void SetThermal(int mode, Camera main)
+    {
+        var cat = WeaponCatalog.I;
+        var viewMat = cat == null ? null : mode == 2 ? cat.thermalViewRed : mode == 1 ? cat.thermalView : null;
+        if (viewMat == null || cat.thermalHeat == null) mode = 0;
+        if (mode == _thermal) return;
+        _thermal = mode;
+        bool on = mode > 0;
+        _view.material = on ? viewMat : null;
+        // white-hot: the sky is cold (black); red heat keeps the sky as it is
+        _scopeCam.clearFlags = mode == 1 ? CameraClearFlags.SolidColor : main.clearFlags;
+        _scopeCam.backgroundColor = mode == 1 ? Color.black : main.backgroundColor;
+        var d = _scopeCam.GetUniversalAdditionalCameraData();
+        var md = main.GetUniversalAdditionalCameraData();
+        d.renderPostProcessing = !on && md != null && md.renderPostProcessing;
+    }
+
+    void OnEnable()
+    {
+        RenderPipelineManager.beginCameraRendering += BeginCam;
+        RenderPipelineManager.endCameraRendering += EndCam;
+    }
+
+    void OnDisable()
+    {
+        RenderPipelineManager.beginCameraRendering -= BeginCam;
+        RenderPipelineManager.endCameraRendering -= EndCam;
+        Restore();
+    }
+
+    // every warm body: players, bots, the dummy (Health), and bodies left on the ground
+    void ScanHot()
+    {
+        _hot.Clear();
+        foreach (var h in FindObjectsByType<Health>(FindObjectsSortMode.None)) AddHot(h.gameObject);
+        foreach (var c in FindObjectsByType<Corpse>(FindObjectsSortMode.None)) AddHot(c.gameObject);
+        foreach (var p in FindObjectsByType<ParticleSystemRenderer>(FindObjectsSortMode.None)) if (IsFlame(p)) _hot.Add(p);
+    }
+
+    static readonly string[] HotWords = { "fire", "flame", "burn", "molotov", "ember", "torch", "spark", "blaze" };
+    static readonly string[] ColdWords = { "smoke", "firefl", "steam", "dust", "fog", "mist", "water", "rain", "blood",
+                                                  "distort", "haze", "glow", "ash", "light", "refract" };
+
+    // a flame: its own name, a parent's (a few levels up), its material or its shader says fire, and nothing says smoke
+    static bool IsFlame(ParticleSystemRenderer r)
+    {
+        var m = r.sharedMaterial;
+        string names = (m != null ? m.name + " " + (m.shader != null ? m.shader.name : "") : "").ToLowerInvariant();
+        for (var t = r.transform; t != null && names.Length < 400; t = t.parent) names += " " + t.name.ToLowerInvariant();
+        foreach (var w in ColdWords) if (names.Contains(w)) return false;
+        foreach (var w in HotWords) if (names.Contains(w)) return true;
+        return false;
+    }
+
+    // where flame shaders keep the flame picture (URP / built-in particles, Vefects erosion particles)
+    static readonly string[] FlameTexProps = { "_BaseMap", "_MainTex", "_Texture", "_MaskTexture" };
+
+    // the flame's own texture (flipbook and all) in the heat marker colour
+    Material FlameMat(Material orig)
+    {
+        var tmpl = WeaponCatalog.I != null ? WeaponCatalog.I.thermalHeatFlame : null;
+        if (orig == null || tmpl == null) return tmpl;
+        if (_flameMats.TryGetValue(orig, out var m) && m != null) return m;
+        m = new Material(tmpl) { name = "ThermalFlame_" + orig.name };
+        Texture tex = null;
+        foreach (var prop in FlameTexProps)
+            if (tex == null && orig.HasProperty(prop)) tex = orig.GetTexture(prop);
+        if (tex != null) m.mainTexture = tex;
+        _flameMats[orig] = m;
+        return m;
+    }
+
+    void AddHot(GameObject go)
+    {
+        foreach (var r in go.GetComponentsInChildren<Renderer>())
+            if (r is SkinnedMeshRenderer || r is MeshRenderer) _hot.Add(r);
+    }
+
+    void BeginCam(ScriptableRenderContext ctx, Camera cam)
+    {
+        if (cam != _scopeCam || _thermal == 0 || _swapped) return;
+        // grey (white-hot) scopes see the world as at noon whatever the hour; red scopes show the real time of day
+        if (_thermal == 1) TimeOfDayApplier.DaylightBegin();
+        var heat = WeaponCatalog.I != null ? WeaponCatalog.I.thermalHeat : null;
+        if (heat == null) return;
+        if (Time.unscaledTime >= _nextHotScan) { ScanHot(); _nextHotScan = Time.unscaledTime + 0.5f; }
+        while (_hotSaved.Count < _hot.Count) _hotSaved.Add(new List<Material>());
+        int n = 0, f = 0;
+        for (int i = 0; i < _hot.Count; i++)
+        {
+            var r = _hot[i];
+            if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) { _hotSaved[i].Clear(); continue; }
+            r.GetSharedMaterials(_hotSaved[i]);
+            bool flame = r is ParticleSystemRenderer;
+            _heatList.Clear();
+            for (int k = 0; k < _hotSaved[i].Count; k++) _heatList.Add(flame ? FlameMat(_hotSaved[i][k]) : heat);
+            r.SetSharedMaterials(_heatList);
+            if (flame) f++; else n++;
+        }
+        HotCount = n; FlameCount = f;
+        _swapped = true;
+    }
+
+    void EndCam(ScriptableRenderContext ctx, Camera cam)
+    {
+        if (cam == _scopeCam) Restore();
+    }
+
+    void Restore()
+    {
+        TimeOfDayApplier.DaylightEnd();
+        if (!_swapped) return;
+        _swapped = false;
+        for (int i = 0; i < _hot.Count && i < _hotSaved.Count; i++)
+        {
+            var r = _hot[i];
+            if (r == null || _hotSaved[i].Count == 0) continue;
+            r.SetSharedMaterials(_hotSaved[i]);
+            _hotSaved[i].Clear();
+        }
+    }
+
     void OnDestroy()
     {
+        foreach (var m in _flameMats.Values) if (m != null) Destroy(m);
+        _flameMats.Clear();
         if (_scopeCam != null) _scopeCam.targetTexture = null;
         if (_rt != null) { _rt.Release(); Destroy(_rt); }
     }

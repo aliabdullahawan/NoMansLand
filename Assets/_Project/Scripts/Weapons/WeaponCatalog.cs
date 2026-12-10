@@ -31,6 +31,10 @@ public class WeaponCatalog : ScriptableObject
     public GameObject[] muzzleFlashes3P;   // third-person flashes
     public GameObject impactDirt, impactConcrete, impactWood, impactMetal, impactSand, impactSoft;
     public GameObject bloodHit, bloodSplat;
+    [Tooltip("Thermal scopes: the white-hot scope picture (ThermalView) and what warm bodies draw as inside it (ThermalHeat)")]
+    public Material thermalView, thermalHeat;
+    [Tooltip("Thermal scopes: red-heat picture (ThermalView, red palette) and the flame-particle heat material (ThermalHeatParticle)")]
+    public Material thermalViewRed, thermalHeatFlame;
     public Material bloodDecal;            // wet blood decals (Gore): pool shapes bottom row, splat shapes top row
     public GameObject explosion, explosionGround, launcherExplosion;
     public GameObject casingRifle, casingPistol, casingShell;

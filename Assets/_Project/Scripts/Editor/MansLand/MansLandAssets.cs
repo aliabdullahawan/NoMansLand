@@ -14,7 +14,7 @@ using UnityEngine.Rendering.Universal;
 //  * "Survey" renders thumbnails + bounds of the prefabs / textures we use (Logs/MansLandSurvey) to plan placement.
 public static class MansLandAssets
 {
-    public const string Store = "Assets/ThirdParty/AssetsFromStore";
+    public const string Store = "Assets/ThirdParty/StoreUsed";
     public const string StampDir = Store + "/Rowlan/Terrain/Stamps/Examples/Heightmaps";
 
     static readonly string[] ConvertFolders =

@@ -8,7 +8,7 @@ using UnityEngine;
 // with GunModel markers, every attachment of the weapon packs as AttachmentData, and the WeaponData assets.
 public static class ArmoryGuns
 {
-    public const string Store = "Assets/ThirdParty/AssetsFromStore";
+    public const string Store = "Assets/ThirdParty/StoreUsed";
     public const string AR3 = Store + "/Low Poly AR Weapon Pack 3";
     public const string SG2 = Store + "/Low Poly ShotGun Weapon Pack 2";
     public const string MW1 = Store + "/Low Poly Weapon Pack 4_MW_1";
@@ -912,7 +912,8 @@ public static class ArmoryGuns
         cat.primaries = primaries.OrderBy(w => { int i = System.Array.IndexOf(first, w.name); return i < 0 ? 100 : i; }).ToArray();
         cat.sidearms = sidearms.OrderBy(w => w.name == "WD_PT_M1911" ? 0 : 1).ToArray();
         cat.botWeapons = bots.ToArray();
-        cat.attachments = atts.Values.OrderBy(a => (int)a.slot).ThenBy(a => a.name).ToArray();
+        // the thermal scopes stay at the end of the list (built by ThermalScopes)
+        cat.attachments = ThermalScopes.WithThermal(atts.Values.Where(a => !a.thermal).OrderBy(a => (int)a.slot).ThenBy(a => a.name).ToArray());
         EditorUtility.SetDirty(cat);
         AssetDatabase.SaveAssets();
         Debug.Log($"[Armory] guns: {cat.primaries.Length} primaries, {cat.sidearms.Length} sidearms, {cat.botWeapons.Length} bot guns, {cat.attachments.Length} attachments");
