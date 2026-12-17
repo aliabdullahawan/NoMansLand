@@ -64,7 +64,7 @@ public static partial class MansLandBuilder
         for (int i = 0; i < spots.Count; i++)
         {
             var (p, s) = spots[i];
-            var root = new GameObject($"Supply_{i:00}_{MapSector.Names[s].Replace(" ", "")}");
+            var root = new GameObject($"Supply_{i:00}_{AreaNames[s].Replace(" ", "")}");
             root.transform.SetParent(group, false);
             root.transform.position = new Vector3(p.x, Ground(p.x, p.y), p.y);
             var vis = new GameObject("Visual").transform;

@@ -27,6 +27,8 @@ public static partial class MansLandBuilder
         new Rect(12f, 80f, 170f, 80f),
     };
 
+    static readonly string[] AreaNames = { "Forest", "Old Town", "Port", "Trenches", "Snow Pass" };   // SectorRect order
+
     // x, z, radius, height: zip-line hills and landmarks
     static readonly Vector4[] Hills =
     {
@@ -617,6 +619,7 @@ public static partial class MansLandBuilder
         }
 
         CarveCanals();
+        CarveRamps();
 
         // ---- terrain asset
         string tdPath = DataDir + "/MansLand_Terrain.asset";

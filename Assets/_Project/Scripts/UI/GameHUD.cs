@@ -40,7 +40,7 @@ public class GameHUD : MonoBehaviour
     Image _hpFill, _hpTrail, _gunImg, _reload;
     RawImage _edges;
     readonly Chip[] _chips = new Chip[7];
-    readonly Dictionary<TMP_FontAsset, Material> _mats = new Dictionary<TMP_FontAsset, Material>();
+    static readonly Dictionary<TMP_FontAsset, Material> _mats = new Dictionary<TMP_FontAsset, Material>();
     readonly List<TMP_Text> _markers = new List<TMP_Text>();
     readonly List<int> _markerDist = new List<int>();
 
@@ -180,10 +180,13 @@ public class GameHUD : MonoBehaviour
         return c;
     }
 
-    Canvas MakeCanvas(string name, int order)
+    Canvas MakeCanvas(string name, int order) => MakeCanvas(transform, name, order);
+
+    // these builders are shared with BattleHUD (score, capture points)
+    internal static Canvas MakeCanvas(Transform parent, string name, int order)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
-        go.transform.SetParent(transform, false);
+        go.transform.SetParent(parent, false);
         var c = go.GetComponent<Canvas>();
         c.renderMode = RenderMode.ScreenSpaceOverlay;
         c.sortingOrder = order;           // the scope overlay sits at -50, under the HUD
@@ -195,7 +198,7 @@ public class GameHUD : MonoBehaviour
         return c;                         // no GraphicRaycaster: the HUD never takes clicks
     }
 
-    static RectTransform Stretch(string name, RectTransform parent)
+    internal static RectTransform Stretch(string name, RectTransform parent)
     {
         var rt = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
         rt.SetParent(parent, false);
@@ -205,14 +208,14 @@ public class GameHUD : MonoBehaviour
     }
 
     // a rounded dark panel anchored at a screen corner (anchor = pivot)
-    static RectTransform Panel(string name, RectTransform parent, Vector2 corner, Vector2 pos, Vector2 size, Color col)
+    internal static RectTransform Panel(string name, RectTransform parent, Vector2 corner, Vector2 pos, Vector2 size, Color col)
     {
         var img = Img(name, parent, corner, corner, pos, size, col);
         img.sprite = Round(); img.type = Image.Type.Sliced;
         return img.rectTransform;
     }
 
-    static Image Img(string name, RectTransform parent, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size, Color col)
+    internal static Image Img(string name, RectTransform parent, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size, Color col)
     {
         var go = new GameObject(name, typeof(RectTransform));
         go.transform.SetParent(parent, false);
@@ -226,7 +229,7 @@ public class GameHUD : MonoBehaviour
     }
 
     // a bar filling its parent from the left
-    static Image Bar(string name, RectTransform parent, Color col)
+    internal static Image Bar(string name, RectTransform parent, Color col)
     {
         var rt = Stretch(name, parent);
         var img = rt.gameObject.AddComponent<Image>();
@@ -235,12 +238,13 @@ public class GameHUD : MonoBehaviour
         return img;
     }
 
-    TMP_Text Text(string name, RectTransform parent, float size, TextAlignmentOptions align, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 box, bool bold = false)
+    internal static TMP_Text Text(string name, RectTransform parent, float size, TextAlignmentOptions align, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 box, bool bold = false)
     {
         var go = new GameObject(name, typeof(RectTransform));
         go.transform.SetParent(parent, false);
         var t = go.AddComponent<TextMeshProUGUI>();
-        var font = _cat != null ? (bold && _cat.fontBold != null ? _cat.fontBold : _cat.font) : null;
+        var cat = HudCatalog.I;
+        var font = cat != null ? (bold && cat.fontBold != null ? cat.fontBold : cat.font) : null;
         if (font != null)
         {
             t.font = font;
@@ -264,7 +268,7 @@ public class GameHUD : MonoBehaviour
     }
 
     // the pack's font with a dark outline, so the text reads over snow and bright sky
-    Material OutlineMat(TMP_FontAsset font)
+    static Material OutlineMat(TMP_FontAsset font)
     {
         if (font == null || font.material == null) return null;
         if (_mats.TryGetValue(font, out var m)) return m;
@@ -279,7 +283,7 @@ public class GameHUD : MonoBehaviour
 
     // ------------------------------------------------------------------ pictures made here
     static Sprite _round, _white;
-    static Sprite Round()
+    internal static Sprite Round()
     {
         if (_round != null) return _round;
         const int S = 32; const float R = 9f;
@@ -297,7 +301,7 @@ public class GameHUD : MonoBehaviour
         return _round;
     }
 
-    static Sprite White()
+    internal static Sprite White()
     {
         if (_white == null) _white = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 100f);
         return _white;

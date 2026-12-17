@@ -52,6 +52,15 @@ public class ScopeOverlay : MonoBehaviour
     Vector2 _eyeOff;
     static Sprite _maskSprite, _rectMaskSprite;
 
+    // the zoomed picture that is on screen now (marks above heads are placed with it)
+    static ScopeOverlay _live; Rect _picture; int _pictureFrame = -9;
+    /// <summary>Is a magnified scope picture on the screen? Its camera and its place in pixels (origin bottom left).</summary>
+    public static bool Picture(out Camera cam, out Rect px)
+    {
+        cam = _live != null ? _live._scopeCam : null; px = _live != null ? _live._picture : default;
+        return cam != null && Time.frameCount - _live._pictureFrame <= 1;
+    }
+
     // thermal
     int _thermal;                     // 0 off, 1 white-hot grey, 2 red heat
     readonly Dictionary<Material, Material> _flameMats = new Dictionary<Material, Material>();
@@ -163,6 +172,7 @@ public class ScopeOverlay : MonoBehaviour
             d = Mathf.Clamp(d, Screen.height * 0.15f, Screen.height * 0.95f);
             float w = rect ? d * Mathf.Clamp(aspect, 0.5f, 2.5f) : d;
             Place(_circle, c, w, d);
+            if (scopeA > 0.5f) { _live = this; _pictureFrame = Time.frameCount; _picture = new Rect(c.x - w * 0.5f, c.y - d * 0.5f, w, d); }
             if (!rect) { Place(_shadow, c, d * 2f, d * 2f); _shadowImg.texture = ShadowTex(); }
             EyeShadow(view, eye, c, w, d, ads, rect);
             _mask.sprite = rect ? RectMaskSprite() : MaskSprite();

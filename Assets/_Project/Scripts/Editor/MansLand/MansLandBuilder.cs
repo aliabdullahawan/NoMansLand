@@ -157,6 +157,7 @@ public static partial class MansLandBuilder
         foreach (var a in Object.FindObjectsByType<SectorArea>(FindObjectsInactive.Include))
             foreach (Transform c in a.transform) { if (c.gameObject.activeSelf) walls.Add(c.gameObject); c.gameObject.SetActive(false); }
         Physics.SyncTransforms();
+        WalkerSize();
         surf.BuildNavMesh();
         foreach (var w in walls) w.SetActive(true);
 
@@ -167,6 +168,20 @@ public static partial class MansLandBuilder
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
         Debug.Log("[MansLand] NavMesh baked and saved.");
+    }
+
+    // The soldiers are 2 m tall (SoldierBody.Size): the NavMesh only leads them where they fit standing up.
+    static void WalkerSize()
+    {
+        var so = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/NavMeshAreas.asset")[0]);
+        var all = so.FindProperty("m_Settings");
+        for (int i = 0; i < all.arraySize; i++)
+        {
+            var s = all.GetArrayElementAtIndex(i);
+            if (s.FindPropertyRelative("agentTypeID").intValue == 0) s.FindPropertyRelative("agentHeight").floatValue = 2f;
+        }
+        so.ApplyModifiedPropertiesWithoutUndo();
+        AssetDatabase.SaveAssets();
     }
 
     [MenuItem("Tools/NoMansLand/Mans Land/Build Everything (1+2+3)")]
@@ -264,10 +279,10 @@ public static partial class MansLandBuilder
     static Dictionary<string, Dictionary<string, string>> ParseManifest(string json)
     {
         var res = new Dictionary<string, Dictionary<string, string>>();
-        foreach (Match m in Regex.Matches(json, "\"([^\"]+)\"\\s*:\\s*\\{([^{}]*)\\}"))
+        foreach (System.Text.RegularExpressions.Match m in Regex.Matches(json, "\"([^\"]+)\"\\s*:\\s*\\{([^{}]*)\\}"))
         {
             var d = new Dictionary<string, string>();
-            foreach (Match kv in Regex.Matches(m.Groups[2].Value, "\"([^\"]+)\"\\s*:\\s*(\"([^\"]*)\"|[^,\\s]+)"))
+            foreach (System.Text.RegularExpressions.Match kv in Regex.Matches(m.Groups[2].Value, "\"([^\"]+)\"\\s*:\\s*(\"([^\"]*)\"|[^,\\s]+)"))
                 d[kv.Groups[1].Value] = kv.Groups[3].Success ? kv.Groups[3].Value : kv.Groups[2].Value;
             res[m.Groups[1].Value] = d;
         }
@@ -356,7 +371,7 @@ public static partial class MansLandBuilder
         var l = new List<SpawnDef>();
         void Add(int sector, int team, Vector2 look, params float[] xz)
         {
-            string sn = sector < 0 ? "Full" : MapSector.Names[sector];
+            string sn = sector < 0 ? "Full" : AreaNames[sector];
             for (int i = 0; i + 1 < xz.Length; i += 2)
                 l.Add(new SpawnDef { name = $"Spawn_{sn}_{(team == 0 ? "RED" : "BLUE")}_{i / 2 + 1}", team = team, sector = sector, x = xz[i], z = xz[i + 1], look = look });
         }
@@ -396,10 +411,10 @@ public static partial class MansLandBuilder
             {
                 var look = new Vector3(r.center.x, 0f, r.center.y);
                 if ((look - new Vector3(p.x, 0f, p.y)).sqrMagnitude < 4f) look += Vector3.forward * 5f;
-                AddSpawn(dp, $"Deploy_{MapSector.Names[s]}_{n++}", -1, s, new Vector3(p.x, 0f, p.y), look);
+                AddSpawn(dp, $"Deploy_{AreaNames[s]}_{n++}", -1, s, new Vector3(p.x, 0f, p.y), look);
                 Reserve(p.x, p.y, 1.2f);
             }
-            if (n < 8) Debug.LogWarning($"[MansLand] only {n} deploy points in {MapSector.Names[s]}");
+            if (n < 8) Debug.LogWarning($"[MansLand] only {n} deploy points in {AreaNames[s]}");
         }
 
         // spawn cover: two sandbag walls a few metres in front of every spawn group (HQ has its walls)
@@ -429,7 +444,7 @@ public static partial class MansLandBuilder
         for (int s = 0; s < SectorRect.Length; s++)
         {
             Rect r = SectorRect[s];
-            var a = new GameObject("Area_" + MapSector.Names[s]).AddComponent<SectorArea>();
+            var a = new GameObject("Area_" + AreaNames[s]).AddComponent<SectorArea>();
             a.transform.SetParent(areas, false);
             a.transform.position = new Vector3(r.center.x, 0f, r.center.y);
             a.Index = s;
@@ -614,7 +629,7 @@ public static partial class MansLandBuilder
         var pts = new Transform[cx.Length];
         for (int i = 0; i < cx.Length; i++)
         {
-            var t = new GameObject("DummySpot_" + (i == 0 ? "Full" : MapSector.Names[i - 1])).transform;
+            var t = new GameObject("DummySpot_" + (i == 0 ? "Full" : AreaNames[i - 1])).transform;
             t.SetParent(ds.transform, false);
             float x = cx[i], z = cz[i];
             t.position = new Vector3(x, Ground(x, z) + 1f, z);

@@ -24,12 +24,12 @@ public class Health : NetworkBehaviour
     // The killing blow was a grenade / launcher blast (soldier plays the blown-away death).
     [SyncVar] public bool KilledByBlast;
 
-    // Full-map matches: a dead player picks the section to deploy in (DeployMenu); after DeployTimeout
-    // seconds without a choice they are sent to a random section. Bots and single-section matches respawn as before.
+    // Matches with capture points: a dead player picks where to deploy on the map (DeployMenu): the team's spawn zone or
+    // a point the team holds. After DeployTimeout seconds without a choice they start in the spawn zone.
     public const float DeployTimeout = 15f;
     [SyncVar] public double DiedAt;
     public float RespawnDelay => _respawnDelay;
-    public bool ChoosesDeploy => MapSector.Active < 0 && GetComponent<PlayerMotor>() != null && TeamSpawn.HasDeploy;
+    public bool ChoosesDeploy => Match.HasPoints && GetComponent<PlayerMotor>() != null;
 
     public float Max => _maxHealth;
     public float Normalized => _maxHealth > 0f ? Current / _maxHealth : 0f;
@@ -57,12 +57,12 @@ public class Health : NetworkBehaviour
         if (IsDead || amount <= 0f) return;
         if (MatchManager.Instance != null && MatchManager.Instance.MatchOver) return; // no kills after the timer ends
 
-        // Friendly fire guard: same-team players can't damage each other.
+        // Friendly fire guard: same-team players can't damage each other (in deathmatch everyone is an enemy).
         if (attacker != null && attacker != netIdentity)
         {
             var a = attacker.GetComponent<PlayerScore>();
             var v = GetComponent<PlayerScore>();
-            if (a != null && v != null && a.Team == v.Team) return;
+            if (a != null && v != null && !Match.Enemies(a, v)) return;
         }
 
         Current = Mathf.Max(0f, Current - amount);
@@ -91,29 +91,32 @@ public class Health : NetworkBehaviour
     }
 
 
-    // Sent by the local player's DeployMenu: 0..4 = section, anything else = random section.
+    // Sent by the local player's DeployMenu: -1 = the team's spawn zone, 0.. = a capture point (BattleMap.Points),
+    // Match.BasePick + i = spawn zone SP i+1 (Capture).
     [Command]
-    public void CmdDeploy(int sector)
+    public void CmdDeploy(int point)
     {
         if (!IsDead || NetworkTime.time - DiedAt < _respawnDelay) return;
-        if (MatchManager.Instance != null && MatchManager.Instance.MatchOver) return;
+        if (Match.Over) return;
         CancelInvoke(nameof(ServerAutoDeploy));
-        ServerRespawnAt(sector);
+        ServerDeploy(point);
     }
 
     [Server]
     void ServerAutoDeploy()
     {
-        if (IsDead) ServerRespawnAt(-1);
+        if (IsDead) ServerDeploy(-1);
     }
 
     [Server]
-    void ServerRespawnAt(int sector)
+    void ServerDeploy(int point)
     {
-        if (sector < 0 || sector >= MapSector.Names.Length) sector = Random.Range(0, MapSector.Names.Length);
-        ServerRevive();
         var score = GetComponent<PlayerScore>();
-        if (TeamSpawn.PickDeploy(sector, score != null ? score.Team : 0, out var pos, out var rot)) ServerTeleport(pos, rot);
+        ServerRevive();
+        // the point can be lost while the map was open: then the spawn zone
+        if (score != null && Capture.CanDeploy(point, score.Team) && TeamSpawn.PickPoint(point, score, score.Team, out var pos, out var rot)) ServerTeleport(pos, rot);
+        else if (score != null && BattleMap.Available && Match.BaseOpen(point - Match.BasePick, score.Team)
+                 && TeamSpawn.PickBase(score, score.Team, point - Match.BasePick, out pos, out rot)) ServerTeleport(pos, rot);
         else ServerMoveToSpawn();
     }
 
@@ -163,7 +166,7 @@ public class Health : NetworkBehaviour
         var agent = GetComponent<UnityEngine.AI.NavMeshAgent>();
 
         Vector3 pos = default; Quaternion rot = Quaternion.identity;
-        bool ok = score != null && TeamSpawn.Pick(score.Team, out pos, out rot);
+        bool ok = score != null && TeamSpawn.PickStart(score, score.Team, agent != null, out pos, out rot);
         if (!ok)
         {
             if (agent != null && BotManager.Instance != null && BotManager.Instance.TryGetSpawn(out pos, out rot)) ok = true;

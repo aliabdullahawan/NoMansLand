@@ -54,7 +54,7 @@ public class BotManager : MonoBehaviour
     public static int HumanCount()
     {
         int n = 0;
-        foreach (var s in FindObjectsByType<PlayerScore>())
+        foreach (var s in PlayerScore.All)
             if (s != null && !s.IsBot) n++;
         return n;
     }
@@ -62,7 +62,7 @@ public class BotManager : MonoBehaviour
     static void TeamSizes(out int red, out int blue)
     {
         red = 0; blue = 0;
-        foreach (var s in FindObjectsByType<PlayerScore>())
+        foreach (var s in PlayerScore.All)
         {
             if (s == null) continue;
             if (s.Team == 0) red++; else blue++;
@@ -83,10 +83,20 @@ public class BotManager : MonoBehaviour
 
         while (_bots.Count > target)
         {
-            int last = _bots.Count - 1;
+            // the newest bot of the bigger side leaves, so the teams stay even
+            TeamSizes(out int r, out int bl);
+            int big = r >= bl ? 0 : 1, last = _bots.Count - 1;
+            for (int i = _bots.Count - 1; i >= 0; i--)
+            {
+                var ps = _bots[i].GetComponent<PlayerScore>();
+                if (ps != null && ps.Team == big) { last = i; break; }
+            }
             GameObject b = _bots[last];
             _bots.RemoveAt(last);
-            if (b != null) NetworkServer.Destroy(b);
+            if (b == null) continue;
+            var gone = b.GetComponent<PlayerScore>();
+            if (gone != null) PlayerScore.All.Remove(gone);      // not counted any more (Destroy waits for the end of the frame)
+            NetworkServer.Destroy(b);
         }
 
         while (_bots.Count < target)
@@ -97,7 +107,7 @@ public class BotManager : MonoBehaviour
 
             Vector3 pos = new Vector3(0f, 1f, 8f);
             Quaternion rot = Quaternion.identity;
-            if (!TeamSpawn.Pick(team, out pos, out rot) && _spawnPoints != null && _spawnPoints.Length > 0)
+            if (!TeamSpawn.PickStart(null, team, true, out pos, out rot) && _spawnPoints != null && _spawnPoints.Length > 0)
             {
                 Transform t = _spawnPoints[_bots.Count % _spawnPoints.Length];
                 if (t != null) { pos = Jitter(t.position); rot = t.rotation; }

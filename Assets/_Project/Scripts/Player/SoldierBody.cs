@@ -22,6 +22,16 @@ public class SoldierBody : MonoBehaviour
 
     public const int DeathClips = 6;   // DeathIndex 0..5 normal, 6 = blown away by an explosion
 
+    /// <summary>How big every soldier is (players, bots, the dummy). In their fighting pose (knees bent, leaning forward)
+    /// soldiers of size 1 were only 1.67 m tall; 1.2 makes them 2 m. The house and bunker doors are 2.2 m high, so this is
+    /// as big as a soldier can be and still walk through them. Change it together with the capsules in PF_Player / PF_Bot
+    /// (2 m) and the agent height in MansLandBuilder.WalkerSize.</summary>
+    public const float Size = 1.2f;
+    /// <summary>The own body seen from inside: it stands up straighter than the others, this puts the camera as high as
+    /// their eyes (1.83 m), so everybody looks each other in the face.</summary>
+    public const float OwnSize = 1.125f;
+    float Big => FirstPerson ? OwnSize : Size;
+
     [Header("Standalone test (no network)")]
     public bool standalone;
     public int team;
@@ -56,6 +66,7 @@ public class SoldierBody : MonoBehaviour
     float _crouch01, _sprint01, _pitch, _kick, _ikWeight;
     float _reloadStart = -99f, _reloadDur = 1f, _throwStart = -99f, _lastShot = -99f, _airTime;
     bool _dead, _hiddenForOwner;
+    GameObject _dressed; bool _dressedDead;      // which model wears the living or the dead look
     // the body left behind at a respawn (Corpse): where it lies while down, and the fresh model kept out of sight
     // until it has been moved off the body
     Vector3 _corpsePos, _deathSpot; Quaternion _corpseRot = Quaternion.identity;
@@ -72,6 +83,8 @@ public class SoldierBody : MonoBehaviour
     Vector3 _fpOff = new Vector3(0f, 0f, -0.1f); float _fpEye = -1f;
     bool _fpLookApplied;
 
+    /// <summary>A point just above the helmet (names and dots hang there); follows crouching and leaning.</summary>
+    public Vector3 AboveHead => _head != null && _bonesKnown && !_dead ? new Vector3(_head.position.x, _head.position.y + 0.42f * Size, _head.position.z) : Feet() + Vector3.up * (2f * Size);
     public GunModel Gun => _gun;
     public Transform Muzzle => _gun != null && _gun.muzzle != null ? _gun.muzzle : (_gun != null ? _gun.transform : transform);
     public bool HasModel => _model != null;
@@ -248,7 +261,7 @@ public class SoldierBody : MonoBehaviour
         if (_anim == null) return;
         EnsureGun();
 
-        // place the model at the feet, upright, with unit world scale whatever the root is doing (bots squash for crouch)
+        // place the model at the feet, upright, always the same size whatever the root is doing (bots squash for crouch)
         Vector3 feet = Feet();
         _root.rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
         // first person: slide the body back so the shoulders sit just behind the eye (we look over our own chest)
@@ -263,9 +276,10 @@ public class SoldierBody : MonoBehaviour
             off = Vector3.ClampMagnitude(off, 0.6f);
             _fpOff = Vector3.Lerp(_fpOff, off, 1f - Mathf.Exp(-14f * Time.deltaTime));
         }
-        _root.position = feet + (fp ? _root.rotation * _fpOff : Vector3.zero);
+        float big = Big;
+        _root.position = feet + (fp ? _root.rotation * _fpOff * big : Vector3.zero);
         Vector3 ls = transform.lossyScale;
-        _root.localScale = new Vector3(1f / Mathf.Max(0.01f, ls.x), 1f / Mathf.Max(0.01f, ls.y), 1f / Mathf.Max(0.01f, ls.z));
+        _root.localScale = new Vector3(big / Mathf.Max(0.01f, ls.x), big / Mathf.Max(0.01f, ls.y), big / Mathf.Max(0.01f, ls.z));
         // where the body lies while down (not on the frame it is taken away to the spawn)
         bool jumped = (feet - _lastFeet).sqrMagnitude > 9f;
         if (downNow && !jumped && !_corpseLeft) { _corpsePos = _root.position; _corpseRot = _root.rotation; _corpseKnown = true; }
@@ -299,6 +313,8 @@ public class SoldierBody : MonoBehaviour
         _pitch = Mathf.Lerp(_pitch, Mathf.Clamp(AimPitch(), -70f, 70f), 1f - Mathf.Exp(-15f * dt));
         _kick = Mathf.MoveTowards(_kick, 0f, dt * 9f);
 
+        if (_dressed != _model || _dressedDead != dead) { _dressed = _model; _dressedDead = dead; SoldierLook.Dress(_model, dead); }
+
         if (dead && !_dead) OnDied();
         else if (!dead && _dead) OnRevived();
         _dead = dead;
@@ -306,9 +322,11 @@ public class SoldierBody : MonoBehaviour
         if (!standalone) Footsteps.Tick(ref _steps, feet, speed, crouch, sprint, _airTime < 0.15f, takeoff, dead, IsOwner, dt);
         if (!standalone && IsOwner) Breathing.Tick((_motor != null ? _motor.IsSprinting : sprint) && _airTime < 0.5f && speed > 3f, dead, dt);
 
-        _anim.SetFloat(PMoveX, local.x, 0.08f, dt);
-        _anim.SetFloat(PMoveZ, local.z, 0.08f, dt);
-        _anim.SetFloat(PSpeed, speed);
+        // bigger legs make longer steps: the clips get the speed of a soldier of size 1, so the feet do not slide
+        float walk = speed / big;
+        _anim.SetFloat(PMoveX, local.x / big, 0.08f, dt);
+        _anim.SetFloat(PMoveZ, local.z / big, 0.08f, dt);
+        _anim.SetFloat(PSpeed, walk);
         _anim.SetFloat(PTurn, speed < 0.3f ? Mathf.Clamp(_turnRate / 180f, -1f, 1f) : 0f, 0.1f, dt);
         _anim.SetBool(PCrouch, crouch);
         _anim.SetBool(PGrounded, _airTime < 0.18f);
@@ -320,8 +338,8 @@ public class SoldierBody : MonoBehaviour
         float loco = 1f;
         if (catT != null)
         {
-            if (crouch) loco = Mathf.Clamp(speed / Mathf.Max(0.5f, catT.crouchClipSpeed), 1f, 1.8f);
-            else if (speed > catT.sprintClipSpeed) loco = Mathf.Clamp(speed / Mathf.Max(1f, catT.sprintClipSpeed), 1f, 1.4f);
+            if (crouch) loco = Mathf.Clamp(walk / Mathf.Max(0.5f, catT.crouchClipSpeed), 1f, 1.8f);
+            else if (walk > catT.sprintClipSpeed) loco = Mathf.Clamp(walk / Mathf.Max(1f, catT.sprintClipSpeed), 1f, 1.4f);
         }
         _anim.SetFloat(PLocoSpeed, loco);
 
@@ -392,7 +410,7 @@ public class SoldierBody : MonoBehaviour
         }
         // head hitbox follows the animated head (crouching, leaning, dying)
         if (_headHitbox != null && _head != null && !_dead)
-            _headHitbox.position = _head.position + _root.up * 0.07f;
+            _headHitbox.position = _head.position + _root.up * (0.07f * Big);
 
         // first person: hide the head (the camera sits in it) and give the camera the head's eye height
         // first person: collapse the neck and head (the camera sits there) so no collar / hood / helmet hangs in view
@@ -405,7 +423,7 @@ public class SoldierBody : MonoBehaviour
         {
             if (_bonesKnown)
             {
-                float eye = _headLocal.y + 0.095f;
+                float eye = (_headLocal.y + 0.095f) * Big;
                 _fpEye = _fpEye < 0f ? eye : Mathf.Lerp(_fpEye, eye, 1f - Mathf.Exp(-22f * Time.deltaTime));
                 if (_motor != null) _motor.bodyEyeHeight = _dead ? -1f : _fpEye;
             }
@@ -460,21 +478,21 @@ public class SoldierBody : MonoBehaviour
         if (nade != null && !FpArms)
         {
             Quaternion nr = nade.rotation * RightHold;
-            SetHand(AvatarIKGoal.RightHand, nade.position - nr * Vector3.right * 0.06f, nr, alive);
+            SetHand(AvatarIKGoal.RightHand, nade.position - nr * Vector3.right * (0.06f * Big), nr, alive);
             rw = 0f;
         }
 
         Vector3 rGrip = held.grip != null ? held.grip.position : held.transform.position;
         Quaternion rRot = gunRotW * RightHold;
         Vector3 rFinger = rRot * Vector3.right;                    // T-pose: right-hand fingers along +X
-        if (nade == null) SetHand(AvatarIKGoal.RightHand, rGrip - rFinger * 0.075f, rRot, rw);
+        if (nade == null) SetHand(AvatarIKGoal.RightHand, rGrip - rFinger * (0.075f * Big), rRot, rw);
 
         Vector3 lGrip = held.foregrip != null ? held.foregrip.position : rGrip;
         // long guns: the support hand stays within arm's reach of the grip (along the hand guard)
-        if (!pistol) lGrip = rGrip + Vector3.ClampMagnitude(lGrip - rGrip, 0.38f);
+        if (!pistol) lGrip = rGrip + Vector3.ClampMagnitude(lGrip - rGrip, 0.38f * Big);
         Quaternion lRot = gunRotW * (pistol ? LeftHoldPistol : LeftHold);
         Vector3 lFinger = lRot * Vector3.left;                     // left-hand fingers along -X
-        SetHand(AvatarIKGoal.LeftHand, lGrip - lFinger * 0.06f - gunRotW * Vector3.up * (pistol ? 0f : 0.03f), lRot, lw);
+        SetHand(AvatarIKGoal.LeftHand, lGrip - lFinger * (0.06f * Big) - gunRotW * Vector3.up * (pistol ? 0f : 0.03f * Big), lRot, lw);
     }
 
     void SetHand(AvatarIKGoal g, Vector3 p, Quaternion r, float w)
@@ -578,7 +596,7 @@ public class SoldierBody : MonoBehaviour
     {
         if (_gun == null || !_gun.gameObject.activeInHierarchy) return;
         var copy = Instantiate(_gunPrefab, _gun.transform.position, _gun.transform.rotation);
-        copy.name = "DroppedGun";
+        copy.name = "DroppedGun"; copy.transform.localScale *= Size;       // as big as it was in his hands
         foreach (var c in copy.GetComponentsInChildren<Collider>(true)) Destroy(c);
         var b = new Bounds(Vector3.zero, Vector3.zero); bool any = false;
         foreach (var r in copy.GetComponentsInChildren<Renderer>())

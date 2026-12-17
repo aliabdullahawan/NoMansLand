@@ -1,8 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// One per sector (and one with Index -1 for the whole map). Its children are invisible walls
-// (on the Ignore Raycast layer so bullets pass) that are only switched on while it is the active sector.
+// Index -1: the invisible walls round the whole island (always on, on the Ignore Raycast layer so bullets pass).
+// Index 0..4: the old five-sector walls saved in the scene. They stay off: BattleZone now builds the border of the
+// sector being played.
 public class SectorArea : MonoBehaviour
 {
     public int Index = -1;
@@ -23,7 +24,7 @@ public class SectorArea : MonoBehaviour
 
     void Apply()
     {
-        bool on = Index == -1 || Index == MapSector.Active;
+        bool on = Index == -1;
         foreach (Transform c in transform) c.gameObject.SetActive(on);
     }
 

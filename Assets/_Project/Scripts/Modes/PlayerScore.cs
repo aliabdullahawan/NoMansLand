@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Mirror;
 using UnityEngine;
 
@@ -13,7 +14,16 @@ public class PlayerScore : NetworkBehaviour
     [SyncVar(hook = nameof(OnTeamChanged))] public int Team;
     [SyncVar] public string DisplayName = "Player";
 
-    public bool IsBot => GetComponent<BotBrain>() != null;
+    /// <summary>Every combatant in the match, on every peer.</summary>
+    public static readonly List<PlayerScore> All = new List<PlayerScore>();
+    void OnEnable() { if (!All.Contains(this)) All.Add(this); }
+    void OnDisable() { All.Remove(this); }
+
+    bool _looked, _isBot; Health _health;
+    void Look() { if (_looked) return; _looked = true; _isBot = GetComponent<BotBrain>() != null; _health = GetComponent<Health>(); }
+    public bool IsBot { get { Look(); return _isBot; } }
+    public bool Dead { get { Look(); return _health != null && _health.IsDead; } }
+    public Health Hp { get { Look(); return _health; } }
     public static Color TeamColor(int team) => team == 0 ? RedColor : BlueColor;
 
     public override void OnStartServer()
@@ -27,6 +37,8 @@ public class PlayerScore : NetworkBehaviour
         if (connectionToClient != null &&
             RoomAuthenticator.TeamChoice.TryGetValue(connectionToClient, out int chosen))
             Team = Mathf.Clamp(chosen, 0, 1);
+        // a full side (5 of 10, 10 of 20, 16 of 32): the other one
+        if (Humans(Team) >= RoomSettings.TeamSize && Humans(1 - Team) < RoomSettings.TeamSize) Team = 1 - Team;
 
         DisplayName = "P" + netId;
         if (connectionToClient != null &&
@@ -36,6 +48,13 @@ public class PlayerScore : NetworkBehaviour
 
         // Move the new player to their team's side once their client has the object.
         Invoke(nameof(ServerSpawnOnTeamSide), 0.4f);
+    }
+
+    int Humans(int team)
+    {
+        int n = 0;
+        foreach (var s in All) if (s != null && s != this && !s.IsBot && s.Team == team) n++;
+        return n;
     }
 
     [Server]

@@ -153,7 +153,7 @@ public static class Explosives
     public static int NewId() => _nextId++ & 0x7fffffff;
 
     // Runs the flight on the server; calls onExplode(pos) at fuse end (or on first touch for impact rounds).
-    public static System.Collections.IEnumerator ServerFlight(Vector3 pos, Vector3 vel, bool impactRound, float fuse, Transform ignore, System.Action<Vector3> onExplode)
+    public static System.Collections.IEnumerator ServerFlight(Vector3 pos, Vector3 vel, bool impactRound, float fuse, Transform ignore, System.Action<Vector3> onExplode, System.Action<Vector3> onLand = null)
     {
         float t = 0f, acc = 0f;
         float bounce = impactRound ? 0f : 0.33f;
@@ -166,6 +166,7 @@ public static class Explosives
                 acc -= ProjectileSim.Step;
                 if (vel.sqrMagnitude <= 0f) continue;
                 bool hit = ProjectileSim.Advance(ref pos, ref vel, bounce, ignore, out Vector3 hp);
+                if (hit && onLand != null && vel.sqrMagnitude < 25f) { onLand(pos); onLand = null; }      // slow now: bots notice it
                 if (hit && impactRound)
                 {
                     armed = true; pos = hp; break;

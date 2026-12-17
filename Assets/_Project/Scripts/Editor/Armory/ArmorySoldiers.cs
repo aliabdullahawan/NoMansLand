@@ -204,12 +204,8 @@ public static class ArmorySoldiers
         string A = "Assets/_Project/Art/Soldiers/";
         return new[]
         {
-            new SoldierDef { id = "Tactical", model = A + "Soldier_Tactical.fbx", team = 0, mat = n => ArmoryMat.Lit("SOL_Tactical",
-                ArmoryMat.FindTex(Src + "/Characters/01/textures", "Color_"), null,
-                ArmoryMat.FindTex(Src + "/Characters/01/textures", "channels=B"), ArmoryMat.FindTex(Src + "/Characters/01/textures", "channels=G"), null, null) },
-            new SoldierDef { id = "Vanguard", model = A + "Soldier_Vanguard.fbx", team = 0, mat = n => ArmoryMat.Lit("SOL_Vanguard",
-                ArmoryMat.FindTex(Src + "/Characters/05/textures", "Color_"), ArmoryMat.FindTex(Src + "/Characters/05/textures", "NormalGL_"),
-                ArmoryMat.FindTex(Src + "/Characters/05/textures", "channels=B"), ArmoryMat.FindTex(Src + "/Characters/05/textures", "channels=G"), null, null) },
+            new SoldierDef { id = "Tactical", model = A + "Soldier_Tactical.fbx", team = 0, mat = n => SoldierShine.Baked("Tactical") },
+            new SoldierDef { id = "Vanguard", model = A + "Soldier_Vanguard.fbx", team = 0, mat = n => SoldierShine.Baked("Vanguard") },
             new SoldierDef { id = "Mark", model = A + "Soldier_Mark.fbx", team = 0, mat = MarkMat },
             new SoldierDef { id = "H5", model = Src + "/Characters/07/source/H5 Soldier.fbx", team = 1, mat = n => H5Mat("07", n) },
             new SoldierDef { id = "H5Women", model = Src + "/Characters/06/source/H5 Soldier Women.fbx", team = 1, mat = n => H5Mat("06", n) },
@@ -302,6 +298,8 @@ public static class ArmorySoldiers
         cat.team1Soldiers = t1.ToArray();
         cat.soldierController = ctrl;
         EditorUtility.SetDirty(cat);
+        SoldierShine.Apply();
+        SoldierGear.Apply();
         Debug.Log($"[Armory] soldiers: RED {t0.Count}, BLUE {t1.Count}");
     }
 

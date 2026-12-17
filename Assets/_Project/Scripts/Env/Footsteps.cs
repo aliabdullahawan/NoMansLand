@@ -34,7 +34,7 @@ public static class Footsteps
         if ((Time.time - s.jumpAt < 2.5f && s.air > 0.04f) || s.air > 0.45f) { Land(feet, crouch, local, s.air + 0.15f); s.dist = 0f; s.jumpAt = -99f; }
         s.air = 0f;
         if (speed < 0.5f) { s.dist = Mathf.Min(s.dist, 0.6f); return; }
-        float len = crouch ? 1.3f : sprint || speed > 5.2f ? 2.35f : speed > 2.8f ? 1.85f : 1.25f;
+        float len = (crouch ? 1.3f : sprint || speed > 5.2f ? 2.35f : speed > 2.8f ? 1.85f : 1.25f) * SoldierBody.Size;
         s.dist += speed * dt;
         if (s.dist >= len)
         {

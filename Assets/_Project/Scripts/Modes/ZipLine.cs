@@ -7,7 +7,7 @@ using UnityEngine;
 public class ZipLine : MonoBehaviour
 {
     public Vector3 A, B;
-    public const float HangDrop = 2.05f;   // cable -> player feet
+    public const float HangDrop = 2.25f;   // cable -> player feet (a 2 m soldier with his hands on the cable)
     public const float GrabRange = 1.7f;   // hand (feet + HangDrop) to cable
 
     public static readonly List<ZipLine> All = new List<ZipLine>();

@@ -15,14 +15,14 @@ public class PlayerMotor : NetworkBehaviour
     [SerializeField] float _gravity = -20f;
 
     [Header("Crouch")]
-    [SerializeField] float _standHeight = 1.8f;
-    [SerializeField] float _crouchHeight = 1.1f;
+    [SerializeField] float _standHeight = 2f;          // SoldierBody.Size
+    [SerializeField] float _crouchHeight = 1.24f;
     [SerializeField] float _crouchLerpSpeed = 10f;
     /// <summary>Crouch / stand speed floor (1/s): about 0.15 s from standing to crouched.</summary>
     public static float CrouchLerp = 24f;
     [SerializeField] Transform _cameraPivot;
-    [SerializeField] float _standEyeHeight = 1.6f;
-    [SerializeField] float _crouchEyeHeight = 0.9f;
+    [SerializeField] float _standEyeHeight = 1.8f;
+    [SerializeField] float _crouchEyeHeight = 1f;
 
 
     [Header("Ground Check")]

@@ -274,7 +274,7 @@ public class GrenadeThrower : NetworkBehaviour
                 case GrenadeType.Smoke: GrenadeFX.ServerSmoke(p); break;
                 case GrenadeType.Molotov: StartCoroutine(GrenadeFX.ServerBurn(p, who)); break;
             }
-        }));
+        }, t == GrenadeType.Frag ? p => BotBrain.NotifyGrenade(p, radius + 1f, who) : (System.Action<Vector3>)null));
     }
 
     // Bot throw: lob onto a point with a ~38 degree arc.

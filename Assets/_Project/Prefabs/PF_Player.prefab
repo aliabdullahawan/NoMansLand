@@ -58,8 +58,8 @@ Transform:
   m_GameObject: {fileID: 2325086259926902224}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.9, z: 0}
-  m_LocalScale: {x: 0.6, y: 0.8, z: 0.6}
+  m_LocalPosition: {x: 0, y: 1.0125, z: 0}
+  m_LocalScale: {x: 0.675, y: 0.9, z: 0.675}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6204731329811429293}
@@ -324,13 +324,13 @@ CharacterController:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Height: 1.8
-  m_Radius: 0.3
+  m_Height: 2
+  m_Radius: 0.33
   m_SlopeLimit: 45
-  m_StepOffset: 0.3
+  m_StepOffset: 0.33
   m_SkinWidth: 0.03
   m_MinMoveDistance: 0
-  m_Center: {x: 0, y: 0.9, z: 0}
+  m_Center: {x: 0, y: 1, z: 0}
 --- !u!114 &8445013968525339432
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -351,12 +351,12 @@ MonoBehaviour:
   _crouchSpeed: 2.3
   _jumpHeight: 1
   _gravity: -20
-  _standHeight: 1.8
-  _crouchHeight: 1.1
+  _standHeight: 2
+  _crouchHeight: 1.24
   _crouchLerpSpeed: 10
   _cameraPivot: {fileID: 7382957670043000667}
-  _standEyeHeight: 1.6
-  _crouchEyeHeight: 0.9
+  _standEyeHeight: 1.8
+  _crouchEyeHeight: 1
   _groundCheckDistance: 0.15
   _groundMask:
     serializedVersion: 2
@@ -708,7 +708,7 @@ Transform:
   m_GameObject: {fileID: 5377321064124779057}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.6, z: 0}
+  m_LocalPosition: {x: 0, y: 1.8, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:

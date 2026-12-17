@@ -101,7 +101,7 @@ public class SupplyNet : MonoBehaviour
             int open = 0;
             foreach (var c in SupplyCrate.All)
             {
-                if (c == null || c.sector != s || c.index < 0 || c.index >= Max) continue;
+                if (c == null || BattleMap.SectorAt(c.transform.position) != s || c.index < 0 || c.index >= Max) continue;
                 if ((_open & (1UL << c.index)) != 0) open++; else closed.Add(c);
             }
             while (open < MinOpenPerSector && closed.Count > 0)

@@ -66,7 +66,7 @@ public class KcpHUD : MonoBehaviour
             else if (Event.current.keyCode == KeyCode.J) { Join(); Event.current.Use(); }
         }
 
-        GUILayout.BeginArea(new Rect(Screen.width - 340, 10, 320, 190), GUI.skin.box);
+        GUILayout.BeginArea(new Rect(Screen.width - 450, 10, 440, 500), GUI.skin.box);
         GUILayout.Label("LAN / Localhost (KCP)  [H]ost  [J]oin");
 
         if (GUILayout.Button("Host")) Host();
@@ -84,13 +84,15 @@ public class KcpHUD : MonoBehaviour
         if (int.TryParse(portText, out parsed)) _port = parsed;
         GUILayout.EndHorizontal();
 
-        GUILayout.Label("Idle");
+        GUILayout.Space(6);
+        MatchOptionsUI.Draw();
 
         GUILayout.EndArea();
     }
 
     void Host()
     {
+        RoomSettings.Normalize();
         _port = TransportSelector.FreePort(_port); // the label below shows the port actually used
         TransportSelector.EnableKcp(_port, _address);
         NetworkManager.singleton.StartHost();
