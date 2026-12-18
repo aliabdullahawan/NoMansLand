@@ -18,6 +18,8 @@ public struct MatchStateMsg : NetworkMessage
     public bool feedEvent;   // a point or sector changed hands (shown big), not a kill
     public int tod;          // TimeOfDayApplier.Current
     public int fog;          // Weather.FogLevel (0..100)
+    public byte phase;       // Match.Phase
+    public float phaseLeft;  // Match.PhaseLeft
 }
 
 // The capture points, four times a second: hold 0..200 (100 = empty), owner 0 = nobody / 1 = RED / 2 = BLUE, and how
@@ -63,6 +65,10 @@ public class MatchManager : MonoBehaviour
         _score[0] = _score[1] = 0f;
         Match.Score[0] = Match.Score[1] = 0;
         Capture.Clear();
+        // warm-up, flyover and count only in real games (play tests that host a match by themselves start at once)
+        bool intro = MenuFlow.On && MenuFlow.IsMap(s.path);
+        Match.Phase = intro ? Match.WarmUp : Match.Playing;
+        Match.PhaseLeft = intro ? Match.WarmUpTime : 0f;
 
         BattleMap.Prepare();
         MapSector.SetActive(BattleMap.Available ? MapSector.FromName(RoomSettings.Sector) : -1);
@@ -79,7 +85,12 @@ public class MatchManager : MonoBehaviour
     {
         if (!NetworkServer.active) return;
 
-        if (!Match.Over)
+        if (!Match.Live && !Match.Over)
+        {
+            Match.PhaseLeft -= Time.deltaTime;
+            if (Match.PhaseLeft <= 0f) NextPhase();
+        }
+        else if (!Match.Over)
         {
             Match.Elapsed += Time.deltaTime;
             if (Match.HasPoints) UpdatePoints(Time.deltaTime);
@@ -99,6 +110,29 @@ public class MatchManager : MonoBehaviour
             _nextBroadcast = Time.time + 1f;
             Broadcast();
         }
+    }
+
+    // warm-up -> flyover (everybody back to the start) -> 3-2-1 -> the match
+    void NextPhase()
+    {
+        Match.Phase++;
+        if (Match.Phase == Match.Flyover && !BattleMap.Available) Match.Phase = Match.Count;      // no map for the flyover
+        if (Match.Phase == Match.Flyover || (Match.Phase == Match.Count && !BattleMap.Available))
+        {
+            // the warm-up is over: every soldier back to the team's start, full health and ammo, no score
+            foreach (var p in PlayerScore.All)
+            {
+                if (p == null) continue;
+                var h = p.GetComponent<Health>();
+                if (h != null) h.ServerStartOver();
+                p.Kills = 0; p.Deaths = 0;
+            }
+            _score[0] = _score[1] = 0f; Match.Score[0] = Match.Score[1] = 0;
+            Capture.Clear();
+        }
+        Match.PhaseLeft = Match.Phase == Match.Flyover ? Match.FlyoverTime : Match.Phase == Match.Count ? Match.CountTime : 0f;
+        Debug.Log("[Match] phase " + Match.PhaseName);
+        Broadcast();
     }
 
     // ------------------------------------------------------------------ capture points
@@ -233,7 +267,9 @@ public class MatchManager : MonoBehaviour
             feedSeq = _feedSeq,
             feedEvent = _feedEvent,
             tod = TimeOfDayApplier.Current,
-            fog = Weather.FogLevel
+            fog = Weather.FogLevel,
+            phase = (byte)Match.Phase,
+            phaseLeft = Match.PhaseLeft
         });
     }
 
@@ -253,7 +289,7 @@ public class MatchManager : MonoBehaviour
             if (Match.Enemies(ks, vs))
             {
                 ks.Kills++;
-                if (!Match.Over && !Match.FFA) _score[ks.Team]++;
+                if (!Match.Over && Match.Live && !Match.FFA) _score[ks.Team]++;
                 if (!Match.Over && Match.FFA && Match.Limit > 0 && ks.Kills >= Match.Limit) EndFFA(ks);
             }
         }

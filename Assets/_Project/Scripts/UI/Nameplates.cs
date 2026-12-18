@@ -101,11 +101,11 @@ public class Nameplates : MonoBehaviour
 
     void OnGUI()
     {
-        if (MenuRoot.Covers) return;     // a menu screen (loading, waiting room, pause) is on top
+        if (MenuRoot.Covers || MatchIntro.Cinematic) return;     // a menu screen (loading, waiting room, pause) is on top
         if (Event.current.type != EventType.Repaint) return;
         Names = Dots = 0;
         var cam = Camera.main;
-        if (_me == null || cam == null || !NetworkClient.isConnected || DeployMenu.IsOpen || GunsmithMenu.IsOpen) return;
+        if (_me == null || cam == null || !NetworkClient.isConnected || DeployMenu.IsOpen) return;
         if (_style == null) _style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
         if (_dot == null) _dot = Resources.Load<Texture2D>("EnemyDot");
         _style.fontSize = Mathf.Max(12, Screen.height / 78);

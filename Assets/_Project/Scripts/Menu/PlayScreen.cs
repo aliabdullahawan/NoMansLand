@@ -394,7 +394,7 @@ public class PlayScreen : MenuScreen
         }
         if (string.IsNullOrWhiteSpace(RoomSettings.PlayerName)) { MainMenuScreen.AskCallsign(Create); return; }
         Lobby.Create(_lan);
-        if (Lobby.Working) Dialog.Wait("CREATING ROOM", "Making the room on the online service. This takes a few seconds.", "CANCEL", Lobby.Leave);
+        if (Lobby.Working) LoadingScreen.ForRoom(Root, "MAKING");
     }
 
     // ================================================================= ROOM BROWSER
@@ -474,9 +474,9 @@ public class PlayScreen : MenuScreen
         });
     }
 
-    static void ShowWorking()
+    void ShowWorking()
     {
-        if (Lobby.Working) Dialog.Wait("JOINING ROOM", "Connecting to the host...", "CANCEL", Lobby.Leave);
+        if (Lobby.Working) LoadingScreen.ForRoom(Root, "JOINING");
     }
 
     // ================================================================= LAN / DIRECT

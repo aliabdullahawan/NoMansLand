@@ -56,6 +56,7 @@ public class Health : NetworkBehaviour
     {
         if (IsDead || amount <= 0f) return;
         if (MatchManager.Instance != null && MatchManager.Instance.MatchOver) return; // no kills after the timer ends
+        if (!Match.Live) return;                                                       // warm-up: nobody gets hurt
 
         // Friendly fire guard: same-team players can't damage each other (in deathmatch everyone is an enemy).
         if (attacker != null && attacker != netIdentity)
@@ -118,6 +119,15 @@ public class Health : NetworkBehaviour
         else if (score != null && BattleMap.Available && Match.BaseOpen(point - Match.BasePick, score.Team)
                  && TeamSpawn.PickBase(score, score.Team, point - Match.BasePick, out pos, out rot)) ServerTeleport(pos, rot);
         else ServerMoveToSpawn();
+    }
+
+    /// <summary>The match starts after the warm-up: back to the team's start with full health and ammo.</summary>
+    [Server]
+    public void ServerStartOver()
+    {
+        CancelInvoke(nameof(ServerRespawn)); CancelInvoke(nameof(ServerAutoDeploy));
+        ServerRevive();
+        ServerMoveToSpawn();
     }
 
     [Server]

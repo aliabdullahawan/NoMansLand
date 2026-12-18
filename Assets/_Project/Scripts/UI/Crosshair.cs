@@ -41,7 +41,7 @@ public class Crosshair : MonoBehaviour
 
     void OnGUI()
     {
-        if (MenuRoot.Covers) return;     // a menu screen (loading, waiting room, pause) is on top
+        if (MenuRoot.Covers || MatchIntro.Cinematic) return;     // a menu screen (loading, waiting room, pause) is on top
         if (Event.current.type != EventType.Repaint) return;
         if (_weapons == null || !GameInput.Captured) return;
         if (_health != null && _health.IsDead) return;

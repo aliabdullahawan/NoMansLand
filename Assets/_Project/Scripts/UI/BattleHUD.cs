@@ -92,12 +92,13 @@ public class BattleHUD : MonoBehaviour
         if (_canvas == null) return;
         var lp = NetworkClient.active ? NetworkClient.localPlayer : null;
         var me = lp != null ? lp.GetComponent<PlayerScore>() : null;
-        bool show = me != null && NetworkClient.isConnected && !GunsmithMenu.IsOpen;
+        bool show = me != null && NetworkClient.isConnected && !MatchIntro.Cinematic;
         if (_canvas.enabled != show) _canvas.enabled = show;
         if (!show) { if (_ring != null) _ring.enabled = false; return; }
 
         // clients get the time once a second from the server: let the clock run on between two messages
-        if (!NetworkServer.active && !Match.Over)
+        if (!NetworkServer.active && !Match.Over && !Match.Live) Match.PhaseLeft = Mathf.Max(0f, Match.PhaseLeft - Time.deltaTime);
+        if (!NetworkServer.active && !Match.Over && Match.Live)
         {
             Match.Elapsed += Time.deltaTime;
             if (Match.Timed) Match.Remaining = System.Math.Max(0.0, Match.Remaining - Time.deltaTime);

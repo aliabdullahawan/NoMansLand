@@ -24,6 +24,7 @@ public class MenuSet : MonoBehaviour
     Quaternion _rot;
     int _view;
     RawImage _stillImg;
+    int _mask = int.MinValue; CameraClearFlags _clear; bool _post;
     Canvas _stillCanvas;
 
     void Awake()
@@ -78,7 +79,19 @@ public class MenuSet : MonoBehaviour
     {
         _view = (int)v;
         if (live != null && live.activeSelf != live3d) live.SetActive(live3d);
-        if (cam != null) cam.enabled = live3d;
+        if (cam != null)
+        {
+            // the camera always stays on (no camera = an uncleared screen behind the menus, and the editor's
+            // "No cameras rendering"); on the photo levels it only clears to black and draws nothing
+            if (_mask == int.MinValue) { _mask = cam.cullingMask; _clear = cam.clearFlags; _post = cam.GetUniversalAdditionalCameraData().renderPostProcessing; }
+            cam.enabled = true;
+            cam.cullingMask = live3d ? _mask : 0;
+            cam.clearFlags = live3d ? _clear : CameraClearFlags.SolidColor;
+            if (!live3d) cam.backgroundColor = Color.black;
+            var d = cam.GetUniversalAdditionalCameraData();
+            d.renderPostProcessing = live3d && _post;
+            d.renderShadows = live3d;
+        }
         ShowStill(!live3d);
         if (live3d) Refresh();
     }
@@ -98,7 +111,7 @@ public class MenuSet : MonoBehaviour
 
     void LateUpdate()
     {
-        if (cam == null || !cam.enabled || views == null || _view >= views.Length || views[_view] == null) return;
+        if (cam == null || !cam.enabled || cam.cullingMask == 0 || views == null || _view >= views.Length || views[_view] == null) return;
         var t = views[_view];
         if (_pos == Vector3.zero) { _pos = t.position; _rot = t.rotation; }
         float k = SettingsApply.Motion ? 1f - Mathf.Exp(-Time.unscaledDeltaTime * 3.2f) : 1f;

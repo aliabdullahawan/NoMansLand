@@ -7,7 +7,6 @@ public class MatchHUD : MonoBehaviour
 {
     bool _showBoard, _registered;
     int _lastSeq = -1;
-    float _rosterUntil;
     struct Line { public string text; public float until; }
     readonly System.Collections.Generic.List<Line> _feed = new System.Collections.Generic.List<Line>();
     /// <summary>Settings > Game: kill feed lines.</summary>
@@ -36,8 +35,7 @@ public class MatchHUD : MonoBehaviour
             NetworkClient.ReplaceHandler<CaptureMsg>(OnPoints, false);
             _registered = true;
             _lastSeq = -1; _feed.Clear(); News = "";
-            if (!NetworkServer.active) { Match.Over = false; Capture.Clear(); }
-            _rosterUntil = Time.time + 8f; // show both teams for a few seconds when you join
+            if (!NetworkServer.active) { Match.Over = false; Capture.Clear(); Match.Phase = Match.Playing; Match.PhaseLeft = 0f; }
         }
         else if (!NetworkClient.active) _registered = false;
     }
@@ -55,6 +53,7 @@ public class MatchHUD : MonoBehaviour
             MapSector.SetActive(msg.sector);        // also moves the border when the front moved
             TimeOfDayApplier.Set(msg.tod);
             Weather.FogLevel = msg.fog;
+            Match.Phase = msg.phase; Match.PhaseLeft = msg.phaseLeft;
         }
         if (msg.feedSeq == _lastSeq) return;
         _lastSeq = msg.feedSeq;
@@ -95,6 +94,7 @@ public class MatchHUD : MonoBehaviour
         _line.fontSize = Mathf.Max(12, Screen.height / 68);
         if (Event.current.type == EventType.Repaint) _feed.RemoveAll(l => Time.time > l.until);
         float lh = _line.fontSize * 1.5f, y = Screen.height * 0.05f;
+        if (MiniMap.Shown) y = (MiniMap.Margin + MiniMap.Size + 12f) * Screen.height / 1080f;      // under the mini-map
         foreach (var l in _feed)
         {
             if (!ShowFeed) break;
@@ -108,7 +108,7 @@ public class MatchHUD : MonoBehaviour
 
         if (DeployMenu.IsOpen) return;
         bool board = _showBoard || TouchInput.BoardHeld;           // Tab, or the SCORE touch button held
-        if (board || Match.Over || Time.time < _rosterUntil) DrawBoard(board || Match.Over);
+        if (board || Match.Over) DrawBoard(true);
     }
 
     // Two columns, RED | BLUE, with every player and bot. Header shows head counts.

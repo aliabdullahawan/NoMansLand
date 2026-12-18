@@ -18,7 +18,7 @@ public enum Act
 {
     Move, Look, Fire, Aim, Reload, Jump, Sprint, Crouch, Interact,
     Primary, Sidearm, NextWeapon, Grenade, NextGrenade, Frag, Smoke, Flash, Stun, Molotov,
-    Gunsmith, WeaponMenu, Deploy, Pause
+    Gunsmith, WeaponMenu, Deploy, Pause, Map
 }
 
 public enum PadKind { None, Xbox, PlayStation, Generic }
@@ -53,7 +53,7 @@ public static class GameInput
     {
         new Slot(Act.Frag, "Frag Grenade"), new Slot(Act.Flash, "Flashbang"), new Slot(Act.Stun, "Stun Grenade"),
         new Slot(Act.Smoke, "Smoke Grenade"), new Slot(Act.Molotov, "Molotov"),
-        new Slot(Act.Gunsmith, "Gunsmith (Attachments)"), new Slot(Act.WeaponMenu, "Weapon Menu"), new Slot(Act.Deploy, "Deploy (Spawn Map)"),
+        new Slot(Act.WeaponMenu, "Armory (Weapons, Attachments)"), new Slot(Act.Map, "Map (Mark a Place)"), new Slot(Act.Deploy, "Deploy (Spawn Map)"),
     };
 
     static InputActionAsset _asset;
@@ -135,6 +135,7 @@ public static class GameInput
         Button(map, Act.WeaponMenu, "<Keyboard>/h", "<Gamepad>/dpad/up");
         Button(map, Act.Deploy, "<Keyboard>/space", "<Gamepad>/buttonSouth");
         Button(map, Act.Pause, "<Keyboard>/escape", "<Gamepad>/start");
+        Button(map, Act.Map, "<Keyboard>/m", "<Gamepad>/select");
 
         LoadBindings(GameSettings.Data.bindings);
         ApplyMask();
@@ -418,8 +419,9 @@ public static class GameInput
             case Act.NextWeapon: return "Switch Weapon";
             case Act.Grenade: return "Grenade";
             case Act.NextGrenade: return "Next Grenade";
-            case Act.WeaponMenu: return "Weapon Menu";
+            case Act.WeaponMenu: return "Armory";
             case Act.Pause: return "Pause Menu";
+            case Act.Map: return "Map";
             case Act.Frag: return "Frag";
             case Act.Molotov: return "Molotov";
             default: return a.ToString();

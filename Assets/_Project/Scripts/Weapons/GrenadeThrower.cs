@@ -137,7 +137,7 @@ public class GrenadeThrower : NetworkBehaviour
         if (!isLocalPlayer) return;
         bool dead = _health != null && _health.IsDead;
         if (dead != _wasDead) { _wasDead = dead; GrenadeFX.ResetLocal(); }
-        if (dead || !GameInput.Live)
+        if (dead || !GameInput.Live || !Match.Live)
         {
             if (dead) { Active = false; }
             Charging = false; Charge = 0f; ShowArc(false);
@@ -266,7 +266,7 @@ public class GrenadeThrower : NetworkBehaviour
     {
         if (type >= Types) return;
         var t = (GrenadeType)type;
-        if (CountOf(t) <= 0 || (_health != null && _health.IsDead)) return;
+        if (CountOf(t) <= 0 || (_health != null && _health.IsDead) || !Match.Live) return;
         if ((origin - transform.position).sqrMagnitude > 4f * 4f) return;
         if (vel.magnitude > MaxSpeed + 8f) vel = vel.normalized * (MaxSpeed + 8f);
         ServerLaunch(origin, vel, t);
@@ -356,7 +356,7 @@ public class GrenadeThrower : NetworkBehaviour
             GUI.color = Color.white;
         }
         if (_health != null && _health.IsDead) return;
-        if (MenuRoot.Covers) return;
+        if (MenuRoot.Covers || MatchIntro.Cinematic) return;
         if (GameHUD.Visible) { ChargeBar(); return; }    // the HUD shows the grenade counts
         if (_st == null) _st = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.MiddleRight, richText = true };
         var sb = new System.Text.StringBuilder();

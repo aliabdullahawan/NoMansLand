@@ -248,6 +248,8 @@ public static class RoomFlow
             if (!Active) return;
             if (!NetworkServer.active && !NetworkClient.active)
             {
+                // still being made / joined on the online service (a few seconds with no network yet): wait
+                if (Lobby.Working) return;
                 // the room is gone (left, kicked, host closed it)
                 End();
                 return;

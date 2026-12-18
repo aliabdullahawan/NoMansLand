@@ -87,6 +87,7 @@ public static class MenuFlow
 
     class Runner : MonoBehaviour
     {
+        float _backAt;
         void OnEnable() => SceneManager.sceneLoaded += Loaded;
         void OnDisable() => SceneManager.sceneLoaded -= Loaded;
 
@@ -106,6 +107,22 @@ public static class MenuFlow
 
         void Update()
         {
+            // Mirror's own "offline scene" moves the NetworkManager out of DontDestroyOnLoad into the map when a match
+            // stops (it expects the menu scene to bring a new one): the map unloads, the manager is gone, and no room can
+            // be made again. The manager lives in Boot only, so it stays where it is and the menus load the menu scene.
+            var nm = NetworkManager.singleton;
+            if (nm != null && !string.IsNullOrEmpty(nm.offlineScene)) nm.offlineScene = "";
+            if (nm != null && !NetworkServer.active && !NetworkClient.active && NetworkManager.loadingSceneAsync == null)
+            {
+                var s = SceneManager.GetActiveScene();
+                if (IsMap(s.path) && Time.unscaledTime > _backAt)
+                {
+                    _backAt = Time.unscaledTime + 5f;
+                    Debug.Log("[Menu] left the match: back to the main menu");
+                    SceneManager.LoadScene(MenuScene);
+                }
+            }
+
             // a match is loading (the host pressed START, or we joined a match that runs already): the loading screen
             if (NetworkManager.loadingSceneAsync != null && IsMap(NetworkManager.networkSceneName))
             {

@@ -483,7 +483,7 @@ public class WeaponController : NetworkBehaviour
     void HandleFire()
     {
 
-        if (!GameInput.Live) return;
+        if (!GameInput.Live || !Match.Live) return;        // warm-up / flyover / count: no shooting
         bool pressed = GameInput.Pressed(Act.Fire);
         bool wantFire = CurrentWeapon.fireMode == FireMode.Auto ? GameInput.Held(Act.Fire) : pressed;
 
@@ -532,6 +532,7 @@ public class WeaponController : NetworkBehaviour
         var w = CurrentWeapon;
         if (w == null) return;
         if (IsOwnerDead()) return;
+        if (!Match.Live) return;
         if (GetAmmo(_current) <= 0) return;
         if (Time.time < _serverNextFireTime) return;
         if (IsReloading) return;

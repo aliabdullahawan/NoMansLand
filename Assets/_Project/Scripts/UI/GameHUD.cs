@@ -116,7 +116,32 @@ public class GameHUD : MonoBehaviour
         vl.childControlWidth = vl.childControlHeight = false;
         vl.childForceExpandWidth = vl.childForceExpandHeight = false;
 
+        if (TouchInput.On) PhoneLayout();
         _canvas.enabled = false;
+    }
+
+    // Phones: the thumbs own both lower corners, so everything sits in the bottom middle, smaller:
+    // health at the very bottom, the gun on it, the guns and grenades row on top. (PC keeps the corners.)
+    void PhoneLayout()
+    {
+        var health = (RectTransform)_root.Find("HealthPanel");
+        var gun = (RectTransform)_root.Find("WeaponPanel");
+        var slots = (RectTransform)_root.Find("Slots");
+        float y = 10f;
+        y = Stack(health, y, 0.86f);
+        y = Stack(gun, y + 6f, 0.78f);
+        Stack(slots, y + 6f, 0.78f);
+        _hint.rectTransform.anchoredPosition = new Vector2(0f, 300f);
+        _toasts.anchoredPosition = new Vector2(0f, 330f);
+    }
+
+    static float Stack(RectTransform rt, float y, float scale)
+    {
+        if (rt == null) return y;
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0f);
+        rt.anchoredPosition = new Vector2(0f, y);
+        rt.localScale = Vector3.one * scale;
+        return y + rt.sizeDelta.y * scale;
     }
 
     void BuildHealth()
@@ -337,7 +362,7 @@ public class GameHUD : MonoBehaviour
         Fps();
         if (_canvas == null) { Visible = false; return; }
         Bind();
-        bool show = _hp != null && _wc != null && NetworkClient.isConnected && !_hp.IsDead && _wc.CurrentWeapon != null && !GunsmithMenu.IsOpen;
+        bool show = _hp != null && _wc != null && NetworkClient.isConnected && !_hp.IsDead && _wc.CurrentWeapon != null && !MatchIntro.Cinematic;
         if (_canvas.enabled != show)
         {
             _canvas.enabled = show;

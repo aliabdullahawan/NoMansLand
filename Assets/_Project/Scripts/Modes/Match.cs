@@ -17,6 +17,18 @@ public static class Match
     public static string WinnerName = "";
     public static readonly int[] Score = new int[2];
 
+    // The start of a match (only when the menus run the game): everybody roams for a while (no damage, no shooting),
+    // the camera flies over the battle area, a 3-2-1 count (nobody moves), then the clock runs.
+    public const int WarmUp = 0, Flyover = 1, Count = 2, Playing = 3;
+    public const float WarmUpTime = 10f, FlyoverTime = 7f, CountTime = 3f;
+    public static int Phase = Playing;
+    /// <summary>Seconds left in this phase (counted down on every screen between the server's messages).</summary>
+    public static float PhaseLeft;
+    public static bool Live => Phase >= Playing;
+    /// <summary>Soldiers can walk (warm-up and the match itself, not during the flyover and the count).</summary>
+    public static bool CanMove => Phase == WarmUp || Phase >= Playing;
+    public static string PhaseName => Phase == WarmUp ? "warm-up" : Phase == Flyover ? "flyover" : Phase == Count ? "count" : "live";
+
     public const int Attackers = 0;         // Warfare: RED attacks, BLUE defends
     // Warfare: minutes the attackers have for sector 1..6
     public static readonly int[] SectorMinutes = { 10, 5, 8, 6, 6, 5 };

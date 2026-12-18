@@ -363,7 +363,7 @@ public partial class BotBrain : NetworkBehaviour
         if (_agent == null || !_agent.enabled || !_agent.isOnNavMesh) return;
 
         bool dead = _health != null && _health.IsDead;
-        bool over = MatchManager.Instance != null && MatchManager.Instance.MatchOver;
+        bool over = (MatchManager.Instance != null && MatchManager.Instance.MatchOver) || !Match.Live;     // before the start: wait
         if (dead || over)
         {
             if (_agent.hasPath) _agent.ResetPath();

@@ -19,10 +19,29 @@ public class LoadingScreen : MenuScreen
     int _tip;
     Tip[] _tips;
 
-    public override bool CanBack => false;
+    public override bool CanBack => _room != null;
+
+    // also shown while an online room is made or joined (instead of a "please wait" box): Esc / B cancels
+    static string _roomNext;
+    string _room;               // null = loading a match; "MAKING" / "JOINING" = a room on the online service
+    float _roomAt;
+    /// <summary>The loading screen for making ("MAKING") or joining ("JOINING") a room.</summary>
+    public static void ForRoom(MenuRoot root, string what)
+    {
+        if (root.Top is LoadingScreen) return;
+        _roomNext = what;
+        root.Push<LoadingScreen>();
+    }
+    public override void Back()
+    {
+        if (_room == null) return;
+        Lobby.Leave();
+        Root.Pop();
+    }
 
     protected override void Build()
     {
+        _room = _roomNext; _roomNext = null; _roomAt = Time.unscaledTime;
         _tips = Tips();
         _tip = Random.Range(0, _tips.Length);
         // the sector: its photo if there is one (MenuArt/Sector_<name>), else the deploy map photo of it
@@ -108,6 +127,14 @@ public class LoadingScreen : MenuScreen
         Ui.At(dot.rectTransform, 1748, 932, 20, 20);
 
         _shown = Time.unscaledTime;
+        if (_room != null)
+        {
+            var cancel = Ui.Label(R, "", 17f, Ui.Medium, Ui.Text2, TextAlignmentOptions.MidlineRight);
+            cancel.characterSpacing = 2f;
+            Ui.At(cancel.rectTransform, 1100, 990, 580, 26);
+            cancel.gameObject.AddComponent<Ticker>().tick = () => cancel.text = (GameInput.UsingPad ? "B" : "ESC") + "   CANCEL";
+            return;                      // the menus keep the cursor
+        }
         Cursor.visible = false;          // the game locks it when our soldier starts (PlayerLook)
     }
 
@@ -168,7 +195,7 @@ public class LoadingScreen : MenuScreen
             new Tip { title = "RED DOT", body = "An enemy shows a small red dot only when you look straight at them from close range. Far away, you must spot them yourself." },
             new Tip { title = "CAPTURE POINTS", body = "Standing on a point scores +1 every second. Once the point is yours it scores nothing more, so move on to the next one." },
             new Tip { title = "WARFARE", body = "RED attacks the six sectors one after the other. Every sector has its own time: take all its points before it runs out." },
-            new Tip { title = "GUNSMITH", body = "Fit optics, muzzles, grips and magazines with the gunsmith " + K(Act.Gunsmith) + ". Your build is saved for every gun." },
+            new Tip { title = "ARMORY", body = "Just died? Press " + K(Act.WeaponMenu) + " in the first five seconds to change your guns and attachments. Your build is saved for every gun." },
             new Tip { title = "SUPPRESSORS", body = "A suppressor hides your muzzle flash, so enemies far away have a harder time finding where the shots come from." },
             new Tip { title = "AIM BEFORE YOU SHOOT", body = "Aiming " + K(Act.Aim) + " pulls the shots together. Running and jumping spread them out." },
             new Tip { title = "SMOKE", body = "Throw smoke before crossing open ground. It blocks sight for both sides, so use it to move, not to fight." },
@@ -187,6 +214,7 @@ public class LoadingScreen : MenuScreen
         _spin.rectTransform.localRotation = Quaternion.Euler(0, 0, -Time.unscaledTime * 220f);
         SetPhoto();
 
+        if (_room != null) { RoomUpdate(); return; }
         var op = NetworkManager.loadingSceneAsync;
         var active = SceneManager.GetActiveScene();
         bool mapIn = MenuFlow.IsMap(active.path) && op == null;
@@ -219,6 +247,39 @@ public class LoadingScreen : MenuScreen
         // safety: never stuck on this screen once the map is in (spectators, a slow host)
         if (mapIn && Time.unscaledTime - _sceneAt > 30f) Root.Clear();
         // the connection dropped while loading: Mirror goes back to the main menu by itself (offline scene)
+    }
+
+    // making / joining a room: the service, the room, the waiting room
+    void RoomUpdate()
+    {
+        bool joining = _room == "JOINING";
+        bool netUp = NetworkServer.active || NetworkClient.active;
+        bool inRoom = RoomFlow.InRoom && !Lobby.Working;
+        float t = Time.unscaledTime - _roomAt;
+        float p = inRoom ? 1f : netUp ? 0.8f : Mathf.Min(0.7f, 0.08f + t * 0.12f);
+        _bar.fillAmount = Mathf.MoveTowards(_bar.fillAmount, p, Time.unscaledDeltaTime * 1.5f);
+        int pc = Mathf.RoundToInt(_bar.fillAmount * 100f);
+        _pct.text = pc + "%";
+        _pct.color = _bar.fillAmount > 0.5f ? Ui.Ink : Ui.Text2;
+        _deploy.text = (joining ? "JOINING THE ROOM" : "MAKING YOUR ROOM") + "...  (" + pc + "%)";
+        _sub.text = (Lobby.Lan ? "LOCAL NETWORK" : "ONLINE") + "   //   " + ModeName(RoomSettings.Mode) + "   //   BUILD v" + Ui.Version;
+        string[] names = joining ? new[] { "FINDING THE ROOM", "CONNECTING TO THE HOST", "OPENING THE WAITING ROOM" }
+                                 : new[] { "CONTACTING THE ONLINE SERVICE", "MAKING THE ROOM", "OPENING THE WAITING ROOM" };
+        bool[] done = { t > 0.6f || netUp, netUp, inRoom };
+        for (int i = 0; i < 3; i++)
+        {
+            bool started = i == 0 || done[i - 1];
+            _steps[i].text = names[i] + (done[i] ? "  <color=#80C474>DONE</color>" : started ? "..." : "");
+            _steps[i].color = done[i] ? Ui.Text2 : started ? Ui.Text : Ui.Text3;
+        }
+        if (inRoom && _bar.fillAmount >= 0.999f)
+        {
+            if (_doneAt < 0f) _doneAt = Time.unscaledTime;
+            if (Time.unscaledTime - _doneAt > 0.3f) Root.Pop();          // the play screen opens the waiting room
+            return;
+        }
+        // it failed (the menus show why) or was cancelled
+        if (!Lobby.Working && !netUp && t > 0.5f) Root.Pop();
     }
 
     void Step(int i, bool done, bool started)

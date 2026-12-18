@@ -334,6 +334,7 @@ public class GunsmithScreen : MenuScreen
     {
         if (Dialog.IsOpen || Popup.IsOpen) return;
         Gunsmith.Save(_w, _work);
+        if (ArmoryScreen.InMatch) InMatchArmory.Fit(_w, _work);         // in a match: on the gun in your hands now
         _saved = (AttachmentData[])_work.Clone();
         Paint();
         UiSound.Click();

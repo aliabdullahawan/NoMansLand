@@ -110,7 +110,7 @@ public class PlayerMotor : NetworkBehaviour
     // Keys and buttons come from GameInput (rebindable, keyboard or controller). Crouch: hold or toggle (Settings).
     void ReadInput()
     {
-        bool live = GameInput.Live;
+        bool live = GameInput.Live && Match.CanMove;          // flyover and 3-2-1: stand still
         _moveInput = live ? GameInput.Move : Vector2.zero;
         _sprintHeld = live && GameInput.SprintHeld;
         if (!live) return;

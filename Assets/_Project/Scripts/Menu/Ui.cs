@@ -271,6 +271,26 @@ public static class Art
     public static Sprite Check => _check ??= Sdf(48, 48, (x, y) => Mathf.Min(Stroke(Seg(x, y, new Vector2(0.24f, 0.24f), new Vector2(0.76f, 0.76f)), 0.05f), Stroke(Seg(x, y, new Vector2(0.24f, 0.76f), new Vector2(0.76f, 0.24f)), 0.05f)), "Check");
     public static Sprite Ring => _ring ??= Sdf(64, 64, (x, y) => Mathf.Abs(Vector2.Distance(new Vector2(x, y), new Vector2(0.5f, 0.5f)) - 0.44f) - 0.035f, "Ring");
     public static Sprite Disc => _disc ??= Sdf(64, 64, (x, y) => Vector2.Distance(new Vector2(x, y), new Vector2(0.5f, 0.5f)) - 0.46f, "Disc");
+    // map marks: a filled diamond (your mark) and an arrow pointing up (you)
+    static Sprite _diamond, _arrow;
+    public static Sprite Diamond => _diamond ??= Sdf(48, 48, (x, y) => (Mathf.Abs(x - 0.5f) + Mathf.Abs(y - 0.5f)) * 0.7071f - 0.3f, "Diamond");
+    public static Sprite Arrow => _arrow ??= Sdf(48, 48, (x, y) => Mathf.Min(
+        Convex(x, y, new[] { new Vector2(0.5f, 0.94f), new Vector2(0.14f, 0.08f), new Vector2(0.5f, 0.3f) }),
+        Convex(x, y, new[] { new Vector2(0.5f, 0.94f), new Vector2(0.5f, 0.3f), new Vector2(0.86f, 0.08f) })), "Arrow");
+    // signed distance (about) to a convex polygon: negative inside
+    static float Convex(float x, float y, Vector2[] p)
+    {
+        Vector2 c = Vector2.zero; foreach (var v in p) c += v; c /= p.Length;
+        float d = -9f;
+        for (int i = 0; i < p.Length; i++)
+        {
+            Vector2 a = p[i], b = p[(i + 1) % p.Length];
+            Vector2 n = new Vector2(b.y - a.y, a.x - b.x).normalized;
+            if (Vector2.Dot(n, c - a) > 0f) n = -n;                // outward
+            d = Mathf.Max(d, Vector2.Dot(n, new Vector2(x, y) - a));
+        }
+        return d;
+    }
     public static Sprite Dot => _dot ??= Sdf(32, 32, (x, y) => Vector2.Distance(new Vector2(x, y), new Vector2(0.5f, 0.5f)) - 0.3f, "Dot");
     // large and sharp, for the touch buttons (up to ~300 px on a phone)
     static Sprite _bigDisc, _bigRing, _bigRingThin;

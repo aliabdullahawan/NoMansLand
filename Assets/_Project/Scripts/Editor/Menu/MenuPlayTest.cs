@@ -26,6 +26,9 @@ public static class MenuPlayTest
         Begin("phone", "Assets/_Project/Scenes/Boot.unity");
     }
     [MenuItem("Tools/NoMansLand/UI/Test Play From Menu Scene")] static void H() => Begin("menuboot", "Assets/_Project/Scenes/MainMenu.unity");
+    [MenuItem("Tools/NoMansLand/UI/Test Repeat Matches (online + LAN)")] static void I() => Begin("repeat", "Assets/_Project/Scenes/Boot.unity");
+    [MenuItem("Tools/NoMansLand/UI/Test Map And HUD (PC)")] static void J() { SessionState.SetBool("NML_SimWas", EditorPrefs.GetBool("NML_SimulatePhone", false)); EditorPrefs.SetBool("NML_SimulatePhone", false); Begin("hudpc", "Assets/_Project/Scenes/Boot.unity"); }
+    [MenuItem("Tools/NoMansLand/UI/Test Map And HUD (Phone)")] static void K() { SessionState.SetBool("NML_SimWas", EditorPrefs.GetBool("NML_SimulatePhone", false)); EditorPrefs.SetBool("NML_SimulatePhone", true); Begin("hudphone", "Assets/_Project/Scenes/Boot.unity"); }
     [MenuItem("Tools/NoMansLand/UI/Test Armory Weapons")] static void G() => Begin("weapons", "Assets/_Project/Scenes/Boot.unity");
     [MenuItem("Tools/NoMansLand/Mobile/Test PC Graphics Levels")] static void F()
     {
@@ -68,7 +71,7 @@ public static class MenuPlayTest
         if (Time.realtimeSinceStartup < _wait) return;
         bool more = false;
         try { more = _it.MoveNext(); } catch (System.Exception e) { Debug.LogException(e); }
-        if (more && EditorApplication.timeSinceStartup - _started < (run == "phone" || run == "pclevels" ? 900 : 400)) { _wait = Time.realtimeSinceStartup + (_it.Current is float f ? f : 0f); return; }
+        if (more && EditorApplication.timeSinceStartup - _started < (run == "phone" || run == "pclevels" || run == "repeat" ? 900 : 400)) { _wait = Time.realtimeSinceStartup + (_it.Current is float f ? f : 0f); return; }
         Debug.Log($"[UiTest] end {run}, errors={SessionState.GetInt(KErr, 0)}");
         SessionState.SetString(KRun, ""); _it = null;
         EditorApplication.isPlaying = false;
@@ -163,6 +166,15 @@ public static class MenuPlayTest
             yield return 0.5f;
             Lobby.Leave();
             yield return 2f;
+        }
+        else if (run == "hudpc" || run == "hudphone")
+        {
+            foreach (var x in HudMap(run == "hudphone" ? "hp_" : "hc_")) yield return x;
+            EditorPrefs.SetBool("NML_SimulatePhone", SessionState.GetBool("NML_SimWas", false));
+        }
+        else if (run == "repeat")
+        {
+            foreach (var x in Repeat()) yield return x;
         }
         else if (run == "weapons")
         {
@@ -327,6 +339,236 @@ public static class MenuPlayTest
         Lobby.Leave();
         yield return 3f;
         Log("left: " + Top());
+    }
+
+    // a LAN TDM match: the HUD and mini-map, the big map with a mark, the mark in the world
+    static IEnumerable<object> HudMap(string px)
+    {
+        float t0 = Time.realtimeSinceStartup;
+        while (!(MenuRoot.I != null && MenuRoot.I.Top is MainMenuScreen) && Time.realtimeSinceStartup - t0 < 40f)
+        {
+            var boot = MenuRoot.I != null ? MenuRoot.I.Top as BootScreen : null;
+            if (boot != null && Field<bool>(boot, "_ready")) boot.Continue();
+            var notice = MenuRoot.I != null ? MenuRoot.I.Top as NoticeScreen : null;
+            if (notice != null) Call(notice, "Accept");
+            yield return 0.5f;
+        }
+        RoomSettings.Mode = "Capture"; RoomSettings.MaxHumans = 10; RoomSettings.Sector = "Old Town"; RoomSettings.Bots = true; RoomSettings.MapIndex = 0;
+        RoomSettings.Fog = 30;
+        if (string.IsNullOrWhiteSpace(RoomSettings.PlayerName)) RoomSettings.PlayerName = "Tester";
+        var play = MenuRoot.I.Push<PlayScreen>();
+        yield return 0.8f;
+        SetStatic(typeof(PlayScreen), "_lan", true);
+        Call(play, "Create");
+        t0 = Time.realtimeSinceStartup;
+        while (!(MenuRoot.I.Top is LobbyScreen) && Time.realtimeSinceStartup - t0 < 15f) yield return 0.25f;
+        RoomFlow.StartMatch(1f);
+        t0 = Time.realtimeSinceStartup;
+        while ((Mirror.NetworkClient.localPlayer == null || MenuRoot.Covers) && Time.realtimeSinceStartup - t0 < 150f) yield return 0.25f;
+        yield return 1f;
+        {
+            var cam = Camera.main;
+            var cd = cam != null ? UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(cam) : null;
+            var st = cd != null && cd.volumeStack != null ? cd.volumeStack : UnityEngine.Rendering.VolumeManager.instance.stack;
+            var ca = st != null ? st.GetComponent<UnityEngine.Rendering.Universal.ColorAdjustments>() : null;
+            var vols = Object.FindObjectsByType<UnityEngine.Rendering.Volume>(FindObjectsInactive.Include);
+            string vs = "";
+            foreach (var v in vols) vs += v.name + "(L" + v.gameObject.layer + ",p" + v.priority + ",w" + v.weight.ToString("0.0") + ",on " + v.isActiveAndEnabled + ") ";
+            Log("phone " + TouchInput.On + ", warm-up grey " + MatchIntro.Grey.ToString("0.00") + " cam " + (cam != null ? cam.name : "-") + " post " + (cd != null && cd.renderPostProcessing)
+                + " mask " + (cd != null ? cd.volumeLayerMask.value : -1) + " trigger " + (cd != null && cd.volumeTrigger != null ? cd.volumeTrigger.name : "-") + " stack saturation " + (ca != null ? ca.saturation.value.ToString("0") : "-") + " | " + vs);
+        }
+        Shot(px + "warmup");
+        while (Match.Phase == Match.WarmUp && Time.realtimeSinceStartup - t0 < 60f) yield return 0.2f;
+        yield return 3.5f;
+        Shot(px + "flyover");
+        while (!Match.Live && Time.realtimeSinceStartup - t0 < 80f) yield return 0.2f;
+        yield return 3f;
+        Log("live: minimap shown " + MiniMap.Shown + " rect " + MiniMap.ScreenRect + " grey " + MatchIntro.Grey.ToString("0.00"));
+        Shot(px + "hud");
+        yield return 0.5f;
+        MapScreen.Open();
+        yield return 1.2f;
+        Log("map: top " + Top());
+        var ms = MenuRoot.I.Top;
+        Call(ms, "Mark", new Vector2(160f, -120f));
+        yield return 0.8f;
+        Log("mark on " + Waypoint.On + " at " + Waypoint.Pos + " from " + Mirror.NetworkClient.localPlayer.transform.position);
+        Shot(px + "map");
+        yield return 0.5f;
+        ms.Back();
+        yield return 1f;
+        Log("after map: top " + Top() + " captured " + GameInput.Captured + " menuOpen " + GameInput.MenuOpen);
+        // look towards the mark
+        var me = Mirror.NetworkClient.localPlayer.transform;
+        var to = Waypoint.Pos - me.position; to.y = 0f;
+        if (to.sqrMagnitude > 1f) me.rotation = Quaternion.LookRotation(to);
+        yield return 1f;
+        Shot(px + "world");
+        yield return 0.5f;
+        me.rotation = Quaternion.LookRotation(-to);
+        yield return 1f;
+        Shot(px + "behind");
+        yield return 0.5f;
+        if (TouchInput.On)
+        {
+            MiniMap.TapRequested = true;
+            yield return 1f;
+            Log("tap on mini-map: top " + Top());
+            if (MenuRoot.I.Top is MapScreen) MenuRoot.I.Top.Back();
+            yield return 0.6f;
+        }
+        Lobby.Leave();
+        yield return 3f;
+        Log("left: " + Top());
+    }
+
+    // logs who destroys the NetworkManager (it must live for the whole game)
+    class NetWatch : MonoBehaviour
+    {
+        void OnDestroy() { if (Application.isPlaying) Debug.Log("[UiTest] NETWORK MANAGER DESTROYED\n" + System.Environment.StackTrace); }
+    }
+
+    // create a room (online when signed in, then LAN), start, play a little, leave - several times
+    static IEnumerable<object> Repeat()
+    {
+        float t0 = Time.realtimeSinceStartup;
+        while (!(MenuRoot.I != null && MenuRoot.I.Top is MainMenuScreen) && Time.realtimeSinceStartup - t0 < 40f)
+        {
+            var boot = MenuRoot.I != null ? MenuRoot.I.Top as BootScreen : null;
+            if (boot != null && Field<bool>(boot, "_ready")) boot.Continue();
+            var notice = MenuRoot.I != null ? MenuRoot.I.Top as NoticeScreen : null;
+            if (notice != null) Call(notice, "Accept");
+            yield return 0.5f;
+        }
+        var nm0 = Mirror.NetworkManager.singleton;
+        if (nm0 != null) nm0.gameObject.AddComponent<NetWatch>();
+        Log("main: " + Top() + " online " + Lobby.Online);
+        string fail = "";
+        System.Action<string> onFail = m => fail = m;
+        Lobby.Failed += onFail;
+        var rounds = new List<bool>();
+        if (Lobby.Online) { rounds.Add(false); rounds.Add(false); }
+        rounds.Add(true); rounds.Add(true);
+        int n = 0;
+        foreach (bool lan in rounds)
+        {
+            n++;
+            fail = "";
+            RoomSettings.Mode = "TDM"; RoomSettings.MaxHumans = 10; RoomSettings.Sector = "Trenches"; RoomSettings.Bots = true; RoomSettings.MapIndex = 0;
+            RoomSettings.RoomName = "Test Room " + n; RoomSettings.Password = "";
+            if (string.IsNullOrWhiteSpace(RoomSettings.PlayerName)) RoomSettings.PlayerName = "Tester";
+            var play = MenuRoot.I.Push<PlayScreen>();
+            yield return 0.8f;
+            SetStatic(typeof(PlayScreen), "_lan", lan);
+            Call(play, "Create");
+            t0 = Time.realtimeSinceStartup;
+            bool sawLoading = false;
+            while (!(MenuRoot.I.Top is LobbyScreen) && fail == "" && Time.realtimeSinceStartup - t0 < 25f)
+            {
+                if (MenuRoot.I.Top is LoadingScreen && !sawLoading) { sawLoading = true; yield return 0.6f; Shot("rp_" + n + "_making"); }
+                yield return 0.25f;
+            }
+            Log("round " + n + " loading screen while making: " + sawLoading);
+            Log("round " + n + (lan ? " LAN" : " online") + ": " + Top() + " inRoom " + RoomFlow.InRoom + (fail != "" ? " FAILED: " + fail : "")
+                + " network " + (Mirror.NetworkManager.singleton != null));
+            if (!(MenuRoot.I.Top is LobbyScreen))
+            {
+                Lobby.Leave();
+                yield return 4f;
+                while (MenuRoot.I != null && MenuRoot.I.Top != null && !(MenuRoot.I.Top is MainMenuScreen)) MenuRoot.I.Pop();
+                yield return 1f;
+                continue;
+            }
+            RoomFlow.StartMatch(1f);
+            t0 = Time.realtimeSinceStartup;
+            while ((Mirror.NetworkClient.localPlayer == null || MenuRoot.Covers) && Time.realtimeSinceStartup - t0 < 150f) yield return 0.25f;
+            Log("round " + n + " in match: player " + (Mirror.NetworkClient.localPlayer != null) + " after " + (Time.realtimeSinceStartup - t0).ToString("0") + " s, top " + Top()
+                + " phase " + MatchIntro.PhaseName + " captured " + GameInput.Captured);
+            yield return 1.5f;
+            Log("round " + n + " start: phase " + MatchIntro.PhaseName + " left " + Match.PhaseLeft.ToString("0.0") + " grey " + MatchIntro.Grey.ToString("0.00") + " board shown " + MenuRoot.Covers);
+            Shot("rp_" + n + "_warmup");
+            if (n == 1)
+            {
+                // H in the warm-up: opens
+                bool ok = InMatchArmory.TryOpen();
+                yield return 1.5f;
+                Log("H in warm-up: opened " + ok + " top " + Top());
+                Shot("rp_h_warmup");
+                InMatchArmory.CloseAll();
+                yield return 0.5f;
+                Log("after close: top " + Top() + " captured " + GameInput.Captured + " menuOpen " + GameInput.MenuOpen);
+            }
+            t0 = Time.realtimeSinceStartup;
+            while (Match.Phase == Match.WarmUp && Time.realtimeSinceStartup - t0 < 20f) yield return 0.2f;
+            yield return 3f;
+            Log("round " + n + " flyover: phase " + MatchIntro.PhaseName + " cinematic " + MatchIntro.Cinematic);
+            Shot("rp_" + n + "_flyover");
+            while (Match.Phase == Match.Flyover && Time.realtimeSinceStartup - t0 < 40f) yield return 0.1f;
+            yield return 0.6f;
+            Log("round " + n + " count: phase " + MatchIntro.PhaseName + " left " + Match.PhaseLeft.ToString("0.0"));
+            Shot("rp_" + n + "_count");
+            while (!Match.Live && Time.realtimeSinceStartup - t0 < 45f) yield return 0.1f;
+            yield return 0.4f;
+            Log("round " + n + " GO: phase " + MatchIntro.PhaseName + " grey " + MatchIntro.Grey.ToString("0.00") + " remaining " + Match.Remaining.ToString("0"));
+            Shot("rp_" + n + "_go");
+            yield return 2.5f;
+            Log("round " + n + " live: grey " + MatchIntro.Grey.ToString("0.00") + " remaining " + Match.Remaining.ToString("0"));
+            Shot("rp_" + n + "_live");
+            if (n == 1)
+            {
+                var me = Mirror.NetworkClient.localPlayer;
+                var h = me.GetComponent<Health>(); var wc = me.GetComponent<WeaponController>();
+                bool alive = InMatchArmory.TryOpen();
+                Log("H alive, never died: opened " + alive + " (want False)");
+                if (alive) InMatchArmory.CloseAll();
+                h.ServerTakeDamage(1000f, null);
+                yield return 1f;
+                bool dead = InMatchArmory.TryOpen();
+                yield return 1.5f;
+                Log("H 1 s after death: opened " + dead + " top " + Top() + " dead " + h.IsDead);
+                Shot("rp_h_dead");
+                var cat = WeaponCatalog.I;
+                int pick = 3 % cat.primaries.Length;
+                if (MenuRoot.I.Top is ArmoryScreen arm)
+                {
+                    Call(arm, "ViewGun", cat.primaries[pick]);
+                    yield return 0.6f;
+                    Call(arm, "Equip");
+                    yield return 0.6f;
+                    Call(arm, "Modify");
+                    yield return 1.5f;
+                    var gs = MenuRoot.I.Top;
+                    Log("modify: top " + Top());
+                    Call(gs, "PickSlot", 0, false);
+                    yield return 0.5f;
+                    var opts = Field<List<W.Row>>(gs, "_opts");
+                    if (opts.Count > 1) opts[1].sel.onClick();
+                    yield return 0.6f;
+                    Call(gs, "Save");
+                    yield return 0.5f;
+                    Shot("rp_h_gunsmith");
+                    yield return 0.4f;
+                }
+                InMatchArmory.CloseAll();
+                yield return 4f;
+                Log("after respawn: dead " + h.IsDead + " primary " + (wc.Loadout != null && wc.Loadout.Length > 0 && wc.Loadout[0] != null ? wc.Loadout[0].displayName : "-")
+                    + " (want " + cat.primaries[pick].displayName + ") mods " + System.Array.FindAll(wc.ModsFor(0), x => x != null).Length + " captured " + GameInput.Captured);
+                yield return 1.5f;
+                bool late = InMatchArmory.TryOpen();
+                Log("H 6.5 s after death: opened " + late + " (want False)");
+                yield return 0.3f;
+                Shot("rp_h_late");
+                if (late) InMatchArmory.CloseAll();
+            }
+            yield return 0.5f;
+            EosLobbyHUD.LeaveMatch();
+            t0 = Time.realtimeSinceStartup;
+            while (!(MenuRoot.I != null && MenuRoot.I.Top is MainMenuScreen && !Mirror.NetworkClient.active && !Mirror.NetworkServer.active) && Time.realtimeSinceStartup - t0 < 30f) yield return 0.25f;
+            yield return 2f;
+            Log("round " + n + " left: " + Top() + " scene " + UnityEngine.SceneManagement.SceneManager.GetActiveScene().name
+                + " network " + (Mirror.NetworkManager.singleton != null) + " server " + Mirror.NetworkServer.active + " client " + Mirror.NetworkClient.active + " inRoom " + RoomFlow.InRoom);
+        }
+        Lobby.Failed -= onFail;
     }
 
     // the booth soldier at four turns, aiming and at low ready: Library/MansLandCmd/pose_<low>_<yaw>.png

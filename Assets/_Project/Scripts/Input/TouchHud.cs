@@ -158,7 +158,7 @@ public class TouchHud : MonoBehaviour
 
     static bool InMatch()
     {
-        if (!GameInput.Captured || GameInput.MenuOpen || MenuRoot.Covers) return false;
+        if (!GameInput.Captured || GameInput.MenuOpen || MenuRoot.Covers || MatchIntro.Cinematic) return false;
         var lp = NetworkClient.localPlayer;
         if (lp == null) return false;
         var h = lp.GetComponent<Health>();

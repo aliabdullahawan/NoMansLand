@@ -16,7 +16,7 @@ public class TouchLayoutScreen : MenuScreen
     {
         { "move", "MOVE STICK" }, { "fire_r", "FIRE (RIGHT)" }, { "fire_l", "FIRE (LEFT)" }, { "aim", "AIM" }, { "jump", "JUMP" },
         { "crouch", "CROUCH" }, { "reload", "RELOAD" }, { "nade", "THROW GRENADE" }, { "nade_next", "NEXT GRENADE" }, { "use", "USE / DOORS" },
-        { "swap", "SWAP WEAPON" }, { "sprint", "SPRINT" }, { "weapons", "WEAPON MENU" }, { "gunsmith", "GUNSMITH" }, { "map", "MAP / DEPLOY" },
+        { "swap", "SWAP WEAPON" }, { "sprint", "SPRINT" }, { "weapons", "ARMORY" }, 
         { "board", "SCOREBOARD (HOLD)" }, { "pause", "MENU" },
     };
 

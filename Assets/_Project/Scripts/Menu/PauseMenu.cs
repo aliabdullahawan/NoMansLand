@@ -5,7 +5,7 @@ using UnityEngine;
 public class PauseMenu : MonoBehaviour
 {
     static PauseMenu _i;
-    static int _skip = -1;
+    static int _skip = -1, _covered = -9;
     public static bool IsOpen { get; private set; }
 
     /// <summary>A sub-menu closed itself with Esc this frame: don't open the pause menu with the same press.</summary>
@@ -24,8 +24,11 @@ public class PauseMenu : MonoBehaviour
     {
         if (!NetworkClient.isConnected || NetworkClient.localPlayer == null) { if (IsOpen) Close(); return; }
         if (IsOpen || GameInput.Rebinding || _skip == Time.frameCount) return;      // open: the pause screen handles Esc / Start
+        // another screen is up (map, armory) or closed with this very press: Esc / Start belonged to it
+        if (MenuRoot.Covers) { _covered = Time.frameCount; return; }
+        if (Time.frameCount - _covered <= 1) return;
         if (!GameInput.Pressed(Act.Pause)) return;
-        if (GunsmithMenu.IsOpen || DeployMenu.IsOpen || Dialog.IsOpen) return;
+        if (DeployMenu.IsOpen || Dialog.IsOpen) return;
         Open();
     }
 

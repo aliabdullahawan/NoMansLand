@@ -48,6 +48,9 @@ public class ArmoryScreen : MenuScreen
 
     /// <summary>The tab the Armory opens on (0 soldier, 1 weapons).</summary>
     public static int StartTab;
+    /// <summary>Opened in a match with [H] (InMatchArmory): only the WEAPONS tab, picks go to your soldier at once.</summary>
+    public static bool InMatch => Mirror.NetworkClient.isConnected && MenuFlow.IsMap(UnityEngine.SceneManagement.SceneManager.GetActiveScene().path);
+    bool _match;
     W.Tabs _tabs;
     RectTransform _soldierPage, _weaponPage;
     // weapons tab
@@ -63,8 +66,10 @@ public class ArmoryScreen : MenuScreen
 
     protected override void Build()
     {
+        _match = InMatch;
+        if (_match) StartTab = 1;
         MenuStage.Show(MenuStage.View.Armory);
-        Ui.Backdrop(Full, 0.94f);
+        Ui.Backdrop(Full, _match ? 0.86f : 0.94f);
         R.SetAsLastSibling();
         Ui.Header(R, "ARMORY", Back);
         _tabs = W.TabBar(R, new[] { "SOLDIER", "WEAPONS" }, 1276, 40, 548, 52);
@@ -126,7 +131,7 @@ public class ArmoryScreen : MenuScreen
         _note.textWrappingMode = TextWrappingModes.Normal;
         Ui.At(_note.rectTransform, 16, 718, 516, 44);
         _note.gameObject.AddComponent<Ticker>().tick = () =>
-            _note.text = "Change attachments in the WEAPONS tab (MODIFY), or in a match with the gunsmith (" + GameInput.Prompt(Act.Gunsmith).ToUpperInvariant() + "). Your build is kept for each gun.";
+            _note.text = "Change attachments in the WEAPONS tab (MODIFY), or in a match in the armory (" + GameInput.Prompt(Act.WeaponMenu).ToUpperInvariant() + ", in the first seconds after you die). Your build is kept for each gun.";
 
         W.HintBar(R, 4).Add("<Keyboard>/escape", "<Gamepad>/buttonEast", "BACK")
                        .Add("<Keyboard>/f", "<Gamepad>/rightStickPress", "FACE FRONT", () => { if (_booth != null) _booth.Face(); });
@@ -143,6 +148,15 @@ public class ArmoryScreen : MenuScreen
         BuildWeapons();
         _tabs.Set(Mathf.Clamp(StartTab, 0, 1), false);
         StartTab = 0;
+        if (_match)
+        {
+            // in a match: no soldier change (your body is in the world); the game goes on behind this screen
+            _tabs.rt.gameObject.SetActive(false); lb.gameObject.SetActive(false); rb.gameObject.SetActive(false);
+            var live = Ui.Label(R, "", 18f, Ui.Medium, Ui.Warn, TextAlignmentOptions.MidlineRight);
+            live.characterSpacing = 2f;
+            Ui.At(live.rectTransform, 1100, 50, 724, 32);
+            live.gameObject.AddComponent<Ticker>().tick = () => live.text = InMatchArmory.StatusText;
+        }
         ShowTab(_tabs.Current);
     }
 
@@ -171,6 +185,7 @@ public class ArmoryScreen : MenuScreen
         if (list == null || v < 0 || v >= list.Length) return;
         if (side) { RoomSettings.SidearmIndex = v; try { PlayerPrefs.SetInt("sidearmGun", v); } catch { } }
         else { RoomSettings.PrimaryIndex = v; try { PlayerPrefs.SetInt("primaryGun", v); } catch { } }
+        if (_match) InMatchArmory.Equip(side, v);
         try { PlayerPrefs.Save(); } catch { }
         _showSide = side;
         MenuStage.SoldierChanged();
@@ -226,8 +241,8 @@ public class ArmoryScreen : MenuScreen
         base.Update();
         if (Dialog.IsOpen || Popup.IsOpen || W.Typing || Root.Top != this) return;
         var kb = Keyboard.current; var gp = Gamepad.current;
-        if ((gp != null && gp.leftShoulder.wasPressedThisFrame) || (kb != null && kb.qKey.wasPressedThisFrame)) { _tabs.Step(-1); return; }
-        if ((gp != null && gp.rightShoulder.wasPressedThisFrame) || (kb != null && kb.eKey.wasPressedThisFrame)) { _tabs.Step(1); return; }
+        if (!_match && ((gp != null && gp.leftShoulder.wasPressedThisFrame) || (kb != null && kb.qKey.wasPressedThisFrame))) { _tabs.Step(-1); return; }
+        if (!_match && ((gp != null && gp.rightShoulder.wasPressedThisFrame) || (kb != null && kb.eKey.wasPressedThisFrame))) { _tabs.Step(1); return; }
         if (_tabs.Current == 1)
         {
             if (_gunView != null && _gunView.texture != GunBooth.Texture) _gunView.texture = GunBooth.Texture;

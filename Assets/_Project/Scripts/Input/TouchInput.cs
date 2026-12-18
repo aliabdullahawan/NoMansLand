@@ -45,13 +45,12 @@ public class TouchInput : MonoBehaviour
         D("nade", "THROW", Act.Grenade, 0.715f, 0.26f, 90f),
         D("nade_next", "NADE", Act.NextGrenade, 0.665f, 0.12f, 66f),
         D("use", "USE", Act.Interact, 0.62f, 0.50f, 84f),
-        D("swap", "SWAP", Act.NextWeapon, 0.5f, 0.09f, 92f),
+        D("swap", "SWAP", Act.NextWeapon, 0.305f, 0.11f, 88f),         // the bottom middle is the HUD (health, gun, grenades)
         D("sprint", "SPRINT", Act.Sprint, 0.14f, 0.62f, 80f),
-        D("weapons", "WEAPONS", Act.WeaponMenu, 0.33f, 0.93f, 66f),
-        D("gunsmith", "GUNSMITH", Act.Gunsmith, 0.39f, 0.93f, 66f),
-        D("map", "MAP", Act.Deploy, 0.61f, 0.93f, 66f),
-        D("board", "SCORE", Act.Pause, 0.67f, 0.93f, 66f),          // held: scoreboard (act unused)
-        D("pause", "MENU", Act.Pause, 0.965f, 0.92f, 66f),
+        // the top left row (top right is the mini-map: a tap on it opens the map)
+        D("pause", "MENU", Act.Pause, 0.035f, 0.91f, 66f),
+        D("weapons", "ARMORY", Act.WeaponMenu, 0.095f, 0.91f, 66f),
+        D("board", "SCORE", Act.Pause, 0.155f, 0.91f, 66f),          // held: scoreboard (act unused)
     };
 
     public static int IndexOf(string id) { for (int i = 0; i < Defs.Length; i++) if (Defs[i].id == id) return i; return -1; }
@@ -255,6 +254,7 @@ public class TouchInput : MonoBehaviour
             if (d <= r && d < bestD) { bestD = d; best = i; }
         }
         if (best >= 0) return best;
+        if (MiniMap.Shown && MiniMap.ScreenRect.Contains(p)) { MiniMap.TapRequested = true; return -2; }     // the mini-map: open the map
         var safe = Screen.safeArea;
         float x = (p.x - safe.xMin) / Mathf.Max(1f, safe.width), y = (p.y - safe.yMin) / Mathf.Max(1f, safe.height);
         if (s.touchFloatingStick && x < 0.42f && y < 0.75f && !TouchHud.Hidden(0)) return -3;
