@@ -314,7 +314,7 @@ public class Weather : MonoBehaviour
         Drive(_rain, inMap && !global::Underwater.Active ? RainAmount : 0f, ear);
         Drive(_snow, inMap && !global::Underwater.Active ? SnowAmount : 0f, ear);
         UpdateLightning(inMap && sky == "Storm", ear, cat);
-        if (inMap) ApplyFog(tod);
+        if (inMap) { ApplyFog(tod); SettingsApply.Fog(); }     // the view distance setting caps it
     }
 
     // a new match: pick another rain look

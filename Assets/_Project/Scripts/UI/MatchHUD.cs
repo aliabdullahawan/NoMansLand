@@ -10,6 +10,8 @@ public class MatchHUD : MonoBehaviour
     float _rosterUntil;
     struct Line { public string text; public float until; }
     readonly System.Collections.Generic.List<Line> _feed = new System.Collections.Generic.List<Line>();
+    /// <summary>Settings > Game: kill feed lines.</summary>
+    public static bool ShowFeed = true;
     GUIStyle _line;
 
     /// <summary>The last point / sector news ("RED captured B") and when it came.</summary>
@@ -76,6 +78,7 @@ public class MatchHUD : MonoBehaviour
 
     void OnGUI()
     {
+        if (MenuRoot.Covers) return;     // a menu screen (loading, waiting room, pause) is on top
         if (!NetworkClient.isConnected) return; // nothing to show in the menu
 
         if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Tab) _showBoard = true;
@@ -94,6 +97,7 @@ public class MatchHUD : MonoBehaviour
         float lh = _line.fontSize * 1.5f, y = Screen.height * 0.05f;
         foreach (var l in _feed)
         {
+            if (!ShowFeed) break;
             var r = new Rect(Screen.width - 620f, y, 605f, lh);
             float a = Mathf.Clamp01(l.until - Time.time);
             GUI.color = new Color(0f, 0f, 0f, a * 0.8f); GUI.Label(new Rect(r.x + 1.5f, r.y + 1.5f, r.width, r.height), l.text, _line);
@@ -103,7 +107,8 @@ public class MatchHUD : MonoBehaviour
         GUI.color = Color.white;
 
         if (DeployMenu.IsOpen) return;
-        if (_showBoard || Match.Over || Time.time < _rosterUntil) DrawBoard(_showBoard || Match.Over);
+        bool board = _showBoard || TouchInput.BoardHeld;           // Tab, or the SCORE touch button held
+        if (board || Match.Over || Time.time < _rosterUntil) DrawBoard(board || Match.Over);
     }
 
     // Two columns, RED | BLUE, with every player and bot. Header shows head counts.

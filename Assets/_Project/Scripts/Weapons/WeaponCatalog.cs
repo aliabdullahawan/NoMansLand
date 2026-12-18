@@ -64,6 +64,17 @@ public class WeaponCatalog : ScriptableObject
         }
     }
 
+    /// <summary>Every soldier a player can pick (Armory): RED's three, then BLUE's three. Any of them can fight on either side.</summary>
+    public int SoldierCount => (team0Soldiers != null ? team0Soldiers.Length : 0) + (team1Soldiers != null ? team1Soldiers.Length : 0);
+    public GameObject SoldierAt(int i)
+    {
+        int a = team0Soldiers != null ? team0Soldiers.Length : 0;
+        if (i < 0) return null;
+        if (i < a) return team0Soldiers[i];
+        i -= a;
+        return team1Soldiers != null && i < team1Soldiers.Length ? team1Soldiers[i] : null;
+    }
+
     public GameObject Soldier(int team, uint seed)
     {
         var list = team == 1 ? team1Soldiers : team0Soldiers;

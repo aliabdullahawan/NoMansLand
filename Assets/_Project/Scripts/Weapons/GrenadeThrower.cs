@@ -137,36 +137,47 @@ public class GrenadeThrower : NetworkBehaviour
         if (!isLocalPlayer) return;
         bool dead = _health != null && _health.IsDead;
         if (dead != _wasDead) { _wasDead = dead; GrenadeFX.ResetLocal(); }
-        var kb = Keyboard.current; var mouse = Mouse.current;
-        if (dead || Cursor.lockState != CursorLockMode.Locked || PlayerMotor.TestNoInput)
+        if (dead || !GameInput.Live)
         {
             if (dead) { Active = false; }
             Charging = false; Charge = 0f; ShowArc(false);
             return;
         }
 
-        if (kb != null)
         {
-            int key = kb.digit4Key.wasPressedThisFrame ? 0 : kb.digit5Key.wasPressedThisFrame ? 1 : kb.digit6Key.wasPressedThisFrame ? 2
-                    : kb.digit7Key.wasPressedThisFrame ? 3 : kb.digit8Key.wasPressedThisFrame ? 4 : -1;
+            // a key per type (4..8), "Ready Grenade" takes the selected type out, "Next Grenade Type" steps through the ones you carry
+            int key = GameInput.Pressed(Act.Frag) ? (int)GrenadeType.Frag : GameInput.Pressed(Act.Flash) ? (int)GrenadeType.Flash
+                    : GameInput.Pressed(Act.Stun) ? (int)GrenadeType.Stun : GameInput.Pressed(Act.Smoke) ? (int)GrenadeType.Smoke
+                    : GameInput.Pressed(Act.Molotov) ? (int)GrenadeType.Molotov : -1;
+            if (key < 0 && GameInput.Pressed(Act.Grenade))
+            {
+                if (Active) Equip(false);
+                else key = CountOf(Selected) > 0 ? (int)Selected : NextCarried((int)Selected);
+                if (key < 0) key = -2;
+            }
+            if (GameInput.Pressed(Act.NextGrenade))
+            {
+                int n = NextCarried((int)Selected);
+                if (n >= 0) { bool was = Active; if (was) Equip(false); Selected = (GrenadeType)n; if (was) Equip(true); }
+            }
             if (key >= 0)
             {
                 var t = (GrenadeType)key;
                 if (Active && Selected == t) Equip(false);
                 else if (CountOf(t) > 0) { if (Active) Equip(false); Selected = t; Equip(true); }
             }
-            if (Active && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame)) Equip(false);
+            if (Active && (GameInput.Pressed(Act.Primary) || GameInput.Pressed(Act.Sidearm) || GameInput.Pressed(Act.NextWeapon))) Equip(false);
         }
 
         if (!Active) { ShowArc(false); return; }
         if (Time.time - ThrownAt < 0.45f) { ShowArc(false); return; }   // follow-through
         if (CountOf(Selected) <= 0) { Equip(false); return; }
 
-        if (mouse != null && mouse.leftButton.isPressed)
+        if (GameInput.Held(Act.Fire))
         {
             Charging = true;
             Charge = Mathf.Clamp01(Charge + Time.deltaTime / ChargeTime);
-            if (mouse.rightButton.wasPressedThisFrame) { Charging = false; Charge = 0f; ShowArc(false); return; } // cancel
+            if (GameInput.Pressed(Act.Aim)) { Charging = false; Charge = 0f; ShowArc(false); return; } // cancel
             Aim(out Vector3 o, out Vector3 v);
             DrawArc(o, v);
         }
@@ -184,6 +195,14 @@ public class GrenadeThrower : NetworkBehaviour
     }
 
     void Unequip() => Equip(false);
+
+    /// <summary>The next grenade type after 'from' that you still carry (-1: none).</summary>
+    int NextCarried(int from)
+    {
+        int n = System.Enum.GetValues(typeof(GrenadeType)).Length;
+        for (int i = 1; i <= n; i++) { int k = (from + i) % n; if (CountOf((GrenadeType)k) > 0) return k; }
+        return -1;
+    }
 
     /// <summary>Play test (local player): take a grenade of this type in hand, as keys 4-8 do, or put it away.</summary>
     public void TestHold(GrenadeType t, bool on)
@@ -337,6 +356,7 @@ public class GrenadeThrower : NetworkBehaviour
             GUI.color = Color.white;
         }
         if (_health != null && _health.IsDead) return;
+        if (MenuRoot.Covers) return;
         if (GameHUD.Visible) { ChargeBar(); return; }    // the HUD shows the grenade counts
         if (_st == null) _st = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.MiddleRight, richText = true };
         var sb = new System.Text.StringBuilder();

@@ -513,6 +513,8 @@ namespace EpicTransport
 
         internal static void Tick()
         {
+            // NoMansLand: after a script reload during play the static is gone; skip instead of an error every physics step
+            if (instance == null) return;
             if (instance.Platform != null)
             {
 #if EOSTRANSPORT_DEBUG

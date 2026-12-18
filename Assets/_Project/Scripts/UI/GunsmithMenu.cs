@@ -44,10 +44,9 @@ public class GunsmithMenu : MonoBehaviour
 
     void Update()
     {
-        var kb = Keyboard.current;
         if (!NetworkClient.isConnected) { if (_open) SetOpen(false); return; }
-        if (kb != null && kb.bKey.wasPressedThisFrame) SetOpen(!_open);
-        if (_open && kb != null && kb.escapeKey.wasPressedThisFrame) SetOpen(false);
+        if (GameInput.Pressed(Act.Gunsmith) && !GameInput.MenuOpen && !GameInput.Rebinding) SetOpen(!_open);
+        if (_open && GameInput.Pressed(Act.Pause)) { SetOpen(false); PauseMenu.SkipFrame(); }
         if (!_open) return;
         if (_wc == null) FindLocal();
         if (_wc == null) return;
@@ -153,6 +152,7 @@ public class GunsmithMenu : MonoBehaviour
 
     void OnGUI()
     {
+        if (MenuRoot.Covers) return;     // a menu screen (loading, waiting room, pause) is on top
         if (!_open || _wc == null) return;
         Styles();
         float W = Mathf.Min(Screen.width - 40f, 1280f), H = Mathf.Min(Screen.height - 40f, 760f);

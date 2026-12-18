@@ -16,7 +16,6 @@ public class PlayerLook : NetworkBehaviour
     [SerializeField] float _maxPitch = 85f;
 
     float _pitch;
-    PlayerControls _controls;
     WeaponController _wc;
 
     // Aim pitch in degrees, + = up. Owner: live value; everyone else: synced, so the soldier's gun and head follow.
@@ -30,7 +29,6 @@ public class PlayerLook : NetworkBehaviour
 
     void Awake()
     {
-        _controls = new PlayerControls();
     }
 
     void OnEnable()
@@ -48,17 +46,19 @@ public class PlayerLook : NetworkBehaviour
     {
         if (!isLocalPlayer) return;
 
-        // Esc frees the cursor (to use the Leave / weapon menus); Esc again re-captures it.
-        var kb = Keyboard.current;
-        if (kb != null && kb.escapeKey.wasPressedThisFrame)
-            LockCursor(Cursor.lockState != CursorLockMode.Locked);
-
+        // Esc / Start opens the pause menu (PauseMenu), which frees the cursor; closing it captures it again.
         if (GetComponent<Health>() != null && GetComponent<Health>().IsDead) return;
-        if (Cursor.lockState != CursorLockMode.Locked) return;
+        if (!GameInput.Captured) return;
+        // a phone: a mouse plugged in takes over (cursor locked); a touch on the screen gives the fingers back
+        if (TouchInput.On && !TouchInput.Simulate)
+        {
+            bool want = !TouchInput.Active;
+            if ((Cursor.lockState == CursorLockMode.Locked) != want) { Cursor.lockState = want ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = !want; }
+        }
 
         if (_wc == null) _wc = GetComponent<WeaponController>();
-        Vector2 mouseDelta = PlayerMotor.TestNoInput ? Vector2.zero
-                           : _controls.Player.Look.ReadValue<Vector2>() * _sensitivity * (_wc != null ? _wc.LookScale : 1f) * GrenadeFX.LookScale;
+        Vector2 mouseDelta = !GameInput.Live ? Vector2.zero
+                           : GameInput.LookCounts * _sensitivity * (_wc != null ? _wc.LookScale : 1f) * GrenadeFX.LookScale;
         float dt = Time.deltaTime;
 
         // 1) Aim climb: each kick is applied ONCE in total, spread over ~50 ms (frame-rate independent).
@@ -146,7 +146,6 @@ public class PlayerLook : NetworkBehaviour
 
     public override void OnStartLocalPlayer()
     {
-        _controls.Player.Enable();
         LockCursor(true);
         if (_camera != null) _camera.gameObject.SetActive(true);
         if (_body != null)
@@ -158,8 +157,11 @@ public class PlayerLook : NetworkBehaviour
 
     public static void LockCursor(bool locked)
     {
-        Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
-        Cursor.visible = !locked;
+        GameInput.Captured = locked;
+        // touch controls: nothing to lock (in the editor the mouse is the simulated finger and must move freely)
+        bool lockIt = locked && !TouchInput.Active && !TouchInput.Simulate;
+        Cursor.lockState = lockIt ? CursorLockMode.Locked : CursorLockMode.None;
+        Cursor.visible = !lockIt;
     }
 
     public override void OnStartClient()

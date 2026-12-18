@@ -8,6 +8,8 @@ using UnityEngine.InputSystem;
 public class DoorSystem : NetworkBehaviour
 {
     public static DoorSystem Instance;
+    /// <summary>The local player looks at a door in reach (the controller's Use button then does not reload).</summary>
+    public static bool Focused => Instance != null && Instance._focus != null;
 
     const float Reach = 3f;          // how far the player can use a door from the camera
     const float ServerReach = 5f;    // server-side sanity check from the player's body
@@ -75,15 +77,14 @@ public class DoorSystem : NetworkBehaviour
             _focus = hit.collider.GetComponentInParent<Door>();
         if (_focus == null) return;
 
-        var kb = Keyboard.current; var gp = Gamepad.current;
-        bool use = (kb != null && kb.eKey.wasPressedThisFrame) || (gp != null && gp.buttonNorth.wasPressedThisFrame);
-        if (use) CmdToggle(_focus.id);
+        if (GameInput.Live && GameInput.Pressed(Act.Interact)) CmdToggle(_focus.id);
     }
 
     void OnGUI()
     {
-        if (_focus == null) return;
-        string label = (_focus.IsOpen ? "[E] Close door" : "[E] Open door");
+        if (MenuRoot.Covers) return;     // a menu screen (loading, waiting room, pause) is on top
+        if (_focus == null || !GameInput.Live) return;
+        string label = "[" + GameInput.Prompt(Act.Interact) + "] " + (_focus.IsOpen ? "Close door" : "Open door");
         var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 18, fontStyle = FontStyle.Bold };
         var r = new Rect(Screen.width * 0.5f - 120f, Screen.height * 0.5f + 40f, 240f, 30f);
         GUI.color = new Color(0f, 0f, 0f, 0.6f); GUI.Label(new Rect(r.x + 1f, r.y + 1f, r.width, r.height), label, style);

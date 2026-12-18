@@ -42,6 +42,7 @@ public static partial class BattlePlayTest
         EditorSceneManager.OpenScene("Assets/_Project/Scenes/Boot.unity");
         SessionState.SetString(KRun, run); SessionState.SetInt(KErr, 0);
         Debug.Log("[Battle] begin " + run);
+        NoMenuForTests.Set(true);
         EditorApplication.isPlaying = true;
     }
 

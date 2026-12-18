@@ -65,6 +65,7 @@ public class EosLobbyHUD : MonoBehaviour
     // ---------- host: publish live team counts to the lobby so the browser can show them ----------
     void Update()
     {
+        if (MenuFlow.On) return;                 // the menus (Lobby) keep the room list up to date
         if (!NetworkServer.active || !EOSTransport.ConnectedToLobby) return;
         if (Time.unscaledTime < _nextTeamPush) return;
         _nextTeamPush = Time.unscaledTime + 2f;
@@ -77,7 +78,7 @@ public class EosLobbyHUD : MonoBehaviour
     }
 
     // Roster published to the lobby: "Ali,~Bot 1,~Bot 2|Sam,~Bot 3"  (RED|BLUE, "~" = bot)
-    static string BuildRoster()
+    internal static string BuildRoster()
     {
         var red = new List<string>(); var blue = new List<string>();
         foreach (var s in FindObjectsByType<PlayerScore>())
@@ -132,6 +133,7 @@ public class EosLobbyHUD : MonoBehaviour
 
     void OnGUI()
     {
+        if (MenuFlow.On) return;                 // replaced by the menus (Play, waiting room, pause)
         if (TransportSelector.KcpMode) return;
         GUI.enabled = Time.unscaledTime >= _lockUntil && !Mirror.NetworkServer.active;
         if (EOSManager.instance == null) return;
@@ -281,7 +283,7 @@ public class EosLobbyHUD : MonoBehaviour
     void DrawInMatch()
     {
         // Only draw while the cursor is free (Esc), so it never covers the game or eats clicks.
-        if (Cursor.lockState == CursorLockMode.Locked) return;
+        if (GameInput.Captured) return;
 
         GUILayout.BeginArea(new Rect(Screen.width - 300, 10, 290, 130), GUI.skin.box);
         string id = EOSTransport.ConnectedToLobby ? EOSTransport.ConnectedLobbyInfo.LobbyId : "-";
@@ -345,6 +347,14 @@ public class EosLobbyHUD : MonoBehaviour
             _status = "create failed: " + e.Message;
             Debug.LogError("[EosLobbyHUD] create failed: " + e);
         }
+    }
+
+    /// <summary>Leave the room or match (the host closes it for everyone).</summary>
+    public static void LeaveMatch()
+    {
+        if (MenuFlow.On) { Lobby.Leave(); return; }
+        if (_instance != null) _instance.Leave();
+        else { NetworkManager.singleton?.StopHost(); NetworkManager.singleton?.StopClient(); }
     }
 
     void Leave()

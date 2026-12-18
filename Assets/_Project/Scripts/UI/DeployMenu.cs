@@ -36,8 +36,7 @@ public class DeployMenu : MonoBehaviour
         if (!active) return;
         if (_pick >= 0 && !(_pick >= Match.BasePick ? Match.BaseOpen(Base, _me.Team) : Capture.CanDeploy(_pick, _me.Team))) _pick = -1;      // lost while the map was open
         if (_sent && Time.unscaledTime > _sentAt + 1.5f) _sent = false;          // the server did not take it: try again
-        var kb = Keyboard.current;
-        if (kb != null && kb.spaceKey.wasPressedThisFrame && !PlayerMotor.TestNoInput) Deploy();
+        if (GameInput.Pressed(Act.Deploy) && !PlayerMotor.TestNoInput && !GameInput.MenuOpen) Deploy();
     }
 
     float Elapsed => (float)(NetworkTime.time - _health.DiedAt);
@@ -81,6 +80,7 @@ public class DeployMenu : MonoBehaviour
 
     void OnGUI()
     {
+        if (MenuRoot.Covers) return;     // a menu screen (loading, waiting room, pause) is on top
         if (!Active) return;
         GUI.depth = -10;
         Styles();

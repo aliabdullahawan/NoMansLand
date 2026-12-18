@@ -46,7 +46,7 @@ public class KcpHUD : MonoBehaviour
     void OnGUI()
     {
         if (NetworkManager.singleton == null) return;
-        if (!TransportSelector.KcpMode) return;
+        if (!TransportSelector.KcpMode || MenuFlow.On) return;
 
         // in a match: one quiet line in the corner instead of the whole panel, and [H] / [J] do nothing
         if (NetworkServer.active || NetworkClient.active)

@@ -36,10 +36,14 @@ public class SoldierBody : MonoBehaviour
     public bool standalone;
     public int team;
     public int variant;
+    /// <summary>Standalone: a soldier picked in the Armory (WeaponCatalog.SoldierAt), -1 = by team and variant.</summary>
+    public int skin = -1;
     public WeaponData weapon;
     public Vector3 testVelocity;
     public float testPitch;
     public bool testCrouch, testDead;
+    /// <summary>Standalone (menus): 0 = gun at the shoulder, 1 = held low across the body at rest.</summary>
+    [Range(0f, 1f)] public float lowReady;
 
     [Header("First person (owner): body visible without the head, hands on the first-person gun")]
     public bool firstPerson;        // forced on (showcase); the owner is always first person
@@ -152,7 +156,9 @@ public class SoldierBody : MonoBehaviour
     {
         var cat = WeaponCatalog.I;
         if (cat == null) return;
-        var want = cat.Soldier(Team, Seed);
+        int picked = standalone ? skin : _score != null && _bot == null ? _score.Skin : -1;
+        var want = picked >= 0 ? cat.SoldierAt(picked) : null;
+        if (want == null) want = cat.Soldier(Team, Seed);
         if (want == null || want == _modelPrefab) return;
         if (_model != null) Destroy(_model);
         _modelPrefab = want;
@@ -447,7 +453,8 @@ public class SoldierBody : MonoBehaviour
         Vector3 headW = _root.TransformPoint(_headLocal);
         Vector3 aimW = _root.rotation * (aim * Vector3.forward);
         // first person: the spine barely bends to the aim (looking down shows the legs, not our own shoulders)
-        float bodyW = (FirstPerson ? 0.1f : 0.45f) * (1f - _sprint01 * 0.7f);
+        float low = standalone ? lowReady : 0f;
+        float bodyW = (FirstPerson ? 0.1f : 0.45f) * (1f - Mathf.Max(_sprint01, low) * 0.7f);
         _anim.SetLookAtWeight(alive * _ikWeight, bodyW, 0.85f, 0f, 0.55f);
         _anim.SetLookAtPosition(headW + aimW * 20f);
 
@@ -527,7 +534,9 @@ public class SoldierBody : MonoBehaviour
         }
         // sprint: rifle swung down and across the chest; reload: canted and lowered
         float r = Reloading ? Mathf.Clamp01(Mathf.Min((Time.time - _reloadStart) / 0.25f, (_reloadStart + _reloadDur - Time.time) / 0.25f)) : 0f;
-        Quaternion swing = Quaternion.Euler(32f * _sprint01 + 12f * r, -28f * _sprint01 - 8f * r, -12f * _sprint01 + 30f * r);
+        // low ready (menus): muzzle down in front of the body, the stock off the shoulder
+        float low = standalone ? lowReady : 0f;
+        Quaternion swing = Quaternion.Euler(32f * _sprint01 + 12f * r + 40f * low, -28f * _sprint01 - 8f * r - 22f * low, -12f * _sprint01 + 30f * r - 6f * low);
         pos = pivot + swing * (pos - pivot) + Vector3.down * (0.05f * r);
         rot = swing * rot;
         _gun.transform.localPosition = pos;

@@ -14,6 +14,8 @@ public class ViewModel : MonoBehaviour
 {
     public static readonly Vector3 HipRifle = new Vector3(0.13f, -0.175f, 0.30f);
     public static Vector3 HipPistol = new Vector3(0.085f, -0.15f, 0.31f);
+    /// <summary>Settings > Game > Weapon Bob (0..1).</summary>
+    public static float BobScale = 1f;
     /// <summary>Pistols: eye to the rear sight when aimed (irons / pistol dot). Close enough that the pistol reads
     /// clearly over the hands (about what BF / COD / Tarkov show), the arms bent a little.</summary>
     public static float PistolIronEye = 0.27f, PistolDotEye = 0.25f;
@@ -250,7 +252,7 @@ public class ViewModel : MonoBehaviour
         _wall = Mathf.MoveTowards(_wall, wallTarget, dt * 4f);
 
         // ---------- sway (mouse), bob (walking), sprint, reload, equip, grenade
-        Vector2 md = Mouse.current != null && Cursor.lockState == CursorLockMode.Locked ? Mouse.current.delta.ReadValue() : Vector2.zero;
+        Vector2 md = GameInput.Live ? GameInput.LookCounts : Vector2.zero;
         float swayK = Mathf.Lerp(1f, 0.15f, ads);
         Vector3 swayTarget = new Vector3(Mathf.Clamp(md.y * 0.05f, -4f, 4f), Mathf.Clamp(-md.x * 0.05f, -4f, 4f), Mathf.Clamp(-md.x * 0.08f, -6f, 6f)) * swayK;
         _swayRot = Vector3.SmoothDamp(_swayRot, swayTarget, ref _swayVel, 0.09f);
@@ -258,7 +260,7 @@ public class ViewModel : MonoBehaviour
         float speed01 = _motor != null ? _motor.Speed01 : 0f;
         bool grounded = _motor == null || _motor.IsGrounded;
         if (grounded) _bobPhase += dt * Mathf.Lerp(0f, sprint ? 13.5f : 9.5f, speed01);
-        float bobAmp = speed01 * (grounded ? 1f : 0.2f) * Mathf.Lerp(1f, 0.12f, ads) * (sprint ? 1.8f : 1f);
+        float bobAmp = BobScale * speed01 * (grounded ? 1f : 0.2f) * Mathf.Lerp(1f, 0.12f, ads) * (sprint ? 1.8f : 1f);
         Vector3 bob = new Vector3(Mathf.Sin(_bobPhase) * 0.011f, -Mathf.Abs(Mathf.Cos(_bobPhase)) * 0.009f, 0f) * bobAmp;
         Vector3 bobRot = new Vector3(Mathf.Abs(Mathf.Cos(_bobPhase)) * 1.2f, Mathf.Sin(_bobPhase) * 1.0f, Mathf.Sin(_bobPhase) * 1.6f) * bobAmp;
         // breathing when still
@@ -314,7 +316,7 @@ public class ViewModel : MonoBehaviour
         gt.localPosition = pos + (baseRot * pivot - rot * pivot);
 
         // sight picture (scope image / red dot), placed on the gun's eye point after the gun has moved this frame
-        bool canAim = !_wc.IsReloading && _grenadeW < 0.02f && _wall < 0.3f && Cursor.lockState == CursorLockMode.Locked;
+        bool canAim = !_wc.IsReloading && _grenadeW < 0.02f && _wall < 0.3f && GameInput.Captured;
         _scope.Show(canAim ? _gun.SightKind : ScopeOverlay.Kind.None, _wc.AdsBlend, _main, _main, _gun.Eye, _gun.LensRadius, _wc.AdsFov, _wc.DefaultFov,
                     _gun.SightWindow, _gun.SightAspect, _gun.Magnification > 2.4f ? ScopeFill : ScopeFill2x, _gun.TubeDepth, _gun.ThermalMode);
 

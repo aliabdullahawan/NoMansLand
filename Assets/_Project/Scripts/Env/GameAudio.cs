@@ -55,6 +55,7 @@ public static class GameAudio
             Check(_sys.createChannelGroup("Ambience", out _amb), "ambience");
             Check(_sys.createChannelGroup("UI", out _ui), "ui");
             _master.addGroup(_sfx); _master.addGroup(_amb); _master.addGroup(_ui);
+            _deafVol = 1f; _night.clearHandle();
             _sys.getSoftwareFormat(out _rate, out _, out _);
             if (_rate <= 0) _rate = 48000;
             var props = Outdoor;
@@ -63,6 +64,7 @@ public static class GameAudio
             UnityEngine.Object.DontDestroyOnLoad(go);
             _run = go.AddComponent<Runner>();
             _ok = true;
+            ApplyBusVolumes();
             _run.EnsureListener();
             Debug.Log("[Audio] FMOD " + Version() + " running at " + _rate + " Hz");
         }
@@ -86,6 +88,66 @@ public static class GameAudio
     }
 
     static FMOD.ChannelGroup Group(Bus b) => b == Bus.Ambience ? _amb : b == Bus.Ui ? _ui : _sfx;
+
+    // ------------------------------------------------------------------ player volume settings (Settings > Audio)
+    static float _vSfx = 1f, _vAmb = 1f, _vUi = 1f, _deafVol = 1f;
+    static FMOD.DSP _night;
+
+    /// <summary>Volumes of the three groups: combat and world sounds, ambience, interface (0..1).</summary>
+    public static void SetBusVolumes(float sfx, float ambience, float ui)
+    {
+        _vSfx = Mathf.Clamp01(sfx); _vAmb = Mathf.Clamp01(ambience); _vUi = Mathf.Clamp01(ui);
+        if (Fmod) ApplyBusVolumes();
+    }
+    public static float SfxVolume => _vSfx;
+    public static float UiVolume => _vUi;
+
+    static void ApplyBusVolumes()
+    {
+        _sfx.setVolume(_deafVol * _vSfx); _amb.setVolume(_deafVol * _vAmb); _ui.setVolume(_vUi);
+    }
+
+    /// <summary>Night mode: a compressor on everything, so shots and blasts are not much louder than footsteps.</summary>
+    public static void NightMode(bool on)
+    {
+        if (!Fmod) return;
+        if (!_night.hasHandle())
+        {
+            if (!on) return;
+            if (_sys.createDSPByType(FMOD.DSP_TYPE.COMPRESSOR, out _night) != FMOD.RESULT.OK) return;
+            _night.setParameterFloat((int)FMOD.DSP_COMPRESSOR.THRESHOLD, -24f);
+            _night.setParameterFloat((int)FMOD.DSP_COMPRESSOR.RATIO, 5f);
+            _night.setParameterFloat((int)FMOD.DSP_COMPRESSOR.ATTACK, 5f);
+            _night.setParameterFloat((int)FMOD.DSP_COMPRESSOR.RELEASE, 180f);
+            _night.setParameterFloat((int)FMOD.DSP_COMPRESSOR.GAINMAKEUP, 9f);
+            _master.addDSP(FMOD.CHANNELCONTROL_DSP_INDEX.TAIL, _night);
+        }
+        _night.setBypass(!on);
+    }
+
+    /// <summary>Sound output devices FMOD can play to (index 0 is the system default when it comes first).</summary>
+    public static string[] OutputDevices()
+    {
+        if (!Fmod) return new[] { "System Default" };
+        _sys.getNumDrivers(out int n);
+        var list = new string[Mathf.Max(1, n)];
+        list[0] = "System Default";
+        for (int i = 0; i < n; i++)
+        {
+            _sys.getDriverInfo(i, out string name, 256, out _, out _, out _, out _);
+            list[i] = i == 0 ? "System Default (" + name + ")" : name;
+        }
+        return list;
+    }
+
+    public static void SetOutputDevice(int index)
+    {
+        if (!Fmod) return;
+        _sys.getNumDrivers(out int n);
+        _sys.getDriver(out int cur);
+        index = Mathf.Clamp(index, 0, Mathf.Max(0, n - 1));
+        if (index != cur) _sys.setDriver(index);
+    }
 
     public static float MasterVolume
     {
@@ -254,8 +316,8 @@ public static class GameAudio
             d.setBypass(!_deafOn);
             SetEq(d, cut, 10f);
         }
-        float vol = Mathf.Lerp(1f, 0.3f, deaf) * Mathf.Lerp(1f, 0.7f, under);
-        _sfx.setVolume(vol); _amb.setVolume(vol);
+        _deafVol = Mathf.Lerp(1f, 0.3f, deaf) * Mathf.Lerp(1f, 0.7f, under);
+        ApplyBusVolumes();
     }
 
     /// <summary>2D sound that is never muffled (the ringing in the ears).</summary>

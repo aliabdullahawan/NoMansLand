@@ -32,6 +32,7 @@ public class DebugOverlay : MonoBehaviour
 
     void OnGUI()
     {
+        if (MenuRoot.Covers) return;     // a menu screen (loading, waiting room, pause) is on top
         if (!_show) return;
 
         int humans = 0, bots = 0;

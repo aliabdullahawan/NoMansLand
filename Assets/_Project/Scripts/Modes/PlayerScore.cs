@@ -13,6 +13,8 @@ public class PlayerScore : NetworkBehaviour
     [SyncVar] public int Deaths;
     [SyncVar(hook = nameof(OnTeamChanged))] public int Team;
     [SyncVar] public string DisplayName = "Player";
+    /// <summary>The soldier the player picked in the Armory (WeaponCatalog.SoldierAt); -1 = by team. Bots: -1.</summary>
+    [SyncVar] public int Skin = -1;
 
     /// <summary>Every combatant in the match, on every peer.</summary>
     public static readonly List<PlayerScore> All = new List<PlayerScore>();
@@ -39,6 +41,10 @@ public class PlayerScore : NetworkBehaviour
             Team = Mathf.Clamp(chosen, 0, 1);
         // a full side (5 of 10, 10 of 20, 16 of 32): the other one
         if (Humans(Team) >= RoomSettings.TeamSize && Humans(1 - Team) < RoomSettings.TeamSize) Team = 1 - Team;
+
+        Skin = -1;
+        if (connectionToClient != null && RoomAuthenticator.SkinChoice.TryGetValue(connectionToClient, out int skin))
+            Skin = WeaponCatalog.I != null && skin >= 0 && skin < WeaponCatalog.I.SoldierCount ? skin : -1;
 
         DisplayName = "P" + netId;
         if (connectionToClient != null &&

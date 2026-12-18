@@ -118,6 +118,7 @@ public class TimeOfDayApplier : MonoBehaviour
         RenderSettings.fogColor = p.fogColor;
         RenderSettings.fogStartDistance = p.fogStart;
         RenderSettings.fogEndDistance = p.fogEnd;
+        SettingsApply.Fog();               // ends before the far plane of the chosen view distance
 
         if (_volumes != null)
             for (int i = 0; i < _volumes.Length; i++)

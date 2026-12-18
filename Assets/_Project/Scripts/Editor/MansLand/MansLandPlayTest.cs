@@ -100,6 +100,7 @@ public static class MansLandPlayTest
         SessionState.SetInt(KTod, 0);
         SessionState.SetInt(KErr, 0);
         Debug.Log("[PlayTest] begin from " + boot);
+        NoMenuForTests.Set(true);
         EditorApplication.isPlaying = true;
     }
 

@@ -23,6 +23,9 @@ public static class RoomSettings
     public static string Password = "";
     public static int PreferredTeam = 0;
     public static string PlayerName = "";
+    /// <summary>The soldier picked in the Armory (WeaponCatalog.SoldierAt), -1 = the team's own soldiers.</summary>
+    public static int Skin = -1;
+    public const string KeyState = "state";            // "waiting" / "playing" (room list)
 
     // Must match WeaponController._primaries order on PF_Player.
     // Names of every primary in the weapon catalog (Resources/WeaponCatalog), in catalog order.
@@ -120,6 +123,7 @@ public static class RoomSettings
             new AttributeData { Key = KeyHasPassword, Value = !string.IsNullOrEmpty(Password) },
             new AttributeData { Key = KeyFog, Value = (long)UnityEngine.Mathf.Clamp(Fog, 0, 100) },
             new AttributeData { Key = KeyBotDifficulty, Value = DifficultyNames[UnityEngine.Mathf.Clamp(BotDifficulty, 0, 2)] },
+            new AttributeData { Key = KeyState, Value = RoomFlow.Active && !RoomFlow.Started ? "waiting" : "playing" },
         };
     }
 }

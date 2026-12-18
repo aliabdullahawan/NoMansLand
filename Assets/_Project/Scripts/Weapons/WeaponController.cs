@@ -400,16 +400,15 @@ public class WeaponController : NetworkBehaviour
                 _adsBlend = 0f;
                 if (_camera != null) _camera.fieldOfView = _defaultFov;
             }
-            if (nade && Cursor.lockState == CursorLockMode.Locked) HandleSwitch();
+            if (nade && GameInput.Captured) HandleSwitch();
             return;
         }
 
         // Cursor free = a menu is open; don't aim or fire while clicking UI.
-        if (Cursor.lockState != CursorLockMode.Locked) { if (_motor != null) _motor.SprintBlocked = false; return; }
+        if (!GameInput.Captured) { if (_motor != null) _motor.SprintBlocked = false; return; }
 
         // firing or aiming while sprinting: drop to a walk at once and shoot / aim (sprint resumes on release)
-        var m = Mouse.current;
-        if (_motor != null) _motor.SprintBlocked = TestHoldAds || (m != null && (m.leftButton.isPressed || m.rightButton.isPressed));
+        if (_motor != null) _motor.SprintBlocked = TestHoldAds || (GameInput.Live && (GameInput.Held(Act.Fire) || GameInput.AimHeld));
 
         HandleAds();
         if (PlayerMotor.TestNoInput) return;       // play test: no keys or clicks from other windows
@@ -422,7 +421,8 @@ public class WeaponController : NetworkBehaviour
     void HandleAds()
     {
         var st = CurrentStats;
-        bool wantAds = (TestHoldAds || (!PlayerMotor.TestNoInput && Mouse.current != null && Mouse.current.rightButton.isPressed))
+        if (_defaultFov != GameSettings.Data.fov && !_isAds) { _defaultFov = GameSettings.Data.fov; if (_camera != null && _adsBlend <= 0f) _camera.fieldOfView = _defaultFov; }
+        bool wantAds = (TestHoldAds || (GameInput.Live && GameInput.AimHeld))
                        && !_motor.IsSprinting
                        && !IsReloading;
 
@@ -443,13 +443,17 @@ public class WeaponController : NetworkBehaviour
         float zoom = Mathf.Max(1f, _defaultFov / Mathf.Max(1f, AdsFov));
         float full = PipScope ? Mathf.Pow(zoom, -AdsLookPower)
                               : Mathf.Tan(Mathf.Min(AdsFov, _defaultFov) * 0.5f * Mathf.Deg2Rad) / Mathf.Tan(_defaultFov * 0.5f * Mathf.Deg2Rad);
-        LookScale = Mathf.Lerp(1f, Mathf.Clamp(full, 0.08f, 1f), _adsBlend);
+        // and the player's own aim speed for this zoom (Settings: 1x for red dots and iron sights, 2x .. 8x for scopes)
+        float mine = GameSettings.AdsLook(PipScope ? zoom : 1f);
+        LookScale = Mathf.Lerp(1f, Mathf.Clamp(full, 0.08f, 1f) * mine, _adsBlend);
     }
 
     /// <summary>Mouse look multiplier for the current aim (1 at the hip).</summary>
     public float LookScale { get; private set; } = 1f;
     /// <summary>Scoped look speed = (1 / magnification) ^ this (1 = exact, lower = a little quicker at high zoom).</summary>
     public static float AdsLookPower = 0.9f;
+    /// <summary>Settings > Game: damage numbers over the target.</summary>
+    public static bool ShowDamageNumbers = true;
 
     /// <summary>Set each frame by the view model when the fitted sight is a magnified scope.</summary>
     [System.NonSerialized] public bool PipScope;
@@ -461,18 +465,17 @@ public class WeaponController : NetworkBehaviour
 
     void HandleSwitch()
     {
-        var kb = Keyboard.current;
-        if (kb == null) return;
-        if (kb.digit1Key.wasPressedThisFrame) CmdSwitch(0);
-        if (kb.digit2Key.wasPressedThisFrame) CmdSwitch(1);
-        var m = Mouse.current;
-        if (m != null && Mathf.Abs(m.scroll.ReadValue().y) > 0.5f && !(_nade != null && _nade.Active)) CmdSwitch(_current == 0 ? 1 : 0);
+        if (!GameInput.Live) return;
+        if (GameInput.Pressed(Act.Primary)) { CmdSwitch(0); GameInput.ResetToggles(true, false); }
+        if (GameInput.Pressed(Act.Sidearm)) { CmdSwitch(1); GameInput.ResetToggles(true, false); }
+        if (GameInput.Pressed(Act.NextWeapon) && !(_nade != null && _nade.Active)) { CmdSwitch(_current == 0 ? 1 : 0); GameInput.ResetToggles(true, false); }
     }
 
     void HandleReload()
     {
-        var kb = Keyboard.current;
-        if (kb == null || !kb.rKey.wasPressedThisFrame) return;
+        if (!GameInput.Live || !GameInput.Pressed(Act.Reload)) return;
+        // on a controller Reload and Use share a button: next to a door or zip line it uses, not reloads
+        if (GameInput.SameButton(Act.Reload, Act.Interact) && (DoorSystem.Focused || (_motor != null && _motor.CanUse))) return;
         if (CurrentReserve <= 0 || CurrentAmmo >= CurrentMagSize || IsReloading) return;   // nothing to load
         CmdReload();
     }
@@ -480,12 +483,9 @@ public class WeaponController : NetworkBehaviour
     void HandleFire()
     {
 
-        var mouse = Mouse.current;
-        if (mouse == null) return;
-
-        bool wantFire = CurrentWeapon.fireMode == FireMode.Auto
-            ? mouse.leftButton.isPressed
-            : mouse.leftButton.wasPressedThisFrame;
+        if (!GameInput.Live) return;
+        bool pressed = GameInput.Pressed(Act.Fire);
+        bool wantFire = CurrentWeapon.fireMode == FireMode.Auto ? GameInput.Held(Act.Fire) : pressed;
 
         if (!wantFire) return;
         if (Time.time < _nextFireTime) return;
@@ -493,8 +493,8 @@ public class WeaponController : NetworkBehaviour
         if (_motor.IsSprinting) return;
         if (CurrentAmmo <= 0)
         {
-            if (CurrentReserve > 0) { if (_autoReload) CmdReload(); }
-            else if (mouse.leftButton.wasPressedThisFrame) { CombatFX.DryFire(); _nextFireTime = Time.time + 0.25f; }   // empty: click
+            if (CurrentReserve > 0) { if (_autoReload && GameSettings.Data.autoReload) CmdReload(); }
+            else if (pressed) { CombatFX.DryFire(); _nextFireTime = Time.time + 0.25f; }   // empty: click
             return;
         }
 
@@ -516,6 +516,7 @@ public class WeaponController : NetworkBehaviour
         CombatFX.Shot(CurrentWeapon, CurrentStats, _vm != null ? _vm.Gun : null, _camPivot, origin, dir, true, true, transform, seed);
         if (_vm != null) _vm.OnFired();
         if (_body != null) _body.Shot();
+        GameInput.Rumble(0.18f + CurrentWeapon.damage * 0.004f, 0.45f, 0.06f);
     }
 
 
@@ -868,6 +869,7 @@ public class WeaponController : NetworkBehaviour
     void TargetShowPopup(NetworkConnectionToClient target, Vector3 worldPos, float damage, bool headshot)
     {
         if (_damagePopupPrefab == null) return;
+        if (!ShowDamageNumbers) return;
         var go = Instantiate(_damagePopupPrefab, worldPos + Vector3.up * _popupHeight, Quaternion.identity);
         go.GetComponent<DamagePopup>()?.Show(damage, headshot);
     }

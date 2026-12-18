@@ -19,9 +19,9 @@ public class WeaponMenuHUD : MonoBehaviour
 
     void Update()
     {
-        var kb = UnityEngine.InputSystem.Keyboard.current;
         if (!NetworkClient.isConnected) { _open = false; return; }
-        if (kb != null && kb.hKey.wasPressedThisFrame) SetOpen(!_open);
+        if (GameInput.Pressed(Act.WeaponMenu) && !GameInput.MenuOpen && !GameInput.Rebinding) SetOpen(!_open);
+        if (_open && GameInput.Pressed(Act.Pause)) { SetOpen(false); PauseMenu.SkipFrame(); }
         if (_open && GunsmithMenu.IsOpen) _open = false;
     }
 
@@ -39,6 +39,7 @@ public class WeaponMenuHUD : MonoBehaviour
 
     void OnGUI()
     {
+        if (MenuRoot.Covers) return;     // a menu screen (loading, waiting room, pause) is on top
         if (!_open) return;
 
         if (_wc == null)

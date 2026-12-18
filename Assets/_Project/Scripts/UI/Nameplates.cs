@@ -13,6 +13,8 @@ public class Nameplates : MonoBehaviour
     /// <summary>How far away names of friends and dots of enemies show, metres; how far from the middle of the view an
     /// enemy may be for his dot, degrees.</summary>
     public const float FriendRange = 120f, DotFull = 10f, DotRange = 15f, DotAngle = 15f;
+    /// <summary>Settings > Game: names over friends.</summary>
+    public static bool ShowFriendNames = true;
     const int Walls = ~((1 << 2) | (1 << CombatFX.ViewLayer));
 
     /// <summary>What was drawn in the last frame (play tests).</summary>
@@ -99,6 +101,7 @@ public class Nameplates : MonoBehaviour
 
     void OnGUI()
     {
+        if (MenuRoot.Covers) return;     // a menu screen (loading, waiting room, pause) is on top
         if (Event.current.type != EventType.Repaint) return;
         Names = Dots = 0;
         var cam = Camera.main;
@@ -124,7 +127,7 @@ public class Nameplates : MonoBehaviour
                 Dots++;
                 continue;
             }
-            if (p.z > FriendRange) continue;                     // 16 names across the whole island would only be clutter
+            if (p.z > FriendRange || !ShowFriendNames) continue;  // 16 names across the whole island would only be clutter
             string label = s.DisplayName + (s.IsBot && !s.DisplayName.StartsWith("Bot") ? " (bot)" : "");
             if (m.hp != null) label += "  " + Mathf.CeilToInt(m.hp.Current);
             var r = new Rect(p.x - 110f * px, Screen.height - p.y - 14f * px, 220f * px, 26f * px);

@@ -9,12 +9,10 @@ public class TransportSelector : MonoBehaviour
 {
     const string Tag = "[TRANSPORT] ";
 
-    static bool _kcpMode;
+    static bool _kcpMode, _applied;
     static int _port = 7900; // EOS P2P binds 7777-7876
     static string _address = "127.0.0.1";
     static TransportSelector _instance;
-
-    bool _applied;
 
     public static bool KcpMode { get { return _kcpMode; } }
     public static int Port => _port;      // the LAN (KCP) port in use
@@ -44,6 +42,7 @@ public class TransportSelector : MonoBehaviour
         _port = port;
         _address = address;
         _kcpMode = true;
+        _applied = false;      // a second LAN game may use another port
 
         if (_instance == null)
         {
@@ -112,6 +111,21 @@ public class TransportSelector : MonoBehaviour
         KcpTransport kcp = Transport.active as KcpTransport;
         if (kcp == null && NetworkManager.singleton != null) kcp = NetworkManager.singleton.GetComponent<KcpTransport>();
         if (kcp != null) kcp.ServerStop(); // closing twice is safe (socket?.Close)
+    }
+
+    /// <summary>Back to online play (Epic) after a LAN game.</summary>
+    public static void EnableEos()
+    {
+        if (!_kcpMode) return;
+        _kcpMode = false; _applied = false;
+        var manager = NetworkManager.singleton;
+        if (manager == null) return;
+        var eos = manager.GetComponent<EOSTransport>();
+        if (eos == null) return;
+        eos.enabled = true;
+        manager.transport = eos;
+        Transport.active = eos;
+        Debug.Log(Tag + "eos");
     }
 
     void Apply()

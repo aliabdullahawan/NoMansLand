@@ -41,8 +41,9 @@ public class Crosshair : MonoBehaviour
 
     void OnGUI()
     {
+        if (MenuRoot.Covers) return;     // a menu screen (loading, waiting room, pause) is on top
         if (Event.current.type != EventType.Repaint) return;
-        if (_weapons == null || Cursor.lockState != CursorLockMode.Locked) return;
+        if (_weapons == null || !GameInput.Captured) return;
         if (_health != null && _health.IsDead) return;
         if (_white == null) { _white = new Texture2D(1, 1); _white.SetPixel(0, 0, UnityEngine.Color.white); _white.Apply(); }
 

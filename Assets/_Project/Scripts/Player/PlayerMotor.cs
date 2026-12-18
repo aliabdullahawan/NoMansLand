@@ -30,7 +30,8 @@ public class PlayerMotor : NetworkBehaviour
     [SerializeField] LayerMask _groundMask = ~0;
 
     CharacterController _cc;
-    PlayerControls _controls;
+    /// <summary>Something to grab or ride is in reach (the controller's Use button then does not reload).</summary>
+    public bool CanUse => _zipHint != null || _zip != null;
     Health _health;
     Vector2 _moveInput;
     Vector3 _velocity;
@@ -89,7 +90,6 @@ public class PlayerMotor : NetworkBehaviour
     {
         _cc = GetComponent<CharacterController>();
         _health = GetComponent<Health>();
-        _controls = new PlayerControls();
     }
 
     void OnEnable()
@@ -99,31 +99,30 @@ public class PlayerMotor : NetworkBehaviour
 
     public override void OnStartLocalPlayer()
     {
-        _controls.Player.Enable();
-        _controls.Player.Jump.performed += OnJump;
-        _controls.Player.Sprint.performed += OnSprintStart;
-        _controls.Player.Sprint.canceled += OnSprintEnd;
-        _controls.Player.Crouch.performed += OnCrouchStart;
-        _controls.Player.Crouch.canceled += OnCrouchEnd;
     }
 
 
     void OnDisable()
     {
         if (!isLocalPlayer) return;
-        _controls.Player.Disable();
-        _controls.Player.Jump.performed -= OnJump;
-        _controls.Player.Sprint.performed -= OnSprintStart;
-        _controls.Player.Sprint.canceled -= OnSprintEnd;
-        _controls.Player.Crouch.performed -= OnCrouchStart;
-        _controls.Player.Crouch.canceled -= OnCrouchEnd;
     }
 
-    void OnJump(InputAction.CallbackContext _) { if (_zip != null) StopZip(true); else _jumpQueued = true; }
-    void OnSprintStart(InputAction.CallbackContext _) => _sprintHeld = true;
-    void OnSprintEnd(InputAction.CallbackContext _) => _sprintHeld = false;
-    void OnCrouchStart(InputAction.CallbackContext _) { if (isLocalPlayer && _zip == null) SetCrouch(true); }
-    void OnCrouchEnd(InputAction.CallbackContext _) { if (isLocalPlayer) SetCrouch(false); }
+    // Keys and buttons come from GameInput (rebindable, keyboard or controller). Crouch: hold or toggle (Settings).
+    void ReadInput()
+    {
+        bool live = GameInput.Live;
+        _moveInput = live ? GameInput.Move : Vector2.zero;
+        _sprintHeld = live && GameInput.SprintHeld;
+        if (!live) return;
+        if (GameInput.Pressed(Act.Jump)) { if (_zip != null) StopZip(true); else _jumpQueued = true; }
+        if (_zip != null) return;
+        if (GameSettings.Data.crouchToggle) { if (GameInput.Pressed(Act.Crouch)) SetCrouch(!_crouchLocal); }
+        else
+        {
+            if (GameInput.Pressed(Act.Crouch)) SetCrouch(true);
+            else if (GameInput.Released(Act.Crouch) && _crouchLocal) SetCrouch(false);
+        }
+    }
 
     [Command]
     void CmdSetCrouch(bool value)
@@ -143,7 +142,7 @@ public class PlayerMotor : NetworkBehaviour
     {
         if (!isLocalPlayer) return;
         if (IsDead) { if (_zip != null) StopZip(false); return; }
-        _moveInput = _controls.Player.Move.ReadValue<Vector2>();
+        ReadInput();
         if (TestNoInput) { _moveInput = TestMove; _sprintHeld = TestSprint; }
 
         if (UpdateZip()) return;
@@ -193,11 +192,9 @@ public class PlayerMotor : NetworkBehaviour
         if (shouldEnable != _inputEnabled)
         {
             _inputEnabled = shouldEnable;
-            if (shouldEnable) _controls.Player.Enable();
-            else
+            if (!shouldEnable)
             {
-                _controls.Player.Disable();
-                // Disabling the map drops the Crouch "canceled" event, so stand up and stop sprinting explicitly.
+                // dead or under test control: stand up and stop sprinting
                 _sprintHeld = false;
                 _jumpQueued = false;
                 if (IsCrouching) SetCrouch(false);
@@ -270,8 +267,7 @@ public class PlayerMotor : NetworkBehaviour
     static bool GrabPressed()
     {
         if (TestNoInput) return false;
-        var kb = Keyboard.current; var gp = Gamepad.current;
-        return (kb != null && kb.eKey.wasPressedThisFrame) || (gp != null && gp.buttonNorth.wasPressedThisFrame);
+        return GameInput.Live && GameInput.Pressed(Act.Interact);
     }
 
     // Returns true while riding (normal movement is skipped).
@@ -292,7 +288,7 @@ public class PlayerMotor : NetworkBehaviour
             return false;
         }
 
-        if (GrabPressed() || _controls.Player.Crouch.WasPressedThisFrame()) { StopZip(false); return false; }
+        if (GrabPressed() || (GameInput.Live && GameInput.Pressed(Act.Crouch))) { StopZip(false); return false; }
 
         float len = Mathf.Max(1f, _zip.Length);
         Vector3 along = (_zip.B - _zip.A).normalized * _zipDir;
@@ -330,7 +326,8 @@ public class PlayerMotor : NetworkBehaviour
 
     void OnGUI()
     {
-        if (!isLocalPlayer || IsDead || Cursor.lockState != CursorLockMode.Locked) return;
+        if (MenuRoot.Covers) return;     // a menu screen (loading, waiting room, pause) is on top
+        if (!isLocalPlayer || IsDead || !GameInput.Captured) return;
         string msg = _zip != null ? "[E] / [Space] let go" : _zipHint != null ? "[E] Zip line" : null;
         if (msg == null) return;
         var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.Max(14, Screen.height / 45), fontStyle = FontStyle.Bold };

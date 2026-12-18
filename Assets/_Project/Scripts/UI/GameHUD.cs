@@ -20,6 +20,12 @@ public class GameHUD : MonoBehaviour
 {
     /// <summary>True while the HUD is on screen (GrenadeThrower then leaves the grenade counts to it).</summary>
     public static bool Visible { get; private set; }
+    /// <summary>Settings > Game: frame counter in the corner.</summary>
+    public static bool ShowFps = false;      // FpsMeter draws the counter now (every screen)
+    /// <summary>HUD size (Settings > Game, 0.8 .. 1.2).</summary>
+    public static float Scale { get => _scale; set { _scale = Mathf.Clamp(value, 0.7f, 1.3f); foreach (var s in _scalers) if (s != null) s.referenceResolution = new Vector2(1920f, 1080f) / _scale; } }
+    static float _scale = 1f;
+    static readonly System.Collections.Generic.List<CanvasScaler> _scalers = new System.Collections.Generic.List<CanvasScaler>();
 
     static GameHUD _i;
 
@@ -192,9 +198,11 @@ public class GameHUD : MonoBehaviour
         c.sortingOrder = order;           // the scope overlay sits at -50, under the HUD
         var sc = go.GetComponent<CanvasScaler>();
         sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        sc.referenceResolution = new Vector2(1920f, 1080f);
+        sc.referenceResolution = new Vector2(1920f, 1080f) / _scale;
         sc.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
         sc.matchWidthOrHeight = 0.5f;
+        _scalers.RemoveAll(x => x == null);
+        if (name != "FpsCanvas") _scalers.Add(sc);
         return c;                         // no GraphicRaycaster: the HUD never takes clicks
     }
 
@@ -571,7 +579,7 @@ public class GameHUD : MonoBehaviour
         if (_fps == null) return;
         _fpsFrames++;
         _fpsTime += Time.unscaledDeltaTime;
-        bool on = !DebugOverlay.Shown;
+        bool on = !DebugOverlay.Shown && ShowFps;
         if (_fps.enabled != on) _fps.enabled = on;
         if (_fpsTime < 0.5f) return;
         int f = Mathf.RoundToInt(_fpsFrames / _fpsTime);
