@@ -18,7 +18,7 @@ public enum Act
 {
     Move, Look, Fire, Aim, Reload, Jump, Sprint, Crouch, Interact,
     Primary, Sidearm, NextWeapon, Grenade, NextGrenade, Frag, Smoke, Flash, Stun, Molotov,
-    Gunsmith, WeaponMenu, Deploy, Pause, Map
+    Gunsmith, WeaponMenu, Deploy, Pause, Map, Hands
 }
 
 public enum PadKind { None, Xbox, PlayStation, Generic }
@@ -46,12 +46,12 @@ public static class GameInput
     public static readonly Slot[] CombatSlots =
     {
         new Slot(Act.Fire, "Fire / Throw"), new Slot(Act.Aim, "Aim Down Sights / Cancel Throw"), new Slot(Act.Reload, "Reload"),
-        new Slot(Act.Primary, "Primary Weapon"), new Slot(Act.Sidearm, "Sidearm"), new Slot(Act.NextWeapon, "Switch Weapon"),
+        new Slot(Act.Primary, "Primary Weapon"), new Slot(Act.Sidearm, "Sidearm"), new Slot(Act.Hands, "Empty Hands"), new Slot(Act.NextWeapon, "Switch Weapon"),
         new Slot(Act.Grenade, "Ready Grenade"), new Slot(Act.NextGrenade, "Next Grenade Type"),
     };
     public static readonly Slot[] GearSlots =
     {
-        new Slot(Act.Frag, "Frag Grenade"), new Slot(Act.Flash, "Flashbang"), new Slot(Act.Stun, "Stun Grenade"),
+        new Slot(Act.Frag, "Frag Grenade"), new Slot(Act.Flash, "Flashbang"),
         new Slot(Act.Smoke, "Smoke Grenade"), new Slot(Act.Molotov, "Molotov"),
         new Slot(Act.WeaponMenu, "Armory (Weapons, Attachments)"), new Slot(Act.Map, "Map (Mark a Place)"), new Slot(Act.Deploy, "Deploy (Spawn Map)"),
     };
@@ -128,7 +128,7 @@ public static class GameInput
         Button(map, Act.NextGrenade, "<Keyboard>/t", "<Gamepad>/dpad/right");
         Button(map, Act.Frag, "<Keyboard>/4", "");
         Button(map, Act.Flash, "<Keyboard>/5", "");
-        Button(map, Act.Stun, "<Keyboard>/6", "");
+        Button(map, Act.Stun, "", "");          // the stun grenade was taken out (it was a second flashbang); kept so saved bindings line up
         Button(map, Act.Smoke, "<Keyboard>/7", "");
         Button(map, Act.Molotov, "<Keyboard>/8", "");
         Button(map, Act.Gunsmith, "<Keyboard>/b", "<Gamepad>/dpad/down");
@@ -136,6 +136,7 @@ public static class GameInput
         Button(map, Act.Deploy, "<Keyboard>/space", "<Gamepad>/buttonSouth");
         Button(map, Act.Pause, "<Keyboard>/escape", "<Gamepad>/start");
         Button(map, Act.Map, "<Keyboard>/m", "<Gamepad>/select");
+        Button(map, Act.Hands, "<Keyboard>/3", "");
 
         LoadBindings(GameSettings.Data.bindings);
         ApplyMask();
@@ -422,6 +423,7 @@ public static class GameInput
             case Act.WeaponMenu: return "Armory";
             case Act.Pause: return "Pause Menu";
             case Act.Map: return "Map";
+            case Act.Hands: return "Hands";
             case Act.Frag: return "Frag";
             case Act.Molotov: return "Molotov";
             default: return a.ToString();
@@ -460,10 +462,21 @@ public static class GameInput
     /// <summary>Short text for a binding: "R", "LMB", "Left Shift"; for a controller the button name of the pad in use.</summary>
     public static string Name(Act a, bool pad, int part = -1)
     {
+        // looked up every frame by HUD hints: reading an action's bindings makes garbage, so the text is kept
+        // until a binding changes (rebinding, reset, loading) or the controller kind changes
+        if (!_nameHooked) { _nameHooked = true; InputSystem.onActionChange += (o, c) => { if (c == InputActionChange.BoundControlsChanged) _names.Clear(); }; }
+        int key = ((int)a * 8 + (part + 1)) * 8 + (pad ? 1 + (int)Pad : 0);
+        if (_names.TryGetValue(key, out var cached)) return cached;
         string p = BindingPath(a, pad, part);
-        if (a == Act.NextWeapon && !pad && (p == "<Mouse>/scroll/up" || p == "<Mouse>/scroll/down")) return "MOUSE WHEEL";
-        return PathName(p, pad ? (Pad == PadKind.None ? PadKind.Xbox : Pad) : PadKind.None);
+        string s = a == Act.NextWeapon && !pad && (p == "<Mouse>/scroll/up" || p == "<Mouse>/scroll/down") ? "MOUSE WHEEL"
+                 : PathName(p, pad ? (Pad == PadKind.None ? PadKind.Xbox : Pad) : PadKind.None);
+        _names[key] = s;
+        return s;
     }
+    static readonly Dictionary<int, string> _names = new Dictionary<int, string>();
+    static bool _nameHooked;
+    /// <summary>Forget the cached button names (bindings were changed in a way Unity does not report).</summary>
+    public static void NamesChanged() => _names.Clear();
 
     /// <summary>Button prompt for the device in use (keyboard text or controller button).</summary>
     public static string Prompt(Act a) => TouchInput.Active && !UsingPad ? TouchInput.Label(a) : Name(a, UsingPad);
@@ -565,7 +578,7 @@ public static class GameInput
         op.OnComplete(o => Finish(act, true, done));
         op.OnCancel(o =>
         {
-            if (clear) act.ApplyBindingOverride(index, "");
+            if (clear) act.ApplyBindingOverride(index, ""); _names.Clear();
             Finish(act, clear, done);
         });
         _rebind = op;
@@ -576,6 +589,7 @@ public static class GameInput
     {
         var op = _rebind; _rebind = null;
         _rebindEnd = Time.frameCount;
+        _names.Clear();
         try { op?.Dispose(); } catch { }
         act.Enable();
         if (changed) { SaveBindings(); BindingsChanged?.Invoke(); }
@@ -596,7 +610,7 @@ public static class GameInput
         Init();
         foreach (var act in _a)
             for (int i = 0; i < act.bindings.Count; i++)
-                if (Has(act.bindings[i].groups, pad ? PadGroup : KeyboardGroup)) act.RemoveBindingOverride(i);
+                if (Has(act.bindings[i].groups, pad ? PadGroup : KeyboardGroup)) { act.RemoveBindingOverride(i); _names.Clear(); }
         SaveBindings();
         BindingsChanged?.Invoke();
     }
@@ -609,7 +623,7 @@ public static class GameInput
     {
         Init();
         CancelRebind();
-        _asset.RemoveAllBindingOverrides();
+        _asset.RemoveAllBindingOverrides(); _names.Clear();
         LoadBindings(json);
         SaveBindings();
         BindingsChanged?.Invoke();
@@ -624,6 +638,7 @@ public static class GameInput
     static void LoadBindings(string json)
     {
         if (string.IsNullOrEmpty(json)) return;
+        _names.Clear();
         try { _asset.LoadBindingOverridesFromJson(json); }
         catch (Exception e) { Debug.LogWarning("[GameInput] saved bindings could not be read: " + e.Message); }
     }

@@ -393,6 +393,14 @@ public class PlayScreen : MenuScreen
             return;
         }
         if (string.IsNullOrWhiteSpace(RoomSettings.PlayerName)) { MainMenuScreen.AskCallsign(Create); return; }
+        if (!_lan && !Lobby.Online)
+        {
+            // not signed in to the online service: say so (before, the button just did nothing) and offer the local network
+            Dialog.Ask("NOT SIGNED IN TO ONLINE PLAY",
+                "The game could not sign in to Epic Online Services, so an online room cannot be made right now. Check the internet connection and restart the game.\n\nYou can still make a room on the local network (LAN): players on the same Wi-Fi can join it, and bots fill the rest.",
+                "MAKE A LAN ROOM", () => { _lan = true; Create(); }, "BACK");
+            return;
+        }
         Lobby.Create(_lan);
         if (Lobby.Working) LoadingScreen.ForRoom(Root, "MAKING");
     }

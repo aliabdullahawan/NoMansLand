@@ -28,7 +28,10 @@ public class MiniMap : MonoBehaviour
     public const float Margin = 22f;
     public static bool Shown { get; private set; }
 
-    const float Metres = 150f;                 // across the mini-map
+    // across the mini-map: 50 m = 25 m all round you (the range of the fire dots and team-mate arrows); while you
+    // sprint it opens 30 % wider (65 m) so you see further ahead, and eases back when you slow down
+    const float Metres = 50f, MetresRun = 65f;
+    float _across = Metres;
     Canvas _canvas;
     RectTransform _frame, _mapRot, _me, _north, _worldPin;
     RawImage _map;
@@ -42,7 +45,7 @@ public class MiniMap : MonoBehaviour
     float _s;                                  // photo size in mini-map pixels
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { _i = null; ScreenRect = default; TapRequested = false; Shown = false; }
+    static void ResetStatics() { _i = null; ScreenRect = default; TapRequested = false; Shown = false; _fire.Clear(); }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Make()
@@ -128,20 +131,82 @@ public class MiniMap : MonoBehaviour
         var key = Ui.Label(_frame, "", 13f, Ui.Medium, Ui.Text3, TextAlignmentOptions.BottomRight, "Key");
         Ui.Pin(key.rectTransform, new Vector2(1f, 0f), new Vector2(-6f, 4f), new Vector2(120f, 16f));
         key.characterSpacing = 1.5f;
-        key.gameObject.AddComponent<Ticker>().tick = () => key.text = TouchInput.Active && !GameInput.UsingPad ? "TAP: MAP" : GameInput.Prompt(Act.Map).ToUpperInvariant() + "  MAP";
+        string keyWas = null;
+        key.gameObject.AddComponent<Ticker>().tick = () =>
+        {
+            string p = TouchInput.Active && !GameInput.UsingPad ? null : GameInput.Prompt(Act.Map);
+            if ((object)p == keyWas && key.text.Length > 0) return;          // same cached name: no new string
+            keyWas = p;
+            key.text = p == null ? "TAP: MAP" : p.ToUpperInvariant() + "  MAP";
+        };
         _canvas.enabled = false;
     }
 
+    /// <summary>Team mates on the maps (green, like the reference): arrows on the mini-map, dots on the big map.</summary>
+    public static readonly Color MateColor = new Color32(126, 226, 64, 255);
+    /// <summary>Mates closer than this show on the mini-map (as arrows that point where they look).</summary>
+    public const float MateRange = 25f;
+    readonly System.Collections.Generic.List<Image> _crosses = new System.Collections.Generic.List<Image>();
+
+    // enemies who fire within FireRange: a red dot where they fired from, fading out over FireShow seconds
+    public const float FireRange = 25f, FireShow = 2.5f;
+    public static readonly Color FireColor = new Color32(236, 62, 48, 255);
+    struct Fire { public Vector3 pos; public float t; public PlayerScore ps; }
+    static readonly System.Collections.Generic.Dictionary<uint, Fire> _fire = new System.Collections.Generic.Dictionary<uint, Fire>();
+    static readonly System.Collections.Generic.List<uint> _old = new System.Collections.Generic.List<uint>();
+    readonly System.Collections.Generic.List<Image> _foes = new System.Collections.Generic.List<Image>();
+
+    /// <summary>Every client: someone (player or bot) fired a shot or a launcher round.</summary>
+    public static void Fired(NetworkBehaviour who)
+    {
+        if (who == null) return;
+        var ps = who.GetComponent<PlayerScore>();
+        if (ps == null) return;
+        _fire[who.netId] = new Fire { pos = who.transform.position, t = Time.time, ps = ps };
+    }
+
+    Image Foe(int i)
+    {
+        while (_foes.Count <= i)
+        {
+            var d = Ui.Img(_mark.transform.parent, new Color(0f, 0f, 0f, 0.8f), Art.Dot, "Fire");
+            d.rectTransform.sizeDelta = new Vector2(20f, 20f);
+            var c = Ui.Img(d.transform, FireColor, Art.Dot, "Red");
+            Ui.Pin(c.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(15f, 15f));
+            d.transform.SetSiblingIndex(_mark.transform.GetSiblingIndex());
+            _foes.Add(d);
+        }
+        return _foes[i];
+    }
+
+    // a mate: a dark arrow (the outline) with the green arrow on it; placed and turned as one
     Image Dot(int i)
     {
         while (_dots.Count <= i)
         {
-            var d = Ui.Img(_mark.transform.parent, Ui.Text, Art.Dot, "Mate");
-            d.rectTransform.sizeDelta = new Vector2(9f, 9f);
+            var d = Ui.Img(_mark.transform.parent, new Color(0.02f, 0.03f, 0.02f, 0.85f), Art.Arrow, "Mate");
+            d.rectTransform.sizeDelta = new Vector2(19f, 23f);
+            var g = Ui.Img(d.transform, MateColor, Art.Arrow, "Green");
+            Ui.Pin(g.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(13f, 16f));
             d.transform.SetSiblingIndex(_mark.transform.GetSiblingIndex());
             _dots.Add(d);
         }
         return _dots[i];
+    }
+
+    // my kills: a cross where the body lies
+    Image Cross(int i)
+    {
+        while (_crosses.Count <= i)
+        {
+            var d = Ui.Img(_mark.transform.parent, new Color(0f, 0f, 0f, 0.7f), Art.Cross, "Kill");
+            d.rectTransform.sizeDelta = new Vector2(34f, 34f);
+            var c = Ui.Img(d.transform, KillMarks.Color, Art.Cross, "Cross");
+            Ui.Pin(c.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(29f, 29f));
+            d.transform.SetSiblingIndex(_mark.transform.GetSiblingIndex());
+            _crosses.Add(d);
+        }
+        return _crosses[i];
     }
 
     TextMeshProUGUI Point(int i)
@@ -161,12 +226,18 @@ public class MiniMap : MonoBehaviour
         var me = NetworkClient.localPlayer;
         bool inMatch = NetworkClient.isConnected && me != null && BattleMap.Available && Photo != null;
         if (!inMatch) { Waypoint.On = Waypoint.On && NetworkClient.isConnected; }
-        bool show = inMatch && !MatchIntro.Cinematic && !MenuRoot.Covers && !DeployMenu.IsOpen;
+        bool show = inMatch && !MatchIntro.Cinematic && !MenuRoot.Covers && !DeployMenu.IsOpen && !ScoreBoard.Shown;
         Shown = show;
         if (_canvas.enabled != show) _canvas.enabled = show;
         ScreenRect = default;
         if (!show) return;
         if (_map.texture != Photo) _map.texture = Photo;
+        {
+            bool run = me.TryGetComponent(out PlayerMotor mo) && mo.IsSprinting;
+            _across = Mathf.Lerp(_across, run ? MetresRun : Metres, 1f - Mathf.Exp(-3f * Time.deltaTime));
+            _s = (Size - 6f) * (2f * BattleMap.PhotoHalf) / _across;
+            _map.rectTransform.sizeDelta = new Vector2(_s, _s);
+        }
 
         // pixels on screen (for touch)
         float k = Screen.height / 1080f;
@@ -193,20 +264,57 @@ public class MiniMap : MonoBehaviour
         // north: world +z is down on the photo
         _north.anchoredPosition = Rim(Turn(new Vector2(0f, -1f) * 1000f, heading), half - 11f);
 
-        // team mates
+        // my kills: crosses where the bodies lie (gone with the body)
+        KillMarks.Tick();
+        int kc = 0;
+        foreach (var km in KillMarks.All)
+        {
+            Vector2 v = Turn(Rel(km.pos, uv), heading);
+            if (Mathf.Max(Mathf.Abs(v.x), Mathf.Abs(v.y)) > half - 6f) continue;
+            var c = Cross(kc++);
+            c.gameObject.SetActive(true);
+            c.rectTransform.anchoredPosition = v;
+        }
+        for (int i = kc; i < _crosses.Count; i++) if (_crosses[i].gameObject.activeSelf) _crosses[i].gameObject.SetActive(false);
+
         var mine = me.GetComponent<PlayerScore>();
+
+        // enemies firing close by: red dots, fading
+        int fc = 0;
+        _old.Clear();
+        foreach (var kv in _fire)
+        {
+            var f = kv.Value;
+            float age = Time.time - f.t;
+            if (age > FireShow || f.ps == null) { _old.Add(kv.Key); continue; }
+            if (mine == null || !Match.Enemies(mine, f.ps)) continue;
+            if (new Vector2(f.pos.x - pos.x, f.pos.z - pos.z).sqrMagnitude > FireRange * FireRange) continue;
+            var d = Foe(fc++);
+            d.gameObject.SetActive(true);
+            d.rectTransform.anchoredPosition = Turn(Rel(f.pos, uv), heading);
+            float a = age < FireShow - 1f ? 1f : FireShow - age;          // full, then fades in the last second
+            d.color = new Color(0f, 0f, 0f, 0.8f * a);
+            d.transform.GetChild(0).GetComponent<Image>().color = Ui.A(FireColor, a);
+        }
+        foreach (var id in _old) _fire.Remove(id);
+        for (int i = fc; i < _foes.Count; i++) if (_foes[i].gameObject.activeSelf) _foes[i].gameObject.SetActive(false);
+
+        // team mates within MateRange: green arrows pointing where they look
         int n = 0;
         foreach (var p in PlayerScore.All)
         {
             if (p == null || p == mine || p.Dead || mine == null || Match.FFA || p.Team != mine.Team) continue;
-            Vector2 v = Turn(Rel(p.transform.position, uv), heading);
-            if (v.magnitude > half - 4f) continue;
+            Vector3 pp = p.transform.position;
+            if (new Vector2(pp.x - pos.x, pp.z - pos.z).sqrMagnitude > MateRange * MateRange) continue;
+            Vector2 v = Turn(Rel(pp, uv), heading);
+            Vector3 f = p.transform.forward; f.y = 0f;
+            Vector2 dir = Turn(Rel(pp + f.normalized * 10f, uv), heading) - v;
             var d = Dot(n++);
-            d.enabled = true;
-            d.color = mine.Team == 0 ? PlayerScore.RedColor : PlayerScore.BlueColor;
+            d.gameObject.SetActive(true);
             d.rectTransform.anchoredPosition = v;
+            d.rectTransform.localEulerAngles = new Vector3(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f);
         }
-        for (int i = n; i < _dots.Count; i++) _dots[i].enabled = false;
+        for (int i = n; i < _dots.Count; i++) if (_dots[i].gameObject.activeSelf) _dots[i].gameObject.SetActive(false);
 
         // capture points of the battle area
         int pc = 0;
@@ -244,7 +352,7 @@ public class MiniMap : MonoBehaviour
     {
         var me = NetworkClient.localPlayer;
         var cam = Camera.main;
-        bool on = Waypoint.On && me != null && cam != null && !MatchIntro.Cinematic && !MenuRoot.Covers;
+        bool on = Waypoint.On && me != null && cam != null && !MatchIntro.Cinematic && !MenuRoot.Covers && !ScoreBoard.Shown;
         if (on)
         {
             var h = me.GetComponent<Health>();

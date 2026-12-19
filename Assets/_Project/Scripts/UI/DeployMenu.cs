@@ -23,7 +23,7 @@ public class DeployMenu : MonoBehaviour
     public void TestDeploy(int pick) { _pick = pick; Deploy(); }
     public void TestPick(int pick) { _pick = pick; }
 
-    void Awake() { _health = GetComponent<Health>(); _me = GetComponent<PlayerScore>(); }
+    void Awake() { useGUILayout = false; _health = GetComponent<Health>(); _me = GetComponent<PlayerScore>(); }
     void OnDisable() { if (_shown) { _shown = false; IsOpen = false; } }
 
     bool Active => _health != null && _me != null && _health.IsDead && _health.ChoosesDeploy && !Match.Over;

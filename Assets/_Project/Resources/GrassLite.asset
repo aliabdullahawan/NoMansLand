@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad8debacf0156a742b3a431d94c7ec85, type: 3}
+  m_Name: GrassLite
+  m_EditorClassIdentifier: Assembly-CSharp::GrassLite
+  full:
+  - {fileID: 1245006558584958560, guid: 7b3e6db10d22f504dbc606110b2cb5e7, type: 3}
+  - {fileID: 6846659341408791651, guid: 4c72217d56dcb6749a897a75cad1f34e, type: 3}
+  - {fileID: 7369509780391000685, guid: 912739ab7781de749876d674ef8dd365, type: 3}
+  - {fileID: 2085449277718671952, guid: 6629880e46886724fa0107d3035304e6, type: 3}
+  - {fileID: 658749458356824200, guid: dd902ff2a6f685041be127af00c09664, type: 3}
+  - {fileID: 6011036630121576164, guid: 0ec1c69bd47ad864f96cc2b516f6cd4b, type: 3}
+  - {fileID: 889445777815560387, guid: 054bf5cf244ff2e4083cbf8eca205cf0, type: 3}
+  - {fileID: 2477179476513980791, guid: e24c77901e164604d8b2d95fd7145aea, type: 3}
+  - {fileID: 8546649449990318479, guid: 2f4ff1d86bab2f04d9542446681dd834, type: 3}
+  - {fileID: 8778459374436096935, guid: 450d031e47a5c6249927c35cfa61f311, type: 3}
+  - {fileID: 5295934419110408084, guid: 7f555c18b63cdc042aefbe16675272f9, type: 3}
+  lite:
+  - {fileID: 1192161617715557675, guid: 0d49b712d57cf8c488a8a1950621b6b1, type: 3}
+  - {fileID: 8546086923442607839, guid: a975842527f4f2341b5411ad6d6c35c8, type: 3}
+  - {fileID: 6220834013986568362, guid: 109623cced950fd4693827621d6f1aba, type: 3}
+  - {fileID: 9002857779481098092, guid: 057f995a955fdcb4bb6d3814f2a23ac8, type: 3}
+  - {fileID: 8551360169709761236, guid: 672a868cb1ffa104ea6ed696ee9c8b48, type: 3}
+  - {fileID: 2356602420095222130, guid: 4f13246ca1d8a1f4082d8a68606d8b9d, type: 3}
+  - {fileID: 626312454037410834, guid: 1bde04e91092f6b409b26f7117ee040d, type: 3}
+  - {fileID: 593710259194475468, guid: 5e8eb4fbc48b9b34da50bf685eac3173, type: 3}
+  - {fileID: 8806103633160582733, guid: b9751de542a30364583ea4720f2fd201, type: 3}
+  - {fileID: 2321968895888068430, guid: 59a2421979fb63a4bb6bdd3b91f2ae07, type: 3}
+  - {fileID: 68540814363687597, guid: bc6063beb3f51f1438db25be5b0ce7c6, type: 3}

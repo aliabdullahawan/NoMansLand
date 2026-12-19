@@ -3,10 +3,17 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Frames per second: small white text in the top-left corner, on every screen (menus, loading, match), PC and phone.
-// Settings > GAME > FPS Counter turns it off. The number is the average of the last half second, so it does not flicker.
+// Settings > GAME > FPS Counter turns it off; FPS Counter Colour picks its colour. The number is the average of the last half second, so it does not flicker.
 public class FpsMeter : MonoBehaviour
 {
     public static bool Show = true;
+    public static int ColorIndex;
+    public static readonly string[] ColorNames = { "WHITE", "GOLD", "GREEN", "CYAN", "RED", "YELLOW" };
+    static readonly Color[] Colors =
+    {
+        new Color(1f, 1f, 1f, 0.82f), new Color32(208, 186, 128, 230), new Color32(128, 220, 116, 230),
+        new Color32(110, 210, 230, 230), new Color32(236, 92, 78, 230), new Color32(240, 222, 90, 230),
+    };
     static FpsMeter _i;
 
     TextMeshProUGUI _text;
@@ -14,7 +21,7 @@ public class FpsMeter : MonoBehaviour
     int _frames; float _time;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { _i = null; Show = true; }
+    static void ResetStatics() { _i = null; Show = true; ColorIndex = 0; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Make()
@@ -63,6 +70,8 @@ public class FpsMeter : MonoBehaviour
         var safe = Screen.safeArea;
         float k = 1080f / Mathf.Max(1f, Screen.height);
         ((RectTransform)_text.transform).anchoredPosition = new Vector2(10f + safe.xMin * k, -6f - (Screen.height - safe.yMax) * k);
+        var c = Colors[Mathf.Clamp(ColorIndex, 0, Colors.Length - 1)];
+        if (_text.color != c) _text.color = c;
         _frames++;
         _time += Time.unscaledDeltaTime;
         if (_time < 0.5f) return;

@@ -9,7 +9,7 @@ using UnityEngine.UI;
 // Opens every menu screen by itself and takes a picture of each (Library/MansLandCmd/ui_*.png), logging "[UiTest]" lines
 // and every error. Run from the watcher: "Tools/NoMansLand/UI/Test Settings" etc.
 [InitializeOnLoad]
-public static class MenuPlayTest
+public static partial class MenuPlayTest
 {
     const string KRun = "MLUI_run", KErr = "MLUI_err";
     static IEnumerator _it; static float _wait; static double _started;
@@ -71,7 +71,7 @@ public static class MenuPlayTest
         if (Time.realtimeSinceStartup < _wait) return;
         bool more = false;
         try { more = _it.MoveNext(); } catch (System.Exception e) { Debug.LogException(e); }
-        if (more && EditorApplication.timeSinceStartup - _started < (run == "phone" || run == "pclevels" || run == "repeat" ? 900 : 400)) { _wait = Time.realtimeSinceStartup + (_it.Current is float f ? f : 0f); return; }
+        if (more && EditorApplication.timeSinceStartup - _started < (run == "phone" || run == "pclevels" || run == "repeat" || run == "bench" ? 900 : 400)) { _wait = Time.realtimeSinceStartup + (_it.Current is float f ? f : 0f); return; }
         Debug.Log($"[UiTest] end {run}, errors={SessionState.GetInt(KErr, 0)}");
         SessionState.SetString(KRun, ""); _it = null;
         EditorApplication.isPlaying = false;
@@ -134,6 +134,10 @@ public static class MenuPlayTest
         else if (run == "menus")
         {
             foreach (var x in Menus()) yield return x;
+        }
+        else if (run == "bench")
+        {
+            foreach (var x in Bench()) yield return x;
         }
         else if (run == "phone" || run == "pclevels")
         {
@@ -384,8 +388,70 @@ public static class MenuPlayTest
         while (!Match.Live && Time.realtimeSinceStartup - t0 < 80f) yield return 0.2f;
         yield return 3f;
         Log("live: minimap shown " + MiniMap.Shown + " rect " + MiniMap.ScreenRect + " grey " + MatchIntro.Grey.ToString("0.00"));
+        if (Mirror.NetworkServer.active)
+        {
+            // a kill by me (a cross where the body lies) and a team mate close by (a green arrow on the mini-map)
+            var meId = Mirror.NetworkClient.localPlayer;
+            var mine = meId.GetComponent<PlayerScore>();
+            PlayerScore foe = null, mate = null; float fd = 1e9f;
+            foreach (var p in PlayerScore.All)
+            {
+                if (p == null || p == mine || p.Dead || !p.IsBot) continue;
+                float dd = Vector3.Distance(p.transform.position, meId.transform.position);
+                if (Match.Enemies(mine, p)) { if (dd < fd) { fd = dd; foe = p; } }
+                else if (mate == null) mate = p;
+            }
+            if (foe != null) foe.Hp.ServerTakeDamage(9999f, meId, false, true);
+            // an enemy firing 15 m away (a red dot on the mini-map)
+            PlayerScore shooter = null;
+            foreach (var p in PlayerScore.All) if (p != null && p != foe && !p.Dead && p.IsBot && Match.Enemies(mine, p)) { shooter = p; break; }
+            if (shooter != null)
+            {
+                var sag = shooter.GetComponent<UnityEngine.AI.NavMeshAgent>();
+                Vector3 sat = meId.transform.position - meId.transform.right * 15f + meId.transform.forward * 4f;
+                if (sag != null && sag.isOnNavMesh) sag.Warp(sat); else shooter.transform.position = sat;
+            }
+            if (mate != null)
+            {
+                var ag = mate.GetComponent<UnityEngine.AI.NavMeshAgent>();
+                Vector3 at = meId.transform.position + meId.transform.forward * 9f + meId.transform.right * 5f;
+                if (ag != null && ag.isOnNavMesh) ag.Warp(at); else mate.transform.position = at;
+            }
+            yield return 1.0f;
+            if (shooter != null) MiniMap.Fired(shooter.GetComponent<BotBrain>());
+            yield return 0.5f;
+            KillMarks.Tick();
+            Log("kill marks " + KillMarks.All.Count + (foe != null ? " (killed " + foe.DisplayName + " at " + Mathf.RoundToInt(fd) + " m)" : " (no enemy)") + ", mate near " + (mate != null) + ", score bar " + BattleHUD.TopRect);
+        }
         Shot(px + "hud");
         yield return 0.5f;
+        {
+            // the throwables picker (phones), the remembered choice, empty hands and what you carry
+            var lpw = Mirror.NetworkClient.localPlayer;
+            var wcl = lpw.GetComponent<WeaponController>();
+            var mo = lpw.GetComponent<PlayerMotor>();
+            var gtl = GrenadeThrower.Local;
+            var before = GrenadeThrower.Chosen;
+            if (gtl != null) gtl.Choose(GrenadeType.Smoke);
+            Log("carry with " + (wcl.CurrentWeapon != null ? wcl.CurrentWeapon.weaponClass.ToString() : "-") + " " + mo.Carry.ToString("0.000") + ", chosen " + GrenadeThrower.Chosen + ", stamina on " + PlayerMotor.StaminaOn + " " + mo.Stamina01.ToString("0.00"));
+            if (TouchInput.On)
+            {
+                TouchHud.WheelOpen = true;
+                yield return 0.5f;
+                Log("picker open " + TouchHud.WheelOpen + ", tile under the 3rd: " + TouchHud.WheelHit(TouchHud.TilePos(2)));
+                Shot(px + "picker");
+                yield return 0.5f;
+                TouchHud.WheelOpen = false;
+            }
+            wcl.SetHands(true);
+            yield return 0.9f;
+            Log("hands " + wcl.Hands + ", carry " + mo.Carry.ToString("0.000") + ", slot 0 on screen " + GameHUD.SlotScreen(0));
+            Shot(px + "hands");
+            yield return 0.5f;
+            wcl.SetHands(false);
+            if (gtl != null) gtl.Choose(before);
+            yield return 0.6f;
+        }
         MapScreen.Open();
         yield return 1.2f;
         Log("map: top " + Top());
@@ -394,6 +460,7 @@ public static class MenuPlayTest
         yield return 0.8f;
         Log("mark on " + Waypoint.On + " at " + Waypoint.Pos + " from " + Mirror.NetworkClient.localPlayer.transform.position);
         Shot(px + "map");
+        yield return 0.5f;
         yield return 0.5f;
         ms.Back();
         yield return 1f;
@@ -409,6 +476,32 @@ public static class MenuPlayTest
         yield return 1f;
         Shot(px + "behind");
         yield return 0.5f;
+        // the scoreboard (Tab): test numbers on the host so every column shows something
+        if (Mirror.NetworkServer.active)
+        {
+            int k = 0;
+            foreach (var s in PlayerScore.All)
+            {
+                if (s == null) continue;
+                k++;
+                s.Kills = 2 + (k * 7) % 12; s.Deaths = 1 + (k * 5) % 9; s.Assists = (k * 3) % 6; s.Headshots = s.Kills / 3;
+                s.Points = s.Kills * PlayerScore.KillPoints + s.Headshots * PlayerScore.HeadPoints + s.Assists * PlayerScore.AssistPoints;
+            }
+        }
+        if (TouchInput.On) ScoreBoard.Toggled = true;          // phones: as after a tap on the score bar
+        else ScoreBoard.ForceShow = true;
+        yield return 1.2f;
+        {
+            var sb = Object.FindFirstObjectByType<ScoreBoard>(FindObjectsInactive.Include);
+            var cv = sb != null ? sb.GetComponent<Canvas>() : null;
+            Log("scoreboard shown " + ScoreBoard.Shown + ", " + PlayerScore.All.Count + " soldiers, canvas " + (cv != null ? cv.enabled + " active " + cv.isActiveAndEnabled + " order " + cv.sortingOrder + " size " + ((RectTransform)cv.transform).rect.size + " children " + cv.transform.childCount + " scale " + cv.transform.localScale : "none"));
+        }
+        Shot(px + "board");
+        yield return 0.5f;                      // the picture is taken at the end of the frame: keep the board up until then
+        ScoreBoard.ForceShow = false; ScoreBoard.Toggled = false;
+        yield return 0.3f;
+        KillMarks.Tick();
+        Log("kill marks later: " + KillMarks.All.Count + (KillMarks.All.Count > 0 ? " body linked " + KillMarks.All[0].linked : ""));
         if (TouchInput.On)
         {
             MiniMap.TapRequested = true;

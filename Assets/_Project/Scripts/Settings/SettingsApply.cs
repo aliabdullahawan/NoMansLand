@@ -16,6 +16,13 @@ public static class GraphicsLevels
     /// <summary>Phone or tablet (also the editor's "simulate phone" switch).</summary>
     public static bool Mobile => Application.isMobilePlatform || TouchInput.Simulate;
 
+    /// <summary>ULTRA, ULTIMATE and MAX (or a Custom set with shadows and effects at the top): full quality on every
+    /// device. None of the speed cuts apply (phone cuts, light grass, far effects pausing, the lighter first-person gun).</summary>
+    public static bool IsTop(SettingsData d) => d != null && d.shadows >= 4 && d.effects >= 3;
+    public static bool Top => IsTop(SettingsApply.Current);
+    /// <summary>The phone speed cuts apply: a phone (or "simulate phone") below ULTRA.</summary>
+    public static bool Lean => Mobile && !Top;
+
     //                                      VL  L   N   B   H   VH  U   UL  MAX
     static readonly int[] Tex =           { 0,  1,  2,  2,  3,  3,  3,  3,  3 };
     static readonly int[] Sh =            { 0,  1,  1,  2,  3,  3,  4,  4,  4 };
@@ -45,9 +52,9 @@ public static class GraphicsLevels
         {
             // tile-based phone GPUs: MSAA is nearly free and SMAA / FXAA are not; screen-space AO and HDR cost a lot
             d.antiAliasing = level == 0 ? 0 : level <= 3 ? 3 : 4;
-            d.ambientOcclusion = level >= 8;
+            d.ambientOcclusion = level >= 6;                 // ULTRA and up: the full look, as on PC
             d.hdr = level >= 5;
-            d.volumetricFog = false;
+            d.volumetricFog = level >= 6;
             d.textures = Mathf.Min(d.textures, level >= 6 ? 3 : 2);
         }
     }
@@ -101,7 +108,7 @@ public static class GraphicsLevels
     /// <summary>Camera far plane per view distance, m (the fog is pulled in to end before it).</summary>
     public static readonly float[] FarPlane = { 300f, 400f, 520f, 650f, 800f };
     /// <summary>Fog never ends after this, so the far plane is never seen as a hard edge.</summary>
-    public static float FogCap => FarPlane[Mathf.Clamp(SettingsApply.Current.viewDistance, 0, 4)] * 0.95f;
+    public static float FogCap => FarPlane[Mathf.Clamp(SettingsApply.Current.viewDistance, 0, 4)] * (Lean ? 0.85f : 1f) * 0.95f;
 
     /// <summary>Rough graphics memory the current settings need at this resolution (shown under the preview), MB.</summary>
     public static int EstimateMemory(SettingsData d, int w, int h)
@@ -119,6 +126,10 @@ public static class GraphicsLevels
 public static class SettingsApply
 {
     static UniversalRenderPipelineAsset _original, _copy;
+    static RenderPipelineAsset _before;
+    static bool _copyApv;
+    /// <summary>Tests only: keep the baked global illumination off even at the top levels (side-by-side pictures).</summary>
+    public static bool DebugGiOff;
     static readonly List<(ScriptableRendererFeature f, bool active)> _features = new List<(ScriptableRendererFeature, bool)>();
     static Volume _volume;
     static int _version;
@@ -129,7 +140,7 @@ public static class SettingsApply
     public static bool Motion => !GameSettings.Data.reduceMotion && GameSettings.Data.preset >= 1;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { _original = null; _copy = null; _features.Clear(); _volume = null; _run = null; _fogSet = -1f; }
+    static void ResetStatics() { _original = null; _copy = null; _before = null; _features.Clear(); _volume = null; _run = null; _fogSet = -1f; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
@@ -205,17 +216,29 @@ public static class SettingsApply
     {
         var current = QualitySettings.renderPipeline as UniversalRenderPipelineAsset ?? GraphicsSettings.defaultRenderPipeline as UniversalRenderPipelineAsset;
         if (current == null) return;
-        if (_copy == null || current != _copy)
+        if (_copy == null || current != _copy) _before = QualitySettings.renderPipeline;   // what to put back when the game closes
+        var source = _copy != null && current == _copy ? _original : current;
+#if UNITY_EDITOR
+        // the editor builds for one platform (Android) but tests both: start from the asset a real PC / phone uses
+        int qi = System.Array.IndexOf(QualitySettings.names, GraphicsLevels.Mobile ? "Mobile" : "PC");
+        if (qi >= 0 && QualitySettings.GetRenderPipelineAssetAt(qi) is UniversalRenderPipelineAsset byPlatform) source = byPlatform;
+#endif
+        // global illumination (Adaptive Probe Volumes, baked by Look/Bake GI) only at ULTRA and up; the probe system is
+        // read when the pipeline starts, so a change makes a fresh copy (the pipeline restarts once)
+        bool apv = GraphicsLevels.IsTop(d) && !DebugGiOff && source.lightProbeSystem == LightProbeSystem.ProbeVolumes;
+        if (_copy == null || current != _copy || _original != source || _copyApv != apv)
         {
-            _original = current;
+            _original = source;
+            _copyApv = apv;
             _copy = Object.Instantiate(_original);
+            Field(_copy, "m_LightProbeSystem", apv ? 1 : 0);
             _copy.name = _original.name + " (settings)";
             QualitySettings.renderPipeline = _copy;
             Application.quitting -= Restore;
             Application.quitting += Restore;
         }
         var a = _copy;
-        bool mobile = GraphicsLevels.Mobile;
+        bool mobile = GraphicsLevels.Mobile && !GraphicsLevels.IsTop(d);     // phone cuts (none at ULTRA and up)
         // resolution: only the render scale chosen by hand
         a.renderScale = d.renderScale;
         a.upscalingFilter = d.renderScale < 0.99f ? (d.shaderQuality == 0 || mobile ? UpscalingFilterSelection.Linear : UpscalingFilterSelection.FSR) : UpscalingFilterSelection.Auto;
@@ -227,12 +250,13 @@ public static class SettingsApply
         int[] cascades = { 1, 1, 2, 3, 4 };
         int[] res = { 256, 1024, 2048, 2048, 4096 };
         int s = Mathf.Clamp(d.shadows, 0, 4);
-        a.shadowDistance = dist[s] * (mobile ? 0.7f : 1f);
+        a.shadowDistance = dist[s] * (mobile ? 0.55f : 1f);           // phones: the sun shadow pass was a third of the frame; past ~60 m a phone screen shows no shadow detail
+        if (GraphicsLevels.IsTop(d) && s >= 4 && !GraphicsLevels.Mobile) a.shadowDistance = 200f;   // PC top levels: shadows on houses and trees further out (the sun pass was ~0.1 ms here)
         a.shadowCascadeCount = mobile ? Mathf.Min(cascades[s], 2) : cascades[s];
         Field(a, "m_MainLightShadowsSupported", s > 0);
         Field(a, "m_MainLightShadowmapResolution", mobile ? Mathf.Min(res[s], 2048) : res[s]);
         Field(a, "m_SoftShadowsSupported", d.softShadows && s > 0);
-        Field(a, "m_SoftShadowQuality", d.shaderQuality <= 1 ? 1 : d.shaderQuality == 2 ? 2 : 3);      // low / medium / high filter
+        Field(a, "m_SoftShadowQuality", d.shaderQuality <= 1 || mobile && d.shaderQuality <= 2 ? 1 : d.shaderQuality == 2 ? 2 : 3);      // low / medium / high filter (phones: low up to HIGH)
 
         // lamps and fires: how many light one object, per pixel or (cheaper) per vertex, and their shadows
         int L = Mathf.Clamp(d.lighting, 0, 4);
@@ -273,15 +297,36 @@ public static class SettingsApply
                     if (!_features.Exists(x => x.f == f)) _features.Add((f, f.isActive));
                     bool orig = _features.Find(x => x.f == f).active;
                     f.SetActive(orig && d.ambientOcclusion);
+                    AoQuality(f, GraphicsLevels.IsTop(d));
                 }
             }
     }
 
+    // ULTRA and up: the AO with high sample counts (cleaner contact shade in corners, under props and eaves); the renderer
+    // asset's own values come back below that and when the game closes
+    static object _aoOrig; static ScriptableRendererFeature _aoFeature;
+    static void AoQuality(ScriptableRendererFeature f, bool top)
+    {
+        var sf = f.GetType().GetField("m_Settings", BindingFlags.NonPublic | BindingFlags.Instance);
+        var s = sf?.GetValue(f);
+        if (s == null) return;
+        var t = s.GetType();
+        if (_aoOrig == null || _aoFeature != f)
+        {
+            _aoFeature = f;
+            _aoOrig = new[] { t.GetField("Samples", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(s), t.GetField("NormalSamples", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(s) };
+        }
+        var orig = (object[])_aoOrig;
+        Field(s, "Samples", top ? 0 : orig[0]);            // AOSampleOption.High = 0
+        Field(s, "NormalSamples", top ? 2 : orig[1]);      // NormalQuality.High = 2
+    }
+
     static void Restore()
     {
+        if (_aoFeature != null && _aoOrig is object[] ao) { AoQuality(_aoFeature, false); _aoFeature = null; _aoOrig = null; }
         foreach (var (f, active) in _features) if (f != null) f.SetActive(active);
         _features.Clear();
-        if (_original != null) QualitySettings.renderPipeline = _original;
+        if (_original != null) QualitySettings.renderPipeline = _before;
         _copy = null;
     }
 
@@ -298,7 +343,13 @@ public static class SettingsApply
         int[] mip = { 3, 2, 1, 0 };
         QualitySettings.globalTextureMipmapLimit = mip[Mathf.Clamp(d.textures, 0, 3)];
         float[] lod = { 0.5f, 0.8f, 1.2f, 1.7f, 2.4f };
-        QualitySettings.lodBias = lod[Mathf.Clamp(d.lod, 0, 4)];
+        bool lean = GraphicsLevels.Mobile && !GraphicsLevels.IsTop(d), top = GraphicsLevels.IsTop(d);
+        QualitySettings.lodBias = lod[Mathf.Clamp(d.lod, 0, 4)] * (lean ? 0.8f : 1f);     // phones: trees and rocks step down a little sooner
+        // Unity's Mesh LOD (generated on import for the heavy models): higher = simpler sooner. Phones a little sooner
+        // (small sharp screens hide it). 1 is Unity's default balance.
+        float[] meshLod = { 2.6f, 1.9f, 1.4f, 1f, 0.7f };
+        // ULTRA and up: simpler versions only far away (half the threshold)
+        QualitySettings.meshLodThreshold = meshLod[Mathf.Clamp(d.lod, 0, 4)] * (lean ? 1.25f : top ? 0.5f : 1f);
         QualitySettings.skinWeights = d.lod <= 0 ? SkinWeights.TwoBones : SkinWeights.FourBones;
         QualitySettings.billboardsFaceCameraPosition = d.lod >= 3;
         QualitySettings.anisotropicFiltering = d.anisotropic <= 0 ? AnisotropicFiltering.Disable : d.anisotropic >= 3 ? AnisotropicFiltering.ForceEnable : AnisotropicFiltering.Enable;
@@ -355,7 +406,7 @@ public static class SettingsApply
 
     static void Cameras(SettingsData d, bool force)
     {
-        float far = GraphicsLevels.FarPlane[Mathf.Clamp(d.viewDistance, 0, 4)];
+        float far = GraphicsLevels.FarPlane[Mathf.Clamp(d.viewDistance, 0, 4)] * (GraphicsLevels.Mobile && !GraphicsLevels.IsTop(d) ? 0.85f : 1f);
         foreach (var cam in Camera.allCameras)
         {
             if (cam == null || cam.targetTexture != null || cam.cameraType != CameraType.Game) continue;
@@ -427,14 +478,21 @@ public static class SettingsApply
                 _terrain[t] = o;
             }
             int g = Mathf.Clamp(d.grass, 0, 4), l = Mathf.Clamp(d.lod, 0, 4), v = Mathf.Clamp(d.viewDistance, 0, 4), q = Mathf.Clamp(d.shaderQuality, 0, 3);
-            t.detailObjectDensity = o.dens * dens[g];
-            t.detailObjectDistance = o.dist * dist[g];
+            bool mobile = GraphicsLevels.Mobile && !GraphicsLevels.IsTop(d);     // ULTRA and up: no phone cuts
+            // phones: lighter grass meshes, a little less of it and not as far (a small screen does not show the difference;
+            // grass was a third of the phone's frame). PCs: the light grass up to HIGH (side by side it looks the same and
+            // halves grass triangles); VERY HIGH and above keep the full meshes.
+            GrassLite.Use(t, mobile || g <= 2);
+            t.detailObjectDensity = o.dens * dens[g] * (mobile ? 0.8f : 1f);
+            t.detailObjectDistance = o.dist * dist[g] * (mobile ? 0.8f : 1f);
             t.heightmapPixelError = Mathf.Clamp(o.err * err[l], 1f, 200f);
             t.treeDistance = o.trees * trees[v];
-            t.treeBillboardDistance = Mathf.Min(o.billboard * bill[l], t.treeDistance);
+            t.treeBillboardDistance = Mathf.Min(o.billboard * (GraphicsLevels.IsTop(d) && l >= 4 ? 1.9f : bill[l]), t.treeDistance);   // top: real 3D trees to ~300 m
             t.treeMaximumFullLODCount = l <= 0 ? Mathf.Min(o.fullTrees, 20) : l == 1 ? Mathf.Min(o.fullTrees, 50) : o.fullTrees;
             t.basemapDistance = basemap[q] < 0f ? o.basemap : Mathf.Min(o.basemap, basemap[q]);
-            t.shadowCastingMode = d.shadows <= 1 ? UnityEngine.Rendering.ShadowCastingMode.Off : o.shadows;
+            if (GraphicsLevels.IsTop(d)) t.basemapDistance = Mathf.Max(o.basemap, 400f);     // top: full ground textures to 400 m (sharper far fields and hills)
+            // the ground's own shadow (hills on the ground behind them): PCs from BALANCED, phones only at ULTRA
+            t.shadowCastingMode = d.shadows <= 1 || mobile && d.shadows < 4 ? UnityEngine.Rendering.ShadowCastingMode.Off : o.shadows;
         }
     }
 
@@ -460,6 +518,7 @@ public static class SettingsApply
         ViewModel.BobScale = d.weaponBob;
         GameHUD.ShowFps = false;            // the match HUD's own counter: replaced by FpsMeter (every screen)
         FpsMeter.Show = d.showFps;
+        FpsMeter.ColorIndex = d.fpsColor;
         GameHUD.Scale = d.hudScale;
         WeaponController.ShowDamageNumbers = d.damageNumbers;
         MatchHUD.ShowFeed = d.killFeed;

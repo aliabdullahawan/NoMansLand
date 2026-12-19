@@ -316,4 +316,29 @@ public class GunModel : MonoBehaviour
     {
         foreach (var r in GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = mode;
     }
+
+    /// <summary>Caps the gun's detail with Unity's Mesh LOD. A first-person gun is so close that Unity always picks the
+    /// full mesh (the Kar98 is 190k triangles); this picks, per mesh, the simplest built-in level that still has at least
+    /// <paramref name="minTris"/> triangles (a small mesh keeps its full detail). -1 gives the choice back to Unity.</summary>
+    public void CapDetail(int minTris)
+    {
+        foreach (var mr in GetComponentsInChildren<MeshRenderer>(true))
+        {
+            if (!mr.TryGetComponent(out MeshFilter f) || f.sharedMesh == null) continue;
+            var m = f.sharedMesh;
+            int pick = -1;
+            if (minTris >= 0 && m.lodCount > 1)
+            {
+                pick = 0;
+                for (int l = 1; l < m.lodCount; l++)
+                {
+                    long t = 0;
+                    for (int s = 0; s < m.subMeshCount; s++) t += m.GetLod(s, l).indexCount / 3;
+                    if (t < minTris) break;
+                    pick = l;
+                }
+            }
+            mr.forceMeshLod = (short)pick;
+        }
+    }
 }

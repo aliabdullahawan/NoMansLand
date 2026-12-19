@@ -1,9 +1,9 @@
 using UnityEngine;
 
-// Our own soldier's breathing (only the local player hears it, close and 2D): after a couple of seconds of sprinting
-// the hard breathing comes in and grows; stop after a long run and you catch your breath (a few heavy breaths) while
-// the run breathing fades. "Out of breath" builds up while sprinting and wears off at walking pace / standing still.
-// Nothing under water (Underwater has its own sound) and nothing while dead.
+// Our own soldier's heavy breathing (only the local player hears it, close and 2D). Only when stamina is low: it comes
+// in under 15% stamina, grows as stamina runs out, stays while you are out of breath and fades as stamina fills back
+// past 15%; stopping a sprint that low plays a few catch-breaths. Stamina is only in Capture and Warfare, so TDM and DM
+// have no heavy breathing. Nothing under water (Underwater has its own sound) and nothing while dead.
 public static class Breathing
 {
     const float Max = 12f;          // seconds of sprinting it remembers
@@ -24,27 +24,32 @@ public static class Breathing
         _loop = null; _run = 0f; _vol = 0f; _lastRecover = -99f; _wasSprinting = false; Recovers = 0;
     }
 
-    public static void Tick(bool sprinting, bool dead, float dt)
+    /// <summary>Heavy breathing starts below this share of stamina.</summary>
+    public const float LowStamina = 0.15f;
+
+    public static void Tick(bool sprinting, bool dead, float dt, float stamina01 = 1f, bool exhausted = false)
     {
+        // how short of breath: 0 at 15% stamina and above, 1 at none
+        float low = Mathf.Clamp01((LowStamina - stamina01) / LowStamina);
         var cat = EnvCatalog.I;
         bool mute = dead || Underwater.Active || cat == null;
         _run = Mathf.Clamp(_run + (sprinting && !mute ? dt : -Recover * dt), 0f, Max);
         if (dead) _run = 0f;
 
         // stopping after a long run: catch the breath
-        if (_wasSprinting && !sprinting && !mute && _run > 3f && Time.time - _lastRecover > 6f)
+        if (_wasSprinting && !sprinting && !mute && low > 0f && Time.time - _lastRecover > 6f)
         {
             var clip = EnvCatalog.Pick(cat.breathRecover);
             if (clip != null)
             {
-                CombatFX.Play2D(clip, Mathf.Lerp(0.2f, 0.34f, Mathf.InverseLerp(3f, Max, _run)), Random.Range(0.96f, 1.04f));
+                CombatFX.Play2D(clip, Mathf.Lerp(0.2f, 0.34f, low), Random.Range(0.96f, 1.04f));
                 _lastRecover = Time.time;
                 Recovers++;
             }
         }
         _wasSprinting = sprinting && !mute;
 
-        float target = mute ? 0f : sprinting ? 0.3f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1.5f, 5f, _run)) : 0f;
+        float target = mute || low <= 0f ? 0f : 0.3f * Mathf.Lerp(0.4f, 1f, Mathf.SmoothStep(0f, 1f, low)) * (sprinting || exhausted ? 1f : 0.75f);
         _vol = Mathf.MoveTowards(_vol, target, dt * (target > _vol ? 0.25f : mute ? 3f : 0.3f));
 
         if (_vol > 0.002f && cat != null && cat.breathRun != null && cat.breathRun.Length > 0)

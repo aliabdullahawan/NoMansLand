@@ -227,8 +227,8 @@ public partial class BotBrain : NetworkBehaviour
     Vector3 Feet => transform.position - Vector3.up * (_agent != null ? _agent.baseOffset : 1.1f);
     static Vector3 FeetOf(Health h)
     {
-        Collider c = h.GetComponent<CharacterController>();
-        if (c == null) c = h.GetComponent<Collider>();
+        // TryGetComponent: no garbage when the component is missing (bots have no CharacterController)
+        Collider c = h.TryGetComponent(out CharacterController cc) ? cc : h.TryGetComponent(out Collider any) ? any : null;
         if (c == null) return h.transform.position;
         var b = c.bounds;
         return new Vector3(b.center.x, b.min.y, b.center.z);

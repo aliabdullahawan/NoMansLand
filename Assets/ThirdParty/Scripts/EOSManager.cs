@@ -214,7 +214,9 @@ namespace EpicTransport
 
             if (Application.platform == RuntimePlatform.Android)
             {
-                using (AndroidJavaClass sys = new AndroidJavaClass("java.lang.System")) sys.CallStatic("loadLibrary", "EOSSDK");
+                // load through our Java class (Assets/Plugins/Android/EosLoader.java): a direct java.lang.System call
+                // from here looks in the system library namespace and cannot find the app's libEOSSDK.so
+                using (AndroidJavaClass loader = new AndroidJavaClass("com.nomansland.EosLoader")) loader.CallStatic("load");
 
 #if UNITY_6000_0_OR_NEWER
                 using (AndroidJavaClass eos = new AndroidJavaClass("com.epicgames.mobile.eossdk.EOSSDK")) { eos.CallStatic("init", UnityEngine.Android.AndroidApplication.currentActivity); }

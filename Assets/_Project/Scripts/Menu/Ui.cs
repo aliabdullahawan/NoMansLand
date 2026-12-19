@@ -35,7 +35,7 @@ public static class Ui
 
     public static Color A(Color c, float a) { c.a = a; return c; }
     /// <summary>The release shown on the menus (the git tag).</summary>
-    public const string Version = "0.5";
+    public const string Version = "0.8";
 
     // ---------------------------------------------------------------- fonts (runtime SDF atlases from the Barlow Condensed files)
     static TMP_FontAsset _reg, _med, _semi, _bold;
@@ -291,6 +291,15 @@ public static class Art
         }
         return d;
     }
+    // scoreboard team marks: a shield outline with two rank chevrons (BLUE) or a spearhead (RED)
+    static Sprite _blueMark, _redMark;
+    static readonly Vector2[] ShieldPts = { new Vector2(0.2f, 0.88f), new Vector2(0.8f, 0.88f), new Vector2(0.8f, 0.5f), new Vector2(0.5f, 0.1f), new Vector2(0.2f, 0.5f), new Vector2(0.2f, 0.88f) };
+    public static Sprite BlueMark => _blueMark ??= Sdf(96, 96, (x, y) => Mathf.Min(Stroke(Poly(x, y, ShieldPts), 0.028f), Mathf.Min(
+        Stroke(Poly(x, y, new[] { new Vector2(0.34f, 0.71f), new Vector2(0.5f, 0.58f), new Vector2(0.66f, 0.71f) }), 0.04f),
+        Stroke(Poly(x, y, new[] { new Vector2(0.34f, 0.52f), new Vector2(0.5f, 0.39f), new Vector2(0.66f, 0.52f) }), 0.04f))), "BlueMark");
+    public static Sprite RedMark => _redMark ??= Sdf(96, 96, (x, y) => Mathf.Min(Stroke(Poly(x, y, ShieldPts), 0.028f), Mathf.Min(
+        Convex(x, y, new[] { new Vector2(0.5f, 0.76f), new Vector2(0.37f, 0.33f), new Vector2(0.5f, 0.44f) }),
+        Convex(x, y, new[] { new Vector2(0.5f, 0.76f), new Vector2(0.5f, 0.44f), new Vector2(0.63f, 0.33f) }))), "RedMark");
     public static Sprite Dot => _dot ??= Sdf(32, 32, (x, y) => Vector2.Distance(new Vector2(x, y), new Vector2(0.5f, 0.5f)) - 0.3f, "Dot");
     // large and sharp, for the touch buttons (up to ~300 px on a phone)
     static Sprite _bigDisc, _bigRing, _bigRingThin;

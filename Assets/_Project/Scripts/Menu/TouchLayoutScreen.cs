@@ -117,7 +117,7 @@ public class TouchLayoutScreen : MenuScreen
     {
         Dialog.Ask("RESET LAYOUT", "Put every touch button back in its first place, size and see-through?", "RESET", () =>
         {
-            _layout = new TouchInput.Layout();
+            _layout = new TouchInput.Layout { ver = TouchInput.LayoutVersion };
             foreach (var d in TouchInput.Defs) _layout.Get(d.id);
             TouchHud.EditLayout = _layout;
             Target.touchScale = 1f; Target.touchOpacity = 0.6f;

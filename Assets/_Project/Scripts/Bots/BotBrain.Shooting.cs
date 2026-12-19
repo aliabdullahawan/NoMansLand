@@ -64,7 +64,7 @@ public partial class BotBrain
                 var hb = hit.collider.GetComponent<Hitbox>();
                 float dmg = _damage * (hb != null && hb.isHead ? 2f : 1f);
                 if (botTarget && h == _target) dmg *= 2f;
-                h.ServerTakeDamage(dmg, netIdentity);
+                h.ServerTakeDamage(dmg, netIdentity, false, hb != null && hb.isHead);
             }
         }
         NotifyShot(origin, dir, _score != null ? _score.Team : -1, netIdentity);
@@ -95,6 +95,7 @@ public partial class BotBrain
     [ClientRpc(channel = Channels.Unreliable)]
     void RpcShotFX(Vector3 origin, Vector3 dir, int seed)
     {
+        MiniMap.Fired(this);
         var w = Weapon;
         if (w != null)
         {
@@ -139,8 +140,7 @@ public partial class BotBrain
 
     static Vector3 AimPoint(Health h, bool head)
     {
-        Collider col = h.GetComponent<CharacterController>();
-        if (col == null) col = h.GetComponent<Collider>();
+        Collider col = h.TryGetComponent(out CharacterController cc) ? cc : h.TryGetComponent(out Collider any) ? any : null;
         if (col == null) return h.transform.position + Vector3.up * 1.2f;
         var b = col.bounds;
         return new Vector3(b.center.x, head ? b.max.y - 0.15f : b.center.y + b.extents.y * 0.3f, b.center.z);
@@ -158,7 +158,6 @@ public partial class BotBrain
         if (_nade.CountOf(GrenadeType.Flash) > 0 && d < 18f && Random.value < 0.3f) t = GrenadeType.Flash;
         else if (_nade.CountOf(GrenadeType.Molotov) > 0 && Random.value < 0.3f) t = GrenadeType.Molotov;
         else if (_nade.CountOf(GrenadeType.Frag) > 0) t = GrenadeType.Frag;
-        else if (_nade.CountOf(GrenadeType.Stun) > 0) t = GrenadeType.Stun;
         else if (_nade.CountOf(GrenadeType.Molotov) > 0) t = GrenadeType.Molotov;
         else if (_nade.CountOf(GrenadeType.Flash) > 0) t = GrenadeType.Flash;
         else return false;

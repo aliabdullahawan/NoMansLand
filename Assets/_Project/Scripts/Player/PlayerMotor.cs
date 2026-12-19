@@ -42,7 +42,40 @@ public class PlayerMotor : NetworkBehaviour
     /// <summary>Set every frame by WeaponController while fire or aim is held: you drop to a walk and shoot.</summary>
     [System.NonSerialized] public bool SprintBlocked;
     /// <summary>Real sprint: shift held, moving forward, standing, not firing / aiming.</summary>
-    public bool IsSprinting => _sprintHeld && !SprintBlocked && !IsCrouching && _moveInput.y > 0.1f;
+    public bool IsSprinting => _sprintHeld && !SprintBlocked && !IsCrouching && _moveInput.y > 0.1f && (!StaminaOn || !_exhausted);
+
+    // ---- stamina (Capture and Warfare only): 30 s of sprint; after you stop (or run dry) 1 s of rest, then it fills
+    // back in 3.5 s (a little used) to 5 s (all used)
+    public const float StaminaMax = 30f, StaminaRest = 1f, RefillMin = 3.5f, RefillMax = 5f;
+    public static bool StaminaOn => Match.Mode == MatchMode.Capture || Match.Mode == MatchMode.Warfare;
+    float _stamina = StaminaMax, _restUntil, _refillRate;
+    bool _exhausted;                 // ran dry: no sprint until it is full again
+    /// <summary>Stamina left, 0..1 (1 where stamina is off).</summary>
+    public float Stamina01 => StaminaOn ? _stamina / StaminaMax : 1f;
+    public bool Exhausted => StaminaOn && _exhausted;
+    void Stamina(bool sprinting, float dt)
+    {
+        if (!StaminaOn || IsDead) { _stamina = StaminaMax; _exhausted = false; return; }
+        if (sprinting)
+        {
+            _stamina = Mathf.Max(0f, _stamina - dt);
+            if (_stamina <= 0f) _exhausted = true;
+            _restUntil = Time.time + StaminaRest;
+            _refillRate = 0f;
+        }
+        else if (_stamina < StaminaMax && Time.time >= _restUntil)
+        {
+            if (_refillRate <= 0f)          // the refill starts: its pace from how much was used
+            {
+                float used = StaminaMax - _stamina;
+                _refillRate = used / Mathf.Lerp(RefillMin, RefillMax, used / StaminaMax);
+            }
+            _stamina = Mathf.Min(StaminaMax, _stamina + _refillRate * dt);
+            if (_stamina >= StaminaMax) { _exhausted = false; _refillRate = 0f; }
+        }
+    }
+    /// <summary>What is in the hands slows you (WeaponController.CarryOf, relative to a rifle).</summary>
+    [System.NonSerialized] public float Carry = 1f;
 
     /// <summary>Play tests: the local player ignores keyboard and mouse (keys typed in other windows can reach the
     /// editor). Off at the start of every play session; the play test sets it while it runs.</summary>
@@ -87,7 +120,7 @@ public class PlayerMotor : NetworkBehaviour
     public Vector3 Velocity => _cc != null ? _cc.velocity : Vector3.zero;
 
     void Awake()
-    {
+    { useGUILayout = false;
         _cc = GetComponent<CharacterController>();
         _health = GetComponent<Health>();
     }
@@ -157,7 +190,8 @@ public class PlayerMotor : NetworkBehaviour
             QueryTriggerInteraction.Ignore);
 
         bool canSprint = IsSprinting;
-        float targetSpeed = (IsCrouching ? _crouchSpeed * 1.1f : canSprint ? _sprintSpeed : _walkSpeed) * Mathf.Clamp(SpeedMultiplier, 0.8f, 1.1f) * (isLocalPlayer ? GrenadeFX.MoveScale : 1f);
+        Stamina(canSprint && _moveInput.sqrMagnitude > 0.01f, Time.deltaTime);
+        float targetSpeed = (IsCrouching ? _crouchSpeed * 1.1f : canSprint ? _sprintSpeed : _walkSpeed) * Mathf.Clamp(SpeedMultiplier, 0.8f, 1.1f) * Carry * (isLocalPlayer ? GrenadeFX.MoveScale : 1f);
 
         Vector3 wish = transform.right * _moveInput.x + transform.forward * _moveInput.y;
         if (wish.sqrMagnitude > 1f) wish.Normalize();

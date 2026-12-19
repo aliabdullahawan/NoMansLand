@@ -7,20 +7,48 @@ using UnityEngine.UI;
 
 // Laying things out on a menu picture: the picture covers the screen (cut at the sides or top on other screen shapes)
 // and everything placed with Pic.Area sits on the same spot of the picture whatever the screen size.
+// Covers the screen when it is about 16:9 (cuts a little), but fits the whole picture inside on screens much wider or
+// taller (20:9 phones): otherwise the buttons painted near the picture's edge are cut off the screen.
+public class PicFit : MonoBehaviour
+{
+    AspectRatioFitter _fit;
+    void Awake() => _fit = GetComponent<AspectRatioFitter>();
+    void Update()
+    {
+        var p = transform.parent as RectTransform;
+        if (_fit == null || p == null || p.rect.height < 1f) return;
+        float screen = p.rect.width / p.rect.height, pic = Pic.Src.x / Pic.Src.y;
+        float cut = screen > pic ? 1f - pic / screen : 1f - screen / pic;        // share of the picture an envelope would hide
+        var mode = cut > 0.06f ? AspectRatioFitter.AspectMode.FitInParent : AspectRatioFitter.AspectMode.EnvelopeParent;
+        if (_fit.aspectMode != mode) _fit.aspectMode = mode;
+    }
+}
+
 public static class Pic
 {
     public static readonly Vector2 Src = new Vector2(1344f, 756f);     // the pictures in Resources/MenuArt
 
     public static RectTransform Make(RectTransform parent, string resource)
     {
+        var tex = Resources.Load<Texture2D>(resource);
+        // behind: the same picture covering the whole screen, darker (fills the sides on very wide phones)
+        var back = Ui.Rect("PictureBack", parent);
+        var bi = back.gameObject.AddComponent<RawImage>();
+        bi.texture = tex; bi.raycastTarget = false;
+        bi.color = tex != null ? new Color(0.42f, 0.42f, 0.42f, 1f) : new Color(0.05f, 0.06f, 0.07f, 1f);
+        var bf = back.gameObject.AddComponent<AspectRatioFitter>();
+        bf.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+        bf.aspectRatio = Src.x / Src.y;
+
         var holder = Ui.Rect("Picture", parent);
         var ri = holder.gameObject.AddComponent<RawImage>();
-        ri.texture = Resources.Load<Texture2D>(resource);
+        ri.texture = tex;
         ri.raycastTarget = false;
         if (ri.texture == null) { ri.color = new Color(0.05f, 0.06f, 0.07f, 1f); Debug.LogWarning("[Menu] picture missing: " + resource); }
         var fit = holder.gameObject.AddComponent<AspectRatioFitter>();
         fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
         fit.aspectRatio = Src.x / Src.y;
+        holder.gameObject.AddComponent<PicFit>();
         return holder;
     }
 

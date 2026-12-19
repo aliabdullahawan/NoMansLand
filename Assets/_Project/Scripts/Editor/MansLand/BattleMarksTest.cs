@@ -18,8 +18,12 @@ public static partial class BattlePlayTest
         _keepAlive = true; yield return 6f;
         var me = Me.GetComponent<PlayerScore>();
         foreach (var b in Object.FindObjectsByType<BotBrain>()) { b.enabled = false; var ag = b.GetComponent<NavMeshAgent>(); if (ag.isOnNavMesh) ag.ResetPath(); ag.velocity = Vector3.zero; }
-        var foes = PlayerScore.All.Where(p => p != null && p.IsBot && p.GetComponent<NavMeshAgent>() != null && Match.Enemies(me, p)).Take(4).ToList();
-        var friend = PlayerScore.All.FirstOrDefault(p => p != null && p.IsBot && p.GetComponent<NavMeshAgent>() != null && !Match.Enemies(me, p));
+        // only living bots: one that died in the first seconds is waiting to respawn and would be missing from the picture
+        // (with the brains off nobody shoots, so they stay alive); wait a little for the dead to come back if needed
+        bool Ok(PlayerScore p) => p != null && p.IsBot && !p.Dead && p.GetComponent<NavMeshAgent>() != null && p.GetComponent<NavMeshAgent>().isOnNavMesh;
+        for (float t = 0f; t < 12f && PlayerScore.All.Count(p => Ok(p) && Match.Enemies(me, p)) < 4; t += 0.5f) yield return 0.5f;
+        var foes = PlayerScore.All.Where(p => Ok(p) && Match.Enemies(me, p)).Take(4).ToList();
+        var friend = PlayerScore.All.FirstOrDefault(p => Ok(p) && !Match.Enemies(me, p));
         float[] dist = { 8f, 12f, 10f, 20f, 14f }; float[] ang = { -9f, 4f, 25f, -2f, 12f };
         Vector3 eyeAt = Vector3.zero; float yaw = 0f; Vector3[] at = null; int most = 0;
         foreach (var c in Enumerable.Range(0, 6).SelectMany(s => BattleMap.SectorSpots(s)))
@@ -42,16 +46,22 @@ public static partial class BattlePlayTest
         for (int i = 0; i < men.Length && i < most; i++) { men[i].GetComponent<NavMeshAgent>().Warp(at[i]); men[i].transform.rotation = Quaternion.Euler(0f, yaw + 180f + i * 20f, 0f); }
         Put(eyeAt, yaw); Me.GetComponent<PlayerLook>().TestLevel(); yield return 2f;
         string Say() => $"{Nameplates.Dots} red dots, {Nameplates.Names} names";
-        Log("in the open (expected 2 dots): " + Say()); Shot("marks_open"); yield return 0.5f;
+        // a count that differs from the expected one is a failed check (counted in errors=)
+        void Check(string what, int want)
+        {
+            Log(what + " (expected " + want + "): " + Say());
+            if (Nameplates.Dots != want) { SessionState.SetInt(KErr, SessionState.GetInt(KErr, 0) + 1); Log("error: " + what + " shows " + Nameplates.Dots + " red dots, expected " + want); }
+        }
+        Check("in the open", 2); Shot("marks_open"); yield return 0.5f;
         // a wall in front of the nearest enemy
         var wall = GameObject.CreatePrimitive(PrimitiveType.Cube); wall.transform.position = Vector3.Lerp(eyeAt, at[0], 0.5f) + Vector3.up; wall.transform.rotation = Quaternion.Euler(0f, yaw + ang[0], 0f); wall.transform.localScale = new Vector3(1.6f, 3f, 0.2f);
-        yield return 0.8f; Log("a wall before the first (expected 1 dot): " + Say()); Shot("marks_wall"); yield return 0.5f;
-        Object.Destroy(wall); yield return 0.6f; Log("wall gone (expected 2): " + Say());
-        Put(eyeAt, yaw + 25f); yield return 0.8f; Log("turned 25 degrees (expected 1, the one at the side): " + Say()); Shot("marks_turned"); yield return 0.5f;
-        Put(eyeAt, yaw + 60f); yield return 0.8f; Log("turned away (expected 0): " + Say());
+        yield return 0.8f; Check("a wall before the first", 1); Shot("marks_wall"); yield return 0.5f;
+        Object.Destroy(wall); yield return 0.6f; Check("wall gone", 2);
+        Put(eyeAt, yaw + 25f); yield return 0.8f; Check("turned 25 degrees, the one at the side", 1); Shot("marks_turned"); yield return 0.5f;
+        Put(eyeAt, yaw + 60f); yield return 0.8f; Check("turned away", 0);
         Put(eyeAt, yaw); yield return 0.8f;
         GrenadeFX.AddSmoke(Vector3.Lerp(eyeAt, at[1], 0.6f), 3f, 9f); yield return 4.5f;
-        Log("smoke before the first two (expected 0): " + Say()); yield return 7f; Log("smoke gone (expected 2): " + Say());
+        Check("smoke before the first two", 0); yield return 7f; Check("smoke gone", 2);
         // through a scope
         var wc = Me.GetComponent<WeaponController>(); var cat = WeaponCatalog.I;
         foreach (var optic in new[] { "AT_Scope_4x", "", "scope" })

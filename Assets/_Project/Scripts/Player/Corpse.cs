@@ -20,6 +20,10 @@ public class Corpse : MonoBehaviour
     Vector3 _pos0;
 
     public static int Count => _all.Count;
+    /// <summary>Every body on the ground now.</summary>
+    public static List<Corpse> Bodies => _all;
+    /// <summary>netId of the soldier this body was (0 = unknown) and when it was left.</summary>
+    public uint Of; public float Made;
 
     public static Corpse Make(GameObject model)
     {
@@ -27,6 +31,7 @@ public class Corpse : MonoBehaviour
         root.transform.SetPositionAndRotation(model.transform.position, model.transform.rotation);
         var c = root.AddComponent<Corpse>();
         c.enabled = false;
+        c.Made = Time.time;
 
         // models with levels of detail: only the full-detail meshes
         HashSet<Renderer> only = null;

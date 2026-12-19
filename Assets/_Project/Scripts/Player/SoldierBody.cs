@@ -204,7 +204,9 @@ public class SoldierBody : MonoBehaviour
         body.transform.SetParent(null, true);
         body.transform.SetPositionAndRotation(_corpsePos, _corpseRot);
         foreach (var r in body.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = false;
-        Corpse.Make(body);
+        var corpse = Corpse.Make(body);
+        var ni = GetComponentInParent<Mirror.NetworkIdentity>();
+        if (ni != null) corpse.Of = ni.netId;
         _corpseLeft = true;
         _deathSpot = _corpsePos;
         _hideUntil = Time.time + 0.8f;
@@ -326,7 +328,8 @@ public class SoldierBody : MonoBehaviour
         _dead = dead;
         // footsteps by surface (every soldier, on every client)
         if (!standalone) Footsteps.Tick(ref _steps, feet, speed, crouch, sprint, _airTime < 0.15f, takeoff, dead, IsOwner, dt);
-        if (!standalone && IsOwner) Breathing.Tick((_motor != null ? _motor.IsSprinting : sprint) && _airTime < 0.5f && speed > 3f, dead, dt);
+        if (!standalone && IsOwner) Breathing.Tick((_motor != null ? _motor.IsSprinting : sprint) && _airTime < 0.5f && speed > 3f, dead, dt,
+                                                  _motor != null ? _motor.Stamina01 : 1f, _motor != null && _motor.Exhausted);
 
         // bigger legs make longer steps: the clips get the speed of a soldier of size 1, so the feet do not slide
         float walk = speed / big;
@@ -363,6 +366,7 @@ public class SoldierBody : MonoBehaviour
         {
             foreach (var r in _model.GetComponentsInChildren<Renderer>(true)) { r.shadowCastingMode = ShadowCastingMode.On; r.receiveShadows = true; }
             if (_gun != null) foreach (var r in _gun.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = fp ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
+            if (_gun != null) _gun.CapDetail(fp ? 4000 : -1);   // a shadow needs no fine detail
             _fpLookApplied = true; _lookKnown = true; _lookFp = fp;
         }
     }

@@ -16,6 +16,7 @@ public class MapScreen : MenuScreen
     Image _mark;
     TextMeshProUGUI _info;
     readonly System.Collections.Generic.List<Image> _mates = new System.Collections.Generic.List<Image>();
+    readonly System.Collections.Generic.List<Image> _kills = new System.Collections.Generic.List<Image>();
     readonly System.Collections.Generic.List<TextMeshProUGUI> _points = new System.Collections.Generic.List<TextMeshProUGUI>();
     Rect _full;             // the battle area on the photo (uv), as a square
     float _zoom = 1f;       // 1 = the battle area, smaller = closer
@@ -98,10 +99,11 @@ public class MapScreen : MenuScreen
 
         var legend = Ui.Section(R, "LEGEND", 1270f, 660f, 520f, 360f);
         Row(legend, 0, Art.Arrow, Color.white, "YOU");
-        Row(legend, 1, Art.Dot, Ui.Text2, "YOUR TEAM");
+        Row(legend, 1, Art.Dot, MiniMap.MateColor, "YOUR TEAM");
         Row(legend, 2, Art.Diamond, Ui.Gold, "YOUR MARK");
         Row(legend, 3, Art.Frame2, Ui.A(Ui.Gold, 0.7f), "BATTLE AREA");
         Row(legend, 4, Art.Ring, Ui.Text, "CAPTURE POINT (LETTER)");
+        Row(legend, 5, Art.Cross, KillMarks.Color, "YOUR KILL (WHILE THE BODY LIES)");
         Paint();
     }
 
@@ -109,10 +111,10 @@ public class MapScreen : MenuScreen
     {
         var icon = Ui.Img(parent, c, s, "Icon");
         if (s == Art.Frame2) icon.type = Image.Type.Sliced;
-        Ui.At(icon.rectTransform, 24, 70 + i * 52, 28, 28);
+        Ui.At(icon.rectTransform, 24, 26 + i * 50, 28, 28);
         var t = Ui.Label(parent, text, 20f, Ui.Medium, Ui.Text2);
         t.characterSpacing = 1.5f;
-        Ui.At(t.rectTransform, 70, 70 + i * 52, 400, 28);
+        Ui.At(t.rectTransform, 70, 26 + i * 50, 420, 28);
     }
 
     void Zoom(float k)
@@ -211,18 +213,40 @@ public class MapScreen : MenuScreen
             if (p == null || p == mine || p.Dead || mine == null || Match.FFA || p.Team != mine.Team) continue;
             while (_mates.Count <= n)
             {
-                var d = Ui.Img(_mapRt.parent, Ui.Text, Art.Dot, "Mate");
+                var d = Ui.Img(_mapRt.parent, new Color(0.02f, 0.03f, 0.02f, 0.85f), Art.Dot, "Mate");   // a dark rim under the green
                 d.rectTransform.anchorMin = d.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                d.rectTransform.sizeDelta = new Vector2(16f, 16f);
+                d.rectTransform.sizeDelta = new Vector2(20f, 20f);
+                var g = Ui.Img(d.transform, MiniMap.MateColor, Art.Dot, "Green");
+                Ui.Pin(g.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(15f, 15f));
                 d.transform.SetSiblingIndex(_mark.transform.GetSiblingIndex());
                 _mates.Add(d);
             }
             var dot = _mates[n++];
-            dot.enabled = true;
-            dot.color = mine.Team == 0 ? PlayerScore.RedColor : PlayerScore.BlueColor;
+            dot.gameObject.SetActive(true);
             dot.rectTransform.anchoredPosition = ToLocal(MiniMap.Uv(p.transform.position), v);
         }
-        for (int i = n; i < _mates.Count; i++) _mates[i].enabled = false;
+        for (int i = n; i < _mates.Count; i++) if (_mates[i].gameObject.activeSelf) _mates[i].gameObject.SetActive(false);
+
+        // my kills: a cross where each body lies
+        KillMarks.Tick();
+        int kc = 0;
+        foreach (var km in KillMarks.All)
+        {
+            while (_kills.Count <= kc)
+            {
+                var d = Ui.Img(_mapRt.parent, new Color(0f, 0f, 0f, 0.7f), Art.Cross, "Kill");
+                d.rectTransform.anchorMin = d.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                d.rectTransform.sizeDelta = new Vector2(46f, 46f);
+                var c = Ui.Img(d.transform, KillMarks.Color, Art.Cross, "Cross");
+                Ui.Pin(c.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40f, 40f));
+                d.transform.SetSiblingIndex(_mark.transform.GetSiblingIndex());
+                _kills.Add(d);
+            }
+            var k = _kills[kc++];
+            k.gameObject.SetActive(true);
+            k.rectTransform.anchoredPosition = ToLocal(MiniMap.Uv(km.pos), v);
+        }
+        for (int i = kc; i < _kills.Count; i++) if (_kills[i].gameObject.activeSelf) _kills[i].gameObject.SetActive(false);
 
         // capture points
         int pc = 0;

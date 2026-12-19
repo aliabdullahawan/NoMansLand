@@ -17,7 +17,7 @@ public class DoorSystem : NetworkBehaviour
     readonly SyncList<bool> _open = new SyncList<bool>();
     Door _focus;
 
-    void Awake() { Instance = this; }
+    void Awake() { useGUILayout = false; Instance = this; }
     void OnDestroy() { if (Instance == this) Instance = null; }
 
     public static bool IsOpen(int id, bool fallback)

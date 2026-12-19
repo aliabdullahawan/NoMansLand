@@ -19,11 +19,14 @@ public class BattleHUD : MonoBehaviour
 
     static BattleHUD _i;
     /// <summary>Play tests: what the panel and the score bar say right now.</summary>
+    /// <summary>The score bar at the top, in screen pixels (a tap on it opens the scoreboard on phones). Empty when hidden.</summary>
+    public static Rect TopRect;
+    static readonly Vector3[] _corners = new Vector3[4];
     public static string PanelText => _i != null && _i._panel != null && _i._panel.gameObject.activeSelf ? _i._pLetter.text + " | " + _i._pState.text + " | " + _i._pPercent.text + " | " + _i._pCount.text : "-";
     public static string TopText => _i != null && _i._scoreL != null ? _i._nameL.text + " " + _i._scoreL.text + " | " + _i._clock.text + " | " + _i._scoreR.text + " " + _i._nameR.text + " | " + _i._info.text : "-";
 
     Canvas _canvas;
-    RectTransform _root, _top, _row, _panel;
+    RectTransform _root, _top, _row, _panel, _clockBox;
     Image _fillL, _fillR, _pFill, _pBack;
     TMP_Text _scoreL, _scoreR, _nameL, _nameR, _clock, _info, _news, _edge, _pLetter, _pState, _pPercent, _pCount, _end, _endSub;
     sealed class Box { public RectTransform rt; public Image bg, fill, line; public TMP_Text letter; }
@@ -48,25 +51,33 @@ public class BattleHUD : MonoBehaviour
         _root = GameHUD.Stretch("Root", (RectTransform)_canvas.transform);
         Vector2 tc = new Vector2(0.5f, 1f), c = new Vector2(0.5f, 0.5f);
 
-        _top = GameHUD.Panel("ScoreBar", _root, tc, new Vector2(0f, -10f), new Vector2(920f, 62f), PanelCol);
-        var bl = GameHUD.Img("BackLeft", _top, tc, new Vector2(1f, 1f), new Vector2(-78f, -12f), new Vector2(272f, 26f), new Color(0f, 0f, 0f, 0.55f));
-        var br = GameHUD.Img("BackRight", _top, tc, new Vector2(0f, 1f), new Vector2(78f, -12f), new Vector2(272f, 26f), new Color(0f, 0f, 0f, 0.55f));
-        _fillL = GameHUD.Bar("FillLeft", bl.rectTransform, RedBar); _fillL.fillOrigin = (int)Image.OriginHorizontal.Right;
+        // the score: small, top left - a row per side (name, how far to the limit, kills / points); the clock sits
+        // under the mini-map (top right). A tap on the score opens the scoreboard on phones.
+        Vector2 tl = new Vector2(0f, 1f);
+        _top = GameHUD.Panel("ScoreBar", _root, tl, new Vector2(16f, -40f), new Vector2(300f, 70f), PanelCol);
+        var accent = GameHUD.Img("Accent", _top, tl, tl, new Vector2(0f, -10f), new Vector2(3f, 50f), Ui.Gold); accent.sprite = null;
+        _nameL = GameHUD.Text("NameLeft", _top, 16f, TextAlignmentOptions.MidlineLeft, tl, tl, new Vector2(14f, -5f), new Vector2(200f, 22f), true);
+        _nameR = GameHUD.Text("NameRight", _top, 16f, TextAlignmentOptions.MidlineLeft, tl, tl, new Vector2(14f, -38f), new Vector2(200f, 22f), true);
+        var bl = GameHUD.Img("BackLeft", _top, tl, tl, new Vector2(14f, -28f), new Vector2(206f, 4f), new Color(0f, 0f, 0f, 0.55f));
+        var br = GameHUD.Img("BackRight", _top, tl, tl, new Vector2(14f, -61f), new Vector2(206f, 4f), new Color(0f, 0f, 0f, 0.55f));
+        _fillL = GameHUD.Bar("FillLeft", bl.rectTransform, RedBar);
         _fillR = GameHUD.Bar("FillRight", br.rectTransform, BlueBar);
-        _clock = GameHUD.Text("Clock", _top, 34f, TextAlignmentOptions.Center, tc, tc, new Vector2(0f, -4f), new Vector2(150f, 42f), true);
-        _scoreL = GameHUD.Text("ScoreLeft", _top, 36f, TextAlignmentOptions.Right, tc, new Vector2(1f, 1f), new Vector2(-358f, -4f), new Vector2(96f, 42f), true);
-        _scoreR = GameHUD.Text("ScoreRight", _top, 36f, TextAlignmentOptions.Left, tc, new Vector2(0f, 1f), new Vector2(358f, -4f), new Vector2(96f, 42f), true);
-        _nameL = GameHUD.Text("NameLeft", _top, 17f, TextAlignmentOptions.Right, tc, new Vector2(1f, 1f), new Vector2(-78f, -38f), new Vector2(272f, 22f), true);
-        _nameR = GameHUD.Text("NameRight", _top, 17f, TextAlignmentOptions.Left, tc, new Vector2(0f, 1f), new Vector2(78f, -38f), new Vector2(272f, 22f), true);
-        _info = GameHUD.Text("Info", _root, 18f, TextAlignmentOptions.Top, tc, tc, new Vector2(0f, -76f), new Vector2(900f, 24f), true);
+        var trc = new Vector2(1f, 1f);
+        _scoreL = GameHUD.Text("ScoreLeft", _top, 28f, TextAlignmentOptions.MidlineRight, trc, trc, new Vector2(-12f, -2f), new Vector2(70f, 32f), true);
+        _scoreR = GameHUD.Text("ScoreRight", _top, 28f, TextAlignmentOptions.MidlineRight, trc, trc, new Vector2(-12f, -35f), new Vector2(70f, 32f), true);
+        _clockBox = GameHUD.Panel("ClockBox", _root, c, Vector2.zero, new Vector2(128f, 38f), PanelCol);
+        _clockBox.pivot = new Vector2(0.5f, 1f);
+        _clock = GameHUD.Text("Clock", _clockBox, 28f, TextAlignmentOptions.Center, c, c, Vector2.zero, new Vector2(128f, 38f), true);
+        BuildCompass(tc);
+        _info = GameHUD.Text("Info", _root, 18f, TextAlignmentOptions.Top, tc, tc, new Vector2(0f, -64f), new Vector2(900f, 24f), true);
         _info.color = TextCol;
 
         _row = new GameObject("Points", typeof(RectTransform)).GetComponent<RectTransform>();
         _row.SetParent(_root, false);
         _row.anchorMin = _row.anchorMax = _row.pivot = tc;
-        _row.anchoredPosition = new Vector2(0f, -102f); _row.sizeDelta = new Vector2(900f, 40f);
+        _row.anchoredPosition = new Vector2(0f, -90f); _row.sizeDelta = new Vector2(900f, 40f);
 
-        _panel = GameHUD.Panel("CapturePanel", _root, tc, new Vector2(0f, -154f), new Vector2(430f, 92f), PanelCol);
+        _panel = GameHUD.Panel("CapturePanel", _root, tc, new Vector2(0f, -142f), new Vector2(430f, 92f), PanelCol);
         _pBack = GameHUD.Img("LetterBack", _panel, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(12f, 0f), new Vector2(70f, 70f), Empty);
         _pBack.sprite = GameHUD.Round(); _pBack.type = Image.Type.Sliced;
         _pLetter = GameHUD.Text("Letter", _pBack.rectTransform, 54f, TextAlignmentOptions.Center, c, c, Vector2.zero, new Vector2(70f, 70f), true);
@@ -77,12 +88,95 @@ public class BattleHUD : MonoBehaviour
         _pCount = GameHUD.Text("Count", _panel, 18f, TextAlignmentOptions.BottomLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(96f, 6f), new Vector2(320f, 24f), true);
         _pCount.color = Dim;
 
-        _news = GameHUD.Text("News", _root, 34f, TextAlignmentOptions.Center, tc, tc, new Vector2(0f, -262f), new Vector2(1400f, 44f), true);
+        _news = GameHUD.Text("News", _root, 34f, TextAlignmentOptions.Center, tc, tc, new Vector2(0f, -250f), new Vector2(1400f, 44f), true);
         _edge = GameHUD.Text("Edge", _root, 28f, TextAlignmentOptions.Center, c, c, new Vector2(0f, -170f), new Vector2(1000f, 40f), true);
         _edge.text = "END OF THE BATTLE AREA"; _edge.color = new Color(1f, 0.55f, 0.2f, 0f);
         _end = GameHUD.Text("End", _root, 92f, TextAlignmentOptions.Center, tc, tc, new Vector2(0f, -190f), new Vector2(1600f, 110f), true);
         _endSub = GameHUD.Text("EndSub", _root, 30f, TextAlignmentOptions.Center, tc, tc, new Vector2(0f, -300f), new Vector2(1600f, 40f), true);
         _canvas.enabled = false;
+    }
+
+    // ------------------------------------------------------------------ compass (under the score bar)
+    // A strip of bearings: N NE E SE S SW W NW in letters, every 15 degrees a number, every 5 a tick; the bearing you
+    // face sits under the gold mark in the middle. North is world +z (the map's N). For calling out "enemy at 240".
+    const float CompassW = 560f, DegPx = 4.2f;
+    RectTransform _compass, _cStrip;
+    readonly List<RectTransform> _cMarks = new List<RectTransform>();
+    readonly List<float> _cBearing = new List<float>();
+    TMPro.TMP_Text _cNow;
+    int _cShown = -1;
+
+    void BuildCompass(Vector2 tc)
+    {
+        _compass = GameHUD.Panel("Compass", _root, tc, new Vector2(0f, -10f), new Vector2(CompassW, 30f), Ui.A(Ui.Panel, 0.55f));
+        var m = _compass.gameObject.AddComponent<RectMask2D>();
+        m.softness = new Vector2Int(90, 0);                      // the ends fade out
+        _cStrip = GameHUD.Stretch("Strip", _compass);
+        string[] letters = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
+        for (int b = 0; b < 360; b += 5)
+        {
+            RectTransform rt;
+            if (b % 45 == 0)
+            {
+                var t = GameHUD.Text("C" + b, _cStrip, b % 90 == 0 ? 22f : 18f, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(44f, 28f), true);
+                t.text = letters[b / 45]; t.color = b == 0 ? Ui.Gold : Ui.Text;
+                rt = t.rectTransform;
+            }
+            else if (b % 15 == 0)
+            {
+                var t = GameHUD.Text("C" + b, _cStrip, 14f, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 1f), new Vector2(40f, 20f), true);
+                t.text = b.ToString(); t.color = Ui.Text2;
+                rt = t.rectTransform;
+            }
+            else
+            {
+                var i = GameHUD.Img("C" + b, _cStrip, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -7f), new Vector2(2f, 8f), Ui.A(Ui.Text2, 0.7f));
+                i.sprite = GameHUD.White();
+                rt = i.rectTransform;
+            }
+            _cMarks.Add(rt); _cBearing.Add(b);
+        }
+        var mark = GameHUD.Img("Mark", _compass, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(2f, 30f), Ui.Gold);
+        mark.sprite = GameHUD.White();
+        _cNow = GameHUD.Text("Bearing", _root, 16f, TextAlignmentOptions.Top, tc, tc, new Vector2(0f, -40f), new Vector2(80f, 18f), true);
+        _cNow.color = Ui.Gold;
+    }
+
+    void Compass(PlayerScore me, bool map)
+    {
+        bool on = !me.Dead && !map && !Match.Over;
+        if (_compass.gameObject.activeSelf != on) { _compass.gameObject.SetActive(on); _cNow.gameObject.SetActive(on); }
+        if (!on) return;
+        var cam = Camera.main;
+        Vector3 f = cam != null ? cam.transform.forward : me.transform.forward;
+        float head = Mathf.Repeat(Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg, 360f);
+        float half = CompassW * 0.5f + 30f;
+        for (int i = 0; i < _cMarks.Count; i++)
+        {
+            float x = Mathf.DeltaAngle(head, _cBearing[i]) * DegPx;
+            bool vis = Mathf.Abs(x) < half;
+            var rt = _cMarks[i];
+            if (rt.gameObject.activeSelf != vis) rt.gameObject.SetActive(vis);
+            if (vis) rt.anchoredPosition = new Vector2(x, rt.anchoredPosition.y);
+        }
+        int h = Mathf.RoundToInt(head) % 360;
+        if (h != _cShown) { _cShown = h; _cNow.text = h.ToString("000"); }
+    }
+
+    // the score top left, under the FPS number; the clock under the mini-map
+    void Place()
+    {
+        var safe = Screen.safeArea;
+        float y = safe.yMax - 30f * Screen.height / 1080f;      // under the FPS number (the phone's menu buttons are by the mini-map)
+        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(_root, new Vector2(safe.xMin + 16f * Screen.height / 1080f, y - 10f * Screen.height / 1080f), null, out var p))
+        {
+            _top.anchorMin = _top.anchorMax = new Vector2(0.5f, 0.5f);
+            _top.anchoredPosition = p;
+        }
+        var mr = MiniMap.ScreenRect;
+        Vector2 at = mr.width > 0f ? new Vector2(mr.center.x, mr.yMin - 8f * Screen.height / 1080f)
+                                   : new Vector2(safe.xMax - 90f * Screen.height / 1080f, safe.yMax - 22f * Screen.height / 1080f);
+        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(_root, at, null, out var q)) _clockBox.anchoredPosition = q;
     }
 
     static Color Side(int team, int mine) => team < 0 ? Empty : team == mine ? Ours : Theirs;
@@ -93,7 +187,14 @@ public class BattleHUD : MonoBehaviour
         var lp = NetworkClient.active ? NetworkClient.localPlayer : null;
         var me = lp != null ? lp.GetComponent<PlayerScore>() : null;
         bool show = me != null && NetworkClient.isConnected && !MatchIntro.Cinematic;
-        if (_canvas.enabled != show) _canvas.enabled = show;
+        bool vis = show && !ScoreBoard.Shown;                  // under the scoreboard: hidden, but the clock keeps running
+        if (_canvas.enabled != vis) _canvas.enabled = vis;
+        TopRect = default;
+        if (vis && _top != null)
+        {
+            _top.GetWorldCorners(_corners);                     // screen-space overlay: world corners are screen pixels
+            TopRect = Rect.MinMaxRect(_corners[0].x, _corners[0].y, _corners[2].x, _corners[2].y);
+        }
         if (!show) { if (_ring != null) _ring.enabled = false; return; }
 
         // clients get the time once a second from the server: let the clock run on between two messages
@@ -112,6 +213,7 @@ public class BattleHUD : MonoBehaviour
         Panel(me, map);
         Markers(me, map);
         Ring(me, map);
+        Compass(me, map);
 
         float n = Time.time - MatchHUD.NewsAt;
         bool news = n < 4f && !Match.Over && !map;
@@ -165,6 +267,7 @@ public class BattleHUD : MonoBehaviour
             _fillL.fillAmount = Mathf.Clamp01(l / lim); _fillR.fillAmount = Mathf.Clamp01(r / lim);
         }
         Set(_scoreL, l.ToString()); Set(_scoreR, r.ToString());
+        Place();
         Set(_nameL, nl); Set(_nameR, nr);
         Set(_clock, Clock(Match.Timed ? Match.Remaining : System.Math.Floor(Match.Elapsed)));
         _clock.color = Match.Timed && Match.Remaining < 30 && !Match.Over ? Theirs : TextCol;

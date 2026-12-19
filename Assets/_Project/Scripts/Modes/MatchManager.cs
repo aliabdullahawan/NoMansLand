@@ -22,6 +22,9 @@ public struct MatchStateMsg : NetworkMessage
     public float phaseLeft;  // Match.PhaseLeft
 }
 
+// To the one who made a kill: where the body fell (a cross on their mini-map and map while the body lies there).
+public struct KillMarkMsg : NetworkMessage { public uint victim; public Vector3 pos; }
+
 // The capture points, four times a second: hold 0..200 (100 = empty), owner 0 = nobody / 1 = RED / 2 = BLUE, and how
 // many of each team stand inside.
 public struct CaptureMsg : NetworkMessage { public byte[] hold, owner, red, blue; }
@@ -125,7 +128,7 @@ public class MatchManager : MonoBehaviour
                 if (p == null) continue;
                 var h = p.GetComponent<Health>();
                 if (h != null) h.ServerStartOver();
-                p.Kills = 0; p.Deaths = 0;
+                p.Kills = 0; p.Deaths = 0; p.Assists = p.Headshots = p.Points = 0;
             }
             _score[0] = _score[1] = 0f; Match.Score[0] = Match.Score[1] = 0;
             Capture.Clear();
@@ -155,6 +158,9 @@ public class MatchManager : MonoBehaviour
             int now = Capture.Owner[i];
             if (now != before)
             {
+                if (now >= 0)       // everyone of that team standing in the circle helped take it
+                    foreach (var p in PlayerScore.All)
+                        if (p != null && !p.Dead && p.Team == now && Capture.At(p.transform.position) == i) p.Points += PlayerScore.CapturePoints;
                 if (now >= 0) Say(TeamName(now) + " captured " + Match.Letter(i));
                 else Say(TeamName(before) + " lost " + Match.Letter(i));
                 _nextPoints = 0f;
@@ -273,7 +279,8 @@ public class MatchManager : MonoBehaviour
         });
     }
 
-    public void ServerRegisterKill(NetworkIdentity killer, NetworkIdentity victim)
+    public void ServerRegisterKill(NetworkIdentity killer, NetworkIdentity victim, bool headshot = false,
+                                   System.Collections.Generic.List<NetworkIdentity> helpers = null)
     {
         if (!NetworkServer.active) return;
 
@@ -289,10 +296,21 @@ public class MatchManager : MonoBehaviour
             if (Match.Enemies(ks, vs))
             {
                 ks.Kills++;
+                if (!ks.IsBot && ks.connectionToClient != null && vs != null)
+                    ks.connectionToClient.Send(new KillMarkMsg { victim = vs.netId, pos = vs.transform.position });
+                ks.Points += PlayerScore.KillPoints;
+                if (headshot) { ks.Headshots++; ks.Points += PlayerScore.HeadPoints; }
                 if (!Match.Over && Match.Live && !Match.FFA) _score[ks.Team]++;
                 if (!Match.Over && Match.FFA && Match.Limit > 0 && ks.Kills >= Match.Limit) EndFFA(ks);
             }
         }
+        if (helpers != null && vs != null)
+            foreach (var h in helpers)
+            {
+                var hs = h != null ? h.GetComponent<PlayerScore>() : null;
+                if (hs == null || hs == ks || !Match.Enemies(hs, vs)) continue;
+                hs.Assists++; hs.Points += PlayerScore.AssistPoints;
+            }
         Say(kname + "  >  " + (vs != null ? vs.DisplayName : "Dummy"), false);
     }
 

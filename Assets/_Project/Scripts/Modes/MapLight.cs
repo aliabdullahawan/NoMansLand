@@ -23,7 +23,6 @@ public class MapLight : MonoBehaviour
 
     static readonly List<MapLight> All = new List<MapLight>();
     static float _darkness;
-    static int _lastPickFrame = -1;
     static float _nextPick;
 
     Light _light;
@@ -40,8 +39,43 @@ public class MapLight : MonoBehaviour
         ad.additionalLightsShadowResolutionTier = UnityEngine.Rendering.Universal.UniversalAdditionalLightData.AdditionalLightsShadowResolutionTierMedium;
     }
 
-    void OnEnable() { All.Add(this); Apply(_darkness); }
-    void OnDisable() { All.Remove(this); }
+    void OnEnable() { All.Add(this); if (kind == Kind.Fire) Fires.Add(this); Apply(_darkness); Driver.Ensure(); }
+    void OnDisable() { All.Remove(this); Fires.Remove(this); }
+
+    static readonly List<MapLight> Fires = new List<MapLight>();
+    const float FlickerReach = 90f;          // fires further away hold a steady light (nobody sees the flicker)
+
+    // One update for every map light (was one Update per light: ~170 script calls a frame).
+    class Driver : MonoBehaviour
+    {
+        static Driver _d;
+        public static void Ensure()
+        {
+            if (_d != null) return;
+            var go = new GameObject("MapLights");
+            go.hideFlags = HideFlags.HideInHierarchy;
+            DontDestroyOnLoad(go);
+            _d = go.AddComponent<Driver>();
+        }
+        void Update()
+        {
+            if (Time.unscaledTime >= _nextPick) { _nextPick = Time.unscaledTime + 0.25f; PickShadowCasters(); }
+            var cam = Camera.main;
+            if (cam == null) return;
+            Vector3 c = cam.transform.position;
+            float t0 = Time.time * 7f;
+            for (int i = 0; i < Fires.Count; i++)
+            {
+                var l = Fires[i];
+                if (l == null || l._light == null || !l._light.enabled) continue;
+                if ((l.transform.position - c).sqrMagnitude > FlickerReach * FlickerReach) continue;
+                float t = t0 + l._seed;
+                float f = 0.78f + 0.22f * Mathf.PerlinNoise(t, l._seed) + 0.08f * Mathf.Sin(t * 3.1f);
+                l._light.intensity = l.baseIntensity * l._factor * f;
+            }
+        }
+        void OnDestroy() { if (_d == this) _d = null; }
+    }
 
     public static void ApplyAll(float darkness)
     {
@@ -69,20 +103,6 @@ public class MapLight : MonoBehaviour
             case Kind.Flood: return Mathf.InverseLerp(0.3f, 1f, d);                          // only when it is really dark
             default: return d < 0.2f ? 0f : Mathf.Lerp(0.45f, 1f, Mathf.InverseLerp(0.2f, 1f, d));
         }
-    }
-
-    void Update()
-    {
-        if (_lastPickFrame != Time.frameCount && Time.unscaledTime >= _nextPick)
-        {
-            _lastPickFrame = Time.frameCount;
-            _nextPick = Time.unscaledTime + 0.25f;
-            PickShadowCasters();
-        }
-        if (kind != Kind.Fire || !_light.enabled) return;
-        float t = Time.time * 7f + _seed;
-        float f = 0.78f + 0.22f * Mathf.PerlinNoise(t, _seed) + 0.08f * Mathf.Sin(t * 3.1f);
-        _light.intensity = baseIntensity * _factor * f;
     }
 
     static readonly List<(float d, MapLight l)> _sorted = new List<(float, MapLight)>();

@@ -51,10 +51,15 @@ public class Health : NetworkBehaviour
         IsDead = false;
     }
 
+    // Server: who hurt this soldier and when (for assists). Cleared on death.
+    readonly System.Collections.Generic.Dictionary<NetworkIdentity, float> _hurtBy = new System.Collections.Generic.Dictionary<NetworkIdentity, float>();
+    const float AssistWindow = 12f;
+
     [Server]
-    public void ServerTakeDamage(float amount, NetworkIdentity attacker, bool explosive = false)
+    public void ServerTakeDamage(float amount, NetworkIdentity attacker, bool explosive = false, bool headshot = false)
     {
         if (IsDead || amount <= 0f) return;
+        if (HealthTest.PlayersUnhurt && TryGetComponent(out PlayerMotor _)) return;
         if (MatchManager.Instance != null && MatchManager.Instance.MatchOver) return; // no kills after the timer ends
         if (!Match.Live) return;                                                       // warm-up: nobody gets hurt
 
@@ -68,6 +73,7 @@ public class Health : NetworkBehaviour
 
         Current = Mathf.Max(0f, Current - amount);
         _lastHurt = Time.time;
+        if (attacker != null && attacker != netIdentity) _hurtBy[attacker] = Time.time;
         ServerDamaged?.Invoke(amount, attacker);
         Debug.Log($"[Health] {name} took {amount:F1} → {Current:F1}/{_maxHealth}");
 
@@ -80,7 +86,13 @@ public class Health : NetworkBehaviour
             
             Debug.Log($"[Health] {name} DIED");
             if (MatchManager.Instance != null)
-                MatchManager.Instance.ServerRegisterKill(attacker, netIdentity);
+            {
+                var helpers = new System.Collections.Generic.List<NetworkIdentity>();
+                foreach (var kv in _hurtBy)
+                    if (kv.Key != null && kv.Key != attacker && Time.time - kv.Value <= AssistWindow) helpers.Add(kv.Key);
+                MatchManager.Instance.ServerRegisterKill(attacker, netIdentity, headshot && !explosive, helpers);
+            }
+            _hurtBy.Clear();
 
             DiedAt = NetworkTime.time;
             if (_autoRespawn)
@@ -235,4 +247,12 @@ public class Health : NetworkBehaviour
         foreach (var c in GetComponentsInChildren<Collider>(true))
             if (!(c is CharacterController)) c.enabled = !dead;
     }
+}
+
+/// <summary>Tests (benchmark): human players take no damage, so every run sees the same view.
+/// Kept outside Health: Mirror does not allow static fields on network scripts.</summary>
+public static class HealthTest
+{
+    public static bool PlayersUnhurt;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => PlayersUnhurt = false;
 }

@@ -383,6 +383,30 @@ public class WeaponController : NetworkBehaviour
     public int CurrentMagSize => CurrentWeapon != null ? MagOf(Mathf.Clamp(_current, 0, 1)) : 0;
     public bool IsReloading => Time.time < _reloadEndTime;
     public bool IsAds => _isAds;
+    /// <summary>Local player: nothing in the hands (key 3 / the HANDS slot). No firing, aiming or reloading; the
+    /// fastest walk. A gun key, the swap button or a grenade takes something in hand again.</summary>
+    public bool Hands { get; private set; }
+    public void SetHands(bool on) { if (Hands == on) return; Hands = on; GameInput.ResetToggles(true, false); ApplyCarry(); }
+
+    /// <summary>What you carry slows you (share of full speed): hands / a grenade 1, pistol 0.95, rifles, SMGs and
+    /// machine guns 0.93, shotguns 0.92, sniper rifles 0.90. The rifle is the old normal speed.</summary>
+    public static float CarryOf(WeaponData w)
+    {
+        if (w == null) return 1f;
+        switch (w.weaponClass)
+        {
+            case WeaponClass.Pistol: return 0.95f;
+            case WeaponClass.Shotgun: return 0.92f;
+            case WeaponClass.SR: return 0.90f;
+            default: return 0.93f;
+        }
+    }
+    void ApplyCarry()
+    {
+        if (_motor == null) return;
+        bool empty = Hands || (_nade != null && _nade.Active);
+        _motor.Carry = (empty ? 1f : CarryOf(CurrentWeapon)) / 0.93f;
+    }
 
 
 
@@ -392,7 +416,9 @@ public class WeaponController : NetworkBehaviour
         if (CurrentWeapon == null) return;
 
         bool nade = _nade != null && _nade.Active;
-        if ((_motor != null && _motor.IsDead) || nade)
+        if (Hands && _motor != null && _motor.IsDead) Hands = false;          // a new life starts with the gun
+        ApplyCarry();
+        if ((_motor != null && _motor.IsDead) || nade || Hands)
         {
             if (_isAds || _adsBlend > 0f)
             {
@@ -400,7 +426,8 @@ public class WeaponController : NetworkBehaviour
                 _adsBlend = 0f;
                 if (_camera != null) _camera.fieldOfView = _defaultFov;
             }
-            if (nade && GameInput.Captured) HandleSwitch();
+            if ((nade || Hands) && GameInput.Captured) HandleSwitch();
+            if (Hands && _motor != null) _motor.SprintBlocked = false;
             return;
         }
 
@@ -466,9 +493,15 @@ public class WeaponController : NetworkBehaviour
     void HandleSwitch()
     {
         if (!GameInput.Live) return;
-        if (GameInput.Pressed(Act.Primary)) { CmdSwitch(0); GameInput.ResetToggles(true, false); }
-        if (GameInput.Pressed(Act.Sidearm)) { CmdSwitch(1); GameInput.ResetToggles(true, false); }
-        if (GameInput.Pressed(Act.NextWeapon) && !(_nade != null && _nade.Active)) { CmdSwitch(_current == 0 ? 1 : 0); GameInput.ResetToggles(true, false); }
+        if (GameInput.Pressed(Act.Hands) && !Hands) { SetHands(true); return; }
+        if (GameInput.Pressed(Act.Primary)) { if (Hands) SetHands(false); if (_current != 0) CmdSwitch(0); GameInput.ResetToggles(true, false); }
+        if (GameInput.Pressed(Act.Sidearm)) { if (Hands) SetHands(false); if (_current != 1) CmdSwitch(1); GameInput.ResetToggles(true, false); }
+        if (GameInput.Pressed(Act.NextWeapon) && !(_nade != null && _nade.Active))
+        {
+            if (Hands) SetHands(false);                           // from empty hands: the gun you had
+            else CmdSwitch(_current == 0 ? 1 : 0);
+            GameInput.ResetToggles(true, false);
+        }
     }
 
     void HandleReload()
@@ -565,7 +598,7 @@ public class WeaponController : NetworkBehaviour
                     {
                         float dmg = ComputeDamage(hit, origin);
                         float before = health.Current;
-                        health.ServerTakeDamage(dmg, netIdentity);
+                        health.ServerTakeDamage(dmg, netIdentity, false, IsHeadshot(hit.collider));
                         if (health.Current < before) // no popup when friendly fire / match-over blocked it
                             SpawnPopup(hit.point, dmg, IsHeadshot(hit.collider));
                     }
@@ -598,6 +631,7 @@ public class WeaponController : NetworkBehaviour
     [ClientRpc]
     void RpcLaunch(int id, Vector3 origin, Vector3 vel)
     {
+        if (!isLocalPlayer) MiniMap.Fired(this);
         var cat = WeaponCatalog.I;
         GameObject model = cat != null ? (cat.launcherRound != null ? cat.launcherRound : cat.grenadeModel) : null;
         ProjectileView.Spawn(id, model, origin, vel, true, 6f, transform);
@@ -696,6 +730,7 @@ public class WeaponController : NetworkBehaviour
     void RpcFireFX(Vector3 origin, Vector3 dir, int seed)
     {
         if (isLocalPlayer) return;
+        MiniMap.Fired(this);
         var w = CurrentWeapon;
         if (w == null) return;
         CombatFX.Shot(w, CurrentStats, _body != null ? _body.Gun : null, _body != null ? _body.Muzzle : transform, origin, dir, false, false, transform, seed);

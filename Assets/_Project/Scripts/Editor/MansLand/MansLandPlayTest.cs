@@ -327,7 +327,7 @@ public static class MansLandPlayTest
             case 1: me.CmdEquip(0); gt.TestHold(GrenadeType.Smoke, true); break;
             case 2: gt.TestHold(GrenadeType.Flash, true); break;
             case 3: gt.TestHold(GrenadeType.Molotov, true); break;
-            case 4: gt.TestHold(GrenadeType.Stun, true); break;
+            case 4: me.SetHands(true); gt.TestHold(GrenadeType.Frag, false); break;      // empty hands (the stun grenade is gone)
             case 5: gt.TestHold(GrenadeType.Frag, true); break;
             case 6: gt.TestHold(GrenadeType.Frag, false); hp.ServerTakeDamage(72f, null); break;
             case 7: me.ServerSetAmmo(0, 0); me.ServerSetReserve(0, 0); break;

@@ -17,6 +17,7 @@ public class SettingsData
     public bool sprintCancelsReload;         // reserved for later: kept false
     public float hudScale = 1f;              // 0.8 .. 1.2
     public bool showFps = true;
+    public int fpsColor;                     // FpsMeter.Colors: 0 white, 1 gold, 2 green, 3 cyan, 4 red, 5 yellow
     public bool damageNumbers = true;
     public bool killFeed = true;
     public bool friendNames = true;

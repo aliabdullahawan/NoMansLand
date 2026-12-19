@@ -128,6 +128,8 @@ public class InMatchArmory : MonoBehaviour
 
     // "ARMORY CLOSED" for a moment when H is pressed too late
     GUIStyle _style;
+    void Awake() { useGUILayout = false; }      // OnGUI never uses GUILayout: no layout pass (half the OnGUI calls)
+
     void OnGUI()
     {
         if (Time.unscaledTime - _deniedAt > 1.8f || MenuRoot.Covers || !NetworkClient.isConnected) return;

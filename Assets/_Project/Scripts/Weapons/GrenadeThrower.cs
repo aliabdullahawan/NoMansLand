@@ -13,7 +13,9 @@ public class GrenadeThrower : NetworkBehaviour
     public const int Types = 5;
     public static readonly string[] Names = { "FRAG", "FLASH", "STUN", "SMOKE", "MOLOTOV" };
     static readonly float[] Fuses = { -1f, 1.6f, 2.0f, 1.8f, 6f };      // -1 = from the weapon catalog (frag)
-    static readonly int[] PerLife = { -1, 1, 1, 1, 1 };                   // -1 = from the weapon catalog (frag)
+    static readonly int[] PerLife = { -1, 1, 0, 1, 1 };                   // -1 = from the weapon catalog (frag); 0 = not carried (stun: taken out, the flashbang does it)
+    /// <summary>The throwables a soldier carries, in picker order (the stun grenade was taken out).</summary>
+    public static readonly GrenadeType[] Carried = { GrenadeType.Frag, GrenadeType.Flash, GrenadeType.Smoke, GrenadeType.Molotov };
 
     // counts of all five kinds, 4 bits each
     [SyncVar] int _packed;
@@ -23,6 +25,32 @@ public class GrenadeThrower : NetworkBehaviour
 
     public bool Active { get; private set; }       // grenade in hand (local player)
     public GrenadeType Selected { get; private set; } = GrenadeType.Frag;
+    /// <summary>The throwable the player picked (the grenade button / G takes this one out). Kept until changed,
+    /// also between matches.</summary>
+    public static GrenadeType Chosen
+    {
+        get
+        {
+            if (_chosen < 0) _chosen = Mathf.Clamp(PlayerPrefs.GetInt("NML_Nade", 0), 0, Types - 1);
+            if (_chosen == (int)GrenadeType.Stun) _chosen = (int)GrenadeType.Flash;     // saved before the stun was taken out
+            return (GrenadeType)_chosen;
+        }
+        private set { _chosen = (int)value; PlayerPrefs.SetInt("NML_Nade", _chosen); }
+    }
+    static int _chosen = -1;
+    /// <summary>The local player's thrower (HUD, touch picker).</summary>
+    public static GrenadeThrower Local { get; private set; }
+
+    /// <summary>Pick a throwable (touch picker, keys 4-8, T). If one is in hand it is swapped for the new pick.</summary>
+    public void Choose(GrenadeType t)
+    {
+        Chosen = t;
+        if (!Active) { Selected = t; return; }
+        if (Selected == t) return;
+        Equip(false);
+        Selected = t;
+        if (CountOf(t) > 0) Equip(true);
+    }
     public float Charge { get; private set; }      // 0..1 wind-up
     public bool Charging { get; private set; }
     public float ThrownAt { get; private set; } = -99f;
@@ -36,7 +64,7 @@ public class GrenadeThrower : NetworkBehaviour
     SoldierBody _body;
 
     void Awake()
-    {
+    { useGUILayout = false;
         _health = GetComponent<Health>();
         _body = GetComponent<SoldierBody>();
     }
@@ -103,6 +131,8 @@ public class GrenadeThrower : NetworkBehaviour
 
     public override void OnStartLocalPlayer()
     {
+        Local = this;
+        Selected = Chosen;
         var cam = GetComponentInChildren<Camera>(true);
         _cam = cam != null ? cam.transform : transform;
         _arc = MakeLine("GrenadeArc", 0.035f);
@@ -125,6 +155,7 @@ public class GrenadeThrower : NetworkBehaviour
 
     void OnDestroy()
     {
+        if (Local == this) Local = null;
         if (_arc != null) Destroy(_arc.gameObject);
         if (_ring != null) Destroy(_ring.gameObject);
     }
@@ -147,26 +178,32 @@ public class GrenadeThrower : NetworkBehaviour
         {
             // a key per type (4..8), "Ready Grenade" takes the selected type out, "Next Grenade Type" steps through the ones you carry
             int key = GameInput.Pressed(Act.Frag) ? (int)GrenadeType.Frag : GameInput.Pressed(Act.Flash) ? (int)GrenadeType.Flash
-                    : GameInput.Pressed(Act.Stun) ? (int)GrenadeType.Stun : GameInput.Pressed(Act.Smoke) ? (int)GrenadeType.Smoke
+                    : GameInput.Pressed(Act.Smoke) ? (int)GrenadeType.Smoke
                     : GameInput.Pressed(Act.Molotov) ? (int)GrenadeType.Molotov : -1;
-            if (key < 0 && GameInput.Pressed(Act.Grenade))
-            {
-                if (Active) Equip(false);
-                else key = CountOf(Selected) > 0 ? (int)Selected : NextCarried((int)Selected);
-                if (key < 0) key = -2;
-            }
-            if (GameInput.Pressed(Act.NextGrenade))
-            {
-                int n = NextCarried((int)Selected);
-                if (n >= 0) { bool was = Active; if (was) Equip(false); Selected = (GrenadeType)n; if (was) Equip(true); }
-            }
+            // keys 4-8 pick that type and take it out
             if (key >= 0)
             {
                 var t = (GrenadeType)key;
                 if (Active && Selected == t) Equip(false);
-                else if (CountOf(t) > 0) { if (Active) Equip(false); Selected = t; Equip(true); }
+                else { Chosen = t; if (CountOf(t) > 0) { if (Active) Equip(false); Selected = t; Equip(true); } }
             }
-            if (Active && (GameInput.Pressed(Act.Primary) || GameInput.Pressed(Act.Sidearm) || GameInput.Pressed(Act.NextWeapon))) Equip(false);
+            // G / the grenade button: the chosen one (none of it left: the next you carry, the choice stays)
+            else if (GameInput.Pressed(Act.Grenade))
+            {
+                if (Active) Equip(false);
+                else
+                {
+                    int k = CountOf(Chosen) > 0 ? (int)Chosen : NextCarried((int)Chosen);
+                    if (k >= 0) { Selected = (GrenadeType)k; Equip(true); }
+                }
+            }
+            // T: the next type you carry becomes the choice
+            if (GameInput.Pressed(Act.NextGrenade) && !TouchInput.Driving)
+            {
+                int n = NextCarried((int)Chosen);
+                if (n >= 0) Choose((GrenadeType)n);
+            }
+            if (Active && (GameInput.Pressed(Act.Primary) || GameInput.Pressed(Act.Sidearm) || GameInput.Pressed(Act.NextWeapon) || GameInput.Pressed(Act.Hands))) Equip(false);
         }
 
         if (!Active) { ShowArc(false); return; }
@@ -356,7 +393,7 @@ public class GrenadeThrower : NetworkBehaviour
             GUI.color = Color.white;
         }
         if (_health != null && _health.IsDead) return;
-        if (MenuRoot.Covers || MatchIntro.Cinematic) return;
+        if (MenuRoot.Covers || MatchIntro.Cinematic || ScoreBoard.Shown) return;
         if (GameHUD.Visible) { ChargeBar(); return; }    // the HUD shows the grenade counts
         if (_st == null) _st = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.MiddleRight, richText = true };
         var sb = new System.Text.StringBuilder();

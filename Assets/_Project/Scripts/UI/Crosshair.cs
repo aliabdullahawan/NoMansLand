@@ -39,9 +39,11 @@ public class Crosshair : MonoBehaviour
         _health = id.GetComponent<Health>();
     }
 
+    void Awake() { useGUILayout = false; }      // OnGUI never uses GUILayout: no layout pass (half the OnGUI calls)
+
     void OnGUI()
     {
-        if (MenuRoot.Covers || MatchIntro.Cinematic) return;     // a menu screen (loading, waiting room, pause) is on top
+        if (MenuRoot.Covers || MatchIntro.Cinematic || ScoreBoard.Shown) return;     // a menu screen (loading, waiting room, pause) is on top
         if (Event.current.type != EventType.Repaint) return;
         if (_weapons == null || !GameInput.Captured) return;
         if (_health != null && _health.IsDead) return;

@@ -11,6 +11,12 @@ public class PlayerScore : NetworkBehaviour
 
     [SyncVar] public int Kills;
     [SyncVar] public int Deaths;
+    [SyncVar] public int Assists;       // hurt an enemy in the 12 s before a team-mate killed them
+    [SyncVar] public int Headshots;     // kills with the killing blow on the head
+    [SyncVar] public int Points;        // kill 100, headshot kill +25, assist 50, helped capture a point 150
+
+    public const int KillPoints = 100, HeadPoints = 25, AssistPoints = 50, CapturePoints = 150;
+    public float KD => Deaths > 0 ? (float)Kills / Deaths : Kills;
     [SyncVar(hook = nameof(OnTeamChanged))] public int Team;
     [SyncVar] public string DisplayName = "Player";
     /// <summary>The soldier the player picked in the Armory (WeaponCatalog.SoldierAt); -1 = by team. Bots: -1.</summary>
@@ -32,6 +38,7 @@ public class PlayerScore : NetworkBehaviour
     {
         Kills = 0;
         Deaths = 0;
+        Assists = Headshots = Points = 0;
 
         if (IsBot) return; // BotManager assigns team and name right after spawning
 

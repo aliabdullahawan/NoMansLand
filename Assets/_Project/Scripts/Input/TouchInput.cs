@@ -27,38 +27,47 @@ public class TouchInput : MonoBehaviour
         public Vector2 pos;     // centre in the safe area: 0..1 from the left, 0..1 from the bottom
         public float size;      // diameter in reference pixels (screen height 1080)
         public bool look;       // dragging the button also turns the view
+        public string icon;     // picture in Resources/HudIcons (none: the label is written on the button)
     }
 
-    static Def D(string id, string label, Act act, float x, float y, float size, bool look = false) =>
-        new Def { id = id, label = label, act = act, kind = Kind.Button, pos = new Vector2(x, y), size = size, look = look };
+    static Def D(string id, string label, Act act, float x, float y, float size, bool look = false, string icon = null) =>
+        new Def { id = id, label = label, act = act, kind = Kind.Button, pos = new Vector2(x, y), size = size, look = look, icon = icon };
 
-    /// <summary>The default layout. Ids are saved with the player's layout, so they never change.</summary>
+    /// <summary>The default layout (the HUD reference: the right thumb has the gold fire button with sprint, aim,
+    /// jump and use in a column beside it, reload and crouch under it; the left thumb the stick; the grenade button
+    /// and its picker sit left of the gun slots at the bottom). Ids are saved with the player's layout, so they never
+    /// change. The gun slots of the HUD are touch targets too (a tap takes that gun; a tap on the one in your hands
+    /// lowers it: empty hands).</summary>
     public static readonly Def[] Defs =
     {
-        new Def { id = "move", label = "", act = Act.Move, kind = Kind.Stick, pos = new Vector2(0.14f, 0.27f), size = 270f },
-        D("fire_r", "FIRE", Act.Fire, 0.85f, 0.33f, 150f, true),
-        D("fire_l", "FIRE", Act.Fire, 0.09f, 0.66f, 104f),
-        D("aim", "AIM", Act.Aim, 0.945f, 0.53f, 104f),
-        D("jump", "JUMP", Act.Jump, 0.955f, 0.25f, 96f),
-        D("crouch", "CROUCH", Act.Crouch, 0.895f, 0.10f, 96f),
-        D("reload", "RELOAD", Act.Reload, 0.765f, 0.58f, 90f),
-        D("nade", "THROW", Act.Grenade, 0.715f, 0.26f, 90f),
-        D("nade_next", "NADE", Act.NextGrenade, 0.665f, 0.12f, 66f),
-        D("use", "USE", Act.Interact, 0.62f, 0.50f, 84f),
-        D("swap", "SWAP", Act.NextWeapon, 0.305f, 0.11f, 88f),         // the bottom middle is the HUD (health, gun, grenades)
-        D("sprint", "SPRINT", Act.Sprint, 0.14f, 0.62f, 80f),
-        // the top left row (top right is the mini-map: a tap on it opens the map)
-        D("pause", "MENU", Act.Pause, 0.035f, 0.91f, 66f),
-        D("weapons", "ARMORY", Act.WeaponMenu, 0.095f, 0.91f, 66f),
-        D("board", "SCORE", Act.Pause, 0.155f, 0.91f, 66f),          // held: scoreboard (act unused)
+        new Def { id = "move", label = "", act = Act.Move, kind = Kind.Stick, pos = new Vector2(0.15f, 0.30f), size = 250f },
+        D("fire_r", "FIRE", Act.Fire, 0.862f, 0.25f, 180f, true, "fire"),
+        D("fire_l", "FIRE", Act.Fire, 0.105f, 0.66f, 200f, false, "fire"),   // the left thumb's fire button (Settings > Touch can hide it)
+        D("aim", "AIM", Act.Aim, 0.955f, 0.395f, 104f, false, "aim"),
+        D("jump", "JUMP", Act.Jump, 0.955f, 0.268f, 100f, false, "jump"),
+        D("crouch", "CROUCH", Act.Crouch, 0.872f, 0.078f, 100f, false, "crouch"),
+        D("reload", "RELOAD", Act.Reload, 0.80f, 0.078f, 100f, false, "reload"),
+        D("nade", "GRENADE", Act.Grenade, 0.309f, 0.085f, 112f, false, "nade"),      // takes the chosen throwable out (FIRE throws it)
+        D("nade_pick", "PICK", Act.NextGrenade, 0.309f, 0.178f, 58f, false, "chevron"), // opens the throwables picker
+        D("use", "USE", Act.Interact, 0.937f, 0.138f, 100f, false, "interact"),
+        D("swap", "SWAP", Act.NextWeapon, 0.766f, 0.20f, 92f, false, "swap"),
+        D("sprint", "SPRINT", Act.Sprint, 0.955f, 0.524f, 100f, false, "sprint"),
+        // a column down the left edge of the mini-map (top right; a tap on the map opens the big map). Until the player
+        // moves them, TouchHud places these by the mini-map itself, so they follow it on every screen shape.
+        D("pause", "MENU", Act.Pause, 0.80f, 0.925f, 66f, false, "menu"),
+        D("weapons", "ARMORY", Act.WeaponMenu, 0.80f, 0.85f, 66f),
+        D("board", "SCORE", Act.Pause, 0.80f, 0.775f, 66f),          // held: scoreboard (act unused)
     };
 
     public static int IndexOf(string id) { for (int i = 0; i < Defs.Length; i++) if (Defs[i].id == id) return i; return -1; }
 
     // ------------------------------------------------------------------ the player's layout (saved in the settings)
     [Serializable] public class Item { public string id; public float x = -1f, y = -1f, size = 1f, alpha = 1f; public bool hidden; }
+    /// <summary>Layout version: an older saved layout (buttons placed for the old HUD) starts from the new defaults.</summary>
+    public const int LayoutVersion = 3;
     [Serializable] public class Layout
     {
+        public int ver;                  // 0 in layouts saved before versions (JsonUtility keeps the default for a missing field)
         public List<Item> items = new List<Item>();
         public Item Get(string id)
         {
@@ -73,7 +82,8 @@ public class TouchInput : MonoBehaviour
     {
         Layout l = null;
         if (!string.IsNullOrEmpty(json)) { try { l = JsonUtility.FromJson<Layout>(json); } catch { } }
-        return l ?? new Layout();
+        if (l != null && l.ver < LayoutVersion) l = null;           // saved for the old HUD
+        return l ?? new Layout { ver = LayoutVersion };
     }
 
     /// <summary>Where a button sits now (its own place, or the default).</summary>
@@ -179,7 +189,9 @@ public class TouchInput : MonoBehaviour
         if (!_active)
             foreach (var t in UnityEngine.InputSystem.EnhancedTouch.Touch.activeTouches)
                 if (t.began) { _active = true; break; }
-        if (!TouchHud.Shown) { _fingers.Clear(); _stickFinger = -1; SprintLock = false; return; }
+        if (!TouchHud.Shown) { _fingers.Clear(); _stickFinger = -1; SprintLock = false; _tap.Clear(); return; }
+        foreach (var a in _tap) _held.Add(a);          // taps on the gun slots: pressed for one frame
+        _tap.Clear();
 
         var s = GameSettings.Data;
         float scale = TouchHud.PixelScale;            // screen pixels per reference pixel
@@ -245,6 +257,15 @@ public class TouchInput : MonoBehaviour
     // which control a new finger takes: the nearest button under it, the stick, or look
     int Claim(Vector2 p, SettingsData s)
     {
+        if (ScoreBoard.Toggled) { ScoreBoard.Toggled = false; return -2; }      // the board opened by a tap: any tap closes it
+        // the throwables picker is open: a tap on one picks it (kept until changed); a tap anywhere else closes it
+        bool wheel = TouchHud.WheelOpen;
+        if (wheel)
+        {
+            TouchHud.WheelOpen = false;
+            int w = TouchHud.WheelHit(p);
+            if (w >= 0) { var gt = GrenadeThrower.Local; if (gt != null) gt.Choose((GrenadeType)w); return -2; }
+        }
         int best = -2; float bestD = float.MaxValue;
         for (int i = 0; i < Defs.Length; i++)
         {
@@ -253,12 +274,33 @@ public class TouchInput : MonoBehaviour
             float d = Vector2.Distance(p, TouchHud.ScreenPos(i));
             if (d <= r && d < bestD) { bestD = d; best = i; }
         }
-        if (best >= 0) return best;
+        if (best >= 0)
+        {
+            string id = Defs[best].id;
+            if (id == "nade_pick") { TouchHud.WheelOpen = !wheel; return -2; }
+            return best;
+        }
+        // the gun slots of the HUD: a tap takes that gun; a tap on the one in your hands lowers it (empty hands)
+        for (int k = 0; k < 2; k++)
+            if (GameHUD.SlotScreen(k).Contains(p)) { TapSlot(k); return -2; }
+        if (BattleHUD.TopRect.Contains(p) && !Match.Over) { ScoreBoard.Toggled = true; return -2; }      // the score bar: open the scoreboard
         if (MiniMap.Shown && MiniMap.ScreenRect.Contains(p)) { MiniMap.TapRequested = true; return -2; }     // the mini-map: open the map
         var safe = Screen.safeArea;
         float x = (p.x - safe.xMin) / Mathf.Max(1f, safe.width), y = (p.y - safe.yMin) / Mathf.Max(1f, safe.height);
         if (s.touchFloatingStick && x < 0.42f && y < 0.75f && !TouchHud.Hidden(0)) return -3;
         return -1;
+    }
+
+    static readonly HashSet<Act> _tap = new HashSet<Act>();
+    static void TapSlot(int k)
+    {
+        var lp = Mirror.NetworkClient.localPlayer;
+        var wc = lp != null ? lp.GetComponent<WeaponController>() : null;
+        if (wc == null) return;
+        var gt = GrenadeThrower.Local;
+        bool nade = gt != null && gt.Active;
+        if (!wc.Hands && !nade && wc.CurrentIndex == k) _tap.Add(Act.Hands);
+        else _tap.Add(k == 0 ? Act.Primary : Act.Sidearm);
     }
 
     void Look(Vector2 deltaPixels, SettingsData s)
@@ -269,16 +311,29 @@ public class TouchInput : MonoBehaviour
         _look += new Vector2(deltaPixels.x * s.touchSensX, deltaPixels.y * s.touchSensY * (s.touchInvertY ? -1f : 1f)) * degPerPixel / degPerCount;
     }
 
+    bool _gyroRate;
     void Gyro(SettingsData s)
     {
         var g = UnityEngine.InputSystem.Gyroscope.current;
         if (g == null || s.gyro == 0 || (s.gyro == 1 && !GameInput.AimHeld)) return;
         if (!g.enabled) InputSystem.EnableDevice(g);
-        Vector3 w = g.angularVelocity.ReadValue() * Mathf.Rad2Deg * Time.unscaledDeltaTime;   // degrees this frame, phone axes
-        // phone axes to screen axes for the way the phone is held
-        Vector2 turn = Screen.orientation == ScreenOrientation.LandscapeRight ? new Vector2(w.x, w.y)
-                     : Screen.orientation == ScreenOrientation.Portrait ? new Vector2(-w.y, w.x)
-                     : new Vector2(-w.x, -w.y);                                                // landscape left (usual)
+        if (!_gyroRate) { _gyroRate = true; try { if (g.samplingFrequency < 100f) g.samplingFrequency = 100f; } catch { } }
+        Vector3 w = g.angularVelocity.ReadValue();                       // rad/s, right-hand rule
+        // The Input System already turns sensor values to the screen (x = screen right, y = screen up, z = out of the
+        // screen) when "compensate for screen orientation" is on (the default). Turning them again here swapped yaw
+        // and pitch in landscape - that was the broken gyro. Only rotate by hand when the setting is off.
+        if (!InputSystem.settings.compensateForScreenOrientation)
+        {
+            float a = Screen.orientation == ScreenOrientation.LandscapeLeft ? 90f : Screen.orientation == ScreenOrientation.LandscapeRight ? 270f
+                    : Screen.orientation == ScreenOrientation.PortraitUpsideDown ? 180f : 0f;
+            w = Quaternion.Euler(0f, 0f, a) * w;
+        }
+        // a small dead zone hides sensor noise (no slow drift while holding still), then the rest passes in full
+        Vector2 rate = new Vector2(-w.y, w.x);                           // turn right = negative spin about screen-up; look up = positive about screen-right
+        const float dead = 0.015f;                                       // rad/s (~0.9 deg/s)
+        rate.x = Mathf.Sign(rate.x) * Mathf.Max(0f, Mathf.Abs(rate.x) - dead);
+        rate.y = Mathf.Sign(rate.y) * Mathf.Max(0f, Mathf.Abs(rate.y) - dead);
+        Vector2 turn = rate * Mathf.Rad2Deg * Time.unscaledDeltaTime;   // degrees this frame
         const float degPerCount = 0.12f;
         _look += new Vector2(turn.x, turn.y * (s.gyroInvertY ? -1f : 1f)) * s.gyroSens / degPerCount;
     }

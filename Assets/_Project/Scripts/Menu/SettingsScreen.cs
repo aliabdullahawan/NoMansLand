@@ -154,6 +154,7 @@ public class SettingsScreen : MenuScreen
         Add(W.Toggle(b, "Kill Feed", () => E.killFeed, v => E.killFeed = v), "The list of who eliminated whom, top right.");
         Add(W.Toggle(b, "Friendly Names", () => E.friendNames, v => E.friendNames = v), "Names above your team-mates.");
         Add(W.Toggle(b, "FPS Counter", () => E.showFps, v => E.showFps = v), "Frames per second, small in the top-left corner, on every screen.");
+        Add(W.Choice(b, "FPS Counter Colour", () => FpsMeter.ColorNames, () => E.fpsColor, i => E.fpsColor = i), "Colour of the frames-per-second number.");
     }
 
     static string[] CrossNames()
@@ -641,7 +642,7 @@ public class SettingsScreen : MenuScreen
                 case 0:
                     E.fov = d.fov; E.weaponBob = d.weaponBob; E.aimToggle = d.aimToggle; E.crouchToggle = d.crouchToggle; E.sprintToggle = d.sprintToggle;
                     E.autoReload = d.autoReload; E.reduceMotion = d.reduceMotion; E.notice = d.notice; E.hudScale = d.hudScale; E.crosshairColor = d.crosshairColor;
-                    E.crosshairOpacity = d.crosshairOpacity; E.damageNumbers = d.damageNumbers; E.killFeed = d.killFeed; E.friendNames = d.friendNames; E.showFps = d.showFps;
+                    E.crosshairOpacity = d.crosshairOpacity; E.damageNumbers = d.damageNumbers; E.killFeed = d.killFeed; E.friendNames = d.friendNames; E.showFps = d.showFps; E.fpsColor = d.fpsColor;
                     break;
                 case 1:
                     if (s == 2) { E.mouseSensX = d.mouseSensX; E.mouseSensY = d.mouseSensY; E.mouseMul = d.mouseMul; E.mouseAccel = d.mouseAccel; E.mouseAccelMul = d.mouseAccelMul; E.mouseInvertY = d.mouseInvertY; E.adsMouse = d.adsMouse; }
@@ -775,7 +776,19 @@ public class SettingsScreen : MenuScreen
 public class Ticker : MonoBehaviour
 {
     public Action tick;
+#if UNITY_EDITOR
+    string _sample;
+    void Update()
+    {
+        if (tick == null) return;
+        if (_sample == null) { var p = transform; _sample = "Ticker " + (p.parent != null ? p.parent.name + "/" : "") + name; }
+        UnityEngine.Profiling.Profiler.BeginSample(_sample);
+        tick();
+        UnityEngine.Profiling.Profiler.EndSample();
+    }
+#else
     void Update() => tick?.Invoke();
+#endif
 }
 
 // Shows a controller button icon only while a controller is in use (keyboard text otherwise).

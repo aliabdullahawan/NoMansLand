@@ -59,7 +59,7 @@ public class PauseScreen : MenuScreen
 
     protected override Selectable First => _resume?.sel;
 
-    static string ModeName()
+    internal static string ModeName()
     {
         switch (Match.Mode)
         {
@@ -71,7 +71,7 @@ public class PauseScreen : MenuScreen
         return Match.Mode.ToString().ToUpperInvariant();
     }
 
-    static string MapName()
+    internal static string MapName()
     {
         string s = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
         for (int i = 0; i < RoomSettings.MapScenes.Length; i++) if (RoomSettings.MapScenes[i] == s) return RoomSettings.MapNames[i];

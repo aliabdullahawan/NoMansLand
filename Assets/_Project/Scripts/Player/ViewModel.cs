@@ -30,7 +30,7 @@ public class ViewModel : MonoBehaviour
     Camera _main;
     ScopeOverlay _scope;
     Transform _holder;
-    GunModel _gun; GameObject _gunPrefab; string _gunMods; WeaponData _gunData;
+    GunModel _gun; GameObject _gunPrefab; string _gunMods; WeaponData _gunData; bool _gunCapTop;
     GameObject _grenade;
     bool _setup;
     float _wall;   // 0..1 how far the gun is pulled back from a wall
@@ -45,6 +45,8 @@ public class ViewModel : MonoBehaviour
     public bool HasArms => _arms != null && _arms.gameObject.activeSelf;
 
     // free hands (camera space): the left hand low and out of view while the right one holds a grenade
+    // empty hands: both hands lowered, out of the picture
+    static readonly HandGrip.Frame RightLow = new HandGrip.Frame(new Vector3(0.16f, -0.42f, 0.22f), HandGrip.Hand(new Vector3(-0.1f, 0.2f, 1f), Vector3.left));
     static readonly HandGrip.Frame LeftLow = new HandGrip.Frame(new Vector3(-0.16f, -0.42f, 0.22f), HandGrip.Hand(new Vector3(0.1f, 0.2f, 1f), Vector3.right));
 
     public static float HipPitchUp = 3.5f;   // degrees
@@ -131,7 +133,12 @@ public class ViewModel : MonoBehaviour
         var w = _wc != null ? _wc.CurrentWeapon : null;
         var prefab = w != null ? (w.viewModel != null ? w.viewModel : w.Gun) : null;
         string mods = _wc != null ? _wc.CurrentModsCode : "";
-        if (prefab == _gunPrefab && mods == _gunMods && _gun != null) return;
+        if (prefab == _gunPrefab && mods == _gunMods && _gun != null)
+        {
+            // graphics level changed during the match: full detail at ULTRA and up, capped below
+            if (_gunCapTop != GraphicsLevels.Top) { _gunCapTop = GraphicsLevels.Top; _gun.CapDetail(_gunCapTop ? -1 : GraphicsLevels.Mobile ? 15000 : 30000); }
+            return;
+        }
         bool newGun = prefab != _gunPrefab;
         if (_gun != null) Destroy(_gun.gameObject);
         _gun = null; _gunPrefab = prefab; _gunMods = mods; _gunData = w;
@@ -142,6 +149,8 @@ public class ViewModel : MonoBehaviour
         _gun = go.GetComponent<GunModel>();
         if (_gun == null) { Destroy(go); return; }
         _gun.Fit(Gunsmith.Parse(mods));
+        _gun.CapDetail(GraphicsLevels.Top ? -1 : GraphicsLevels.Mobile ? 15000 : 30000);   // close-up: Unity would always draw the full mesh; ULTRA and up: full detail
+        _gunCapTop = GraphicsLevels.Top;
         _gun.SetLayer(CombatFX.ViewLayer);
         foreach (var lr in _gun.Lenses) if (lr != null) lr.enabled = false;   // the sight picture replaces the glass
         _gun.SetShadows(ShadowCastingMode.Off);
@@ -210,9 +219,10 @@ public class ViewModel : MonoBehaviour
         float dt = Time.deltaTime;
 
         bool nade = _nade != null && _nade.Active;
-        _grenadeW = Mathf.MoveTowards(_grenadeW, nade ? 1f : 0f, dt * 5f);
+        bool hands = _wc != null && _wc.Hands && !nade;
+        _grenadeW = Mathf.MoveTowards(_grenadeW, nade || hands ? 1f : 0f, dt * 5f);
         if (_gun != null) _gun.gameObject.SetActive(!dead && _grenadeW < 0.98f);
-        if (_grenade != null) _grenade.SetActive(!dead && _grenadeW > 0.02f && Time.time - (_nade != null ? _nade.ThrownAt : -99f) > 0.45f);
+        if (_grenade != null) _grenade.SetActive(!dead && !hands && _grenadeW > 0.02f && Time.time - (_nade != null ? _nade.ThrownAt : -99f) > 0.45f);
         if (dead || _gun == null)
         {
             if (_scope != null) _scope.Hide();
@@ -353,7 +363,12 @@ public class ViewModel : MonoBehaviour
         }
         // grenade out: the gun drops away, the right hand takes the grenade, the left one drops out of view
         float g = Mathf.SmoothStep(0f, 1f, _grenadeW);
-        if (g > 0f && _grenade != null)
+        if (g > 0f && _wc.Hands && !(_nade != null && _nade.Active))
+        {
+            r = Blend(r, RightLow.ToWorld(_holder), g);
+            l = Blend(l, LeftLow.ToWorld(_holder), g);
+        }
+        else if (g > 0f && _grenade != null && _grenade.activeSelf)
         {
             var nr = new HandGrip.Frame(_grenade.transform.localPosition + _grenade.transform.localRotation * new Vector3(0.04f, -0.015f, -0.03f),
                                         _grenade.transform.localRotation * HandGrip.Hand(new Vector3(-0.25f, 0.35f, 0.9f), Vector3.left)).ToWorld(_holder);

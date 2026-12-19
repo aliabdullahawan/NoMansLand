@@ -37,15 +37,19 @@ public class GameHUD : MonoBehaviour
     static readonly Color DimText = new Color(0.64f, 0.67f, 0.7f);
     static readonly Color Warn = new Color(1f, 0.69f, 0.3f), Bad = new Color(1f, 0.36f, 0.3f);
 
-    sealed class Chip { public RectTransform rt; public Image bg, icon, line; public TMP_Text key, count; public int shown = -99; }
+    sealed class Chip { public RectTransform rt; public Image bg, icon, line, frame; public TMP_Text key, count; public int shown = -99; }
 
     HudCatalog _cat;
     Canvas _canvas, _fpsCanvas;
     RectTransform _root, _toasts;
     TMP_Text _fps, _name, _hpText, _regen, _gunName, _ammo, _mode, _hint;
-    Image _hpFill, _hpTrail, _gunImg, _reload;
+    Image _hpFill, _hpTrail, _reload, _doll, _plus, _runner, _stFill;
+    RectTransform _hpPanel;
+    GameObject[] _stRow;
+    Chip _nadeChip;
+    int _stOn = -1;
     RawImage _edges;
-    readonly Chip[] _chips = new Chip[7];
+    readonly Chip[] _chips = new Chip[2];
     static readonly Dictionary<TMP_FontAsset, Material> _mats = new Dictionary<TMP_FontAsset, Material>();
     readonly List<TMP_Text> _markers = new List<TMP_Text>();
     readonly List<int> _markerDist = new List<int>();
@@ -120,96 +124,110 @@ public class GameHUD : MonoBehaviour
         _canvas.enabled = false;
     }
 
-    // Phones: the thumbs own both lower corners, so everything sits in the bottom middle, smaller:
-    // health at the very bottom, the gun on it, the guns and grenades row on top. (PC keeps the corners.)
+    // Phones: the same layout (it was drawn for the phone); the grenade chip is the touch grenade button there, and
+    // the key letters go.
     void PhoneLayout()
     {
-        var health = (RectTransform)_root.Find("HealthPanel");
-        var gun = (RectTransform)_root.Find("WeaponPanel");
-        var slots = (RectTransform)_root.Find("Slots");
-        float y = 10f;
-        y = Stack(health, y, 0.86f);
-        y = Stack(gun, y + 6f, 0.78f);
-        Stack(slots, y + 6f, 0.78f);
+        _nadeChip.rt.gameObject.SetActive(false);
+        foreach (var c in _chips) if (c != null && c.key != null) c.key.gameObject.SetActive(false);
         _hint.rectTransform.anchoredPosition = new Vector2(0f, 300f);
         _toasts.anchoredPosition = new Vector2(0f, 330f);
     }
 
-    static float Stack(RectTransform rt, float y, float scale)
-    {
-        if (rt == null) return y;
-        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0f);
-        rt.anchoredPosition = new Vector2(0f, y);
-        rt.localScale = Vector3.one * scale;
-        return y + rt.sizeDelta.y * scale;
-    }
-
+    // bottom left: the body figure (its colour = your health), the health bar and, in Capture and Warfare, stamina
     void BuildHealth()
     {
-        var p = Panel("HealthPanel", _root, new Vector2(0f, 0f), new Vector2(30f, 28f), new Vector2(430f, 86f), PanelCol);
-        var strip = Img("Accent", p, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 12f), new Vector2(4f, 62f), Accent);
+        _doll = Img("Body", _root, Vector2.zero, Vector2.zero, new Vector2(30f, 26f), new Vector2(74f, 122f), Ui.Good);
+        _doll.sprite = HudArt.Get("doll"); _doll.preserveAspect = true; _doll.enabled = _doll.sprite != null;
+        _hpPanel = Panel("HealthPanel", _root, Vector2.zero, new Vector2(114f, 30f), new Vector2(312f, 86f), Ui.A(Ui.Panel, 0.74f));
+        var strip = Img("Accent", _hpPanel, Vector2.zero, Vector2.zero, new Vector2(0f, 12f), new Vector2(3f, 62f), Ui.Gold);
         strip.sprite = null;
-        _name = Text("PlayerName", p, 21f, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(18f, -8f), new Vector2(300f, 26f), true);
-        var back = Img("HealthBack", p, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(18f, 18f), new Vector2(300f, 16f), new Color(0f, 0f, 0f, 0.55f));
-        _hpTrail = Bar("HealthTrail", back.rectTransform, new Color(1f, 0.92f, 0.86f, 0.55f));
-        _hpFill = Bar("HealthFill", back.rectTransform, TextCol);
-        _hpText = Text("Health", p, 44f, TextAlignmentOptions.BaselineRight, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-16f, 14f), new Vector2(96f, 56f), true);
-        _regen = Text("Regen", p, 30f, TextAlignmentOptions.BaselineRight, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-104f, 16f), new Vector2(24f, 40f), true);
-        _regen.text = "+"; _regen.color = new Color(0.55f, 1f, 0.55f, 0f);
+        var tl = new Vector2(0f, 1f);
+        _plus = Img("Plus", _hpPanel, tl, new Vector2(0f, 0.5f), new Vector2(12f, -26f), new Vector2(24f, 24f), Ui.Text);
+        _plus.sprite = HudArt.Get("plus");
+        var back = Img("HealthBack", _hpPanel, tl, new Vector2(0f, 0.5f), new Vector2(46f, -26f), new Vector2(186f, 12f), new Color(0f, 0f, 0f, 0.55f));
+        _hpTrail = Bar("HealthTrail", back.rectTransform, new Color(1f, 0.92f, 0.86f, 0.5f));
+        _hpFill = Bar("HealthFill", back.rectTransform, Ui.Good);
+        _hpText = Text("Health", _hpPanel, 34f, TextAlignmentOptions.MidlineRight, new Vector2(1f, 1f), new Vector2(1f, 0.5f), new Vector2(-12f, -26f), new Vector2(70f, 40f), true);
+        _regen = Text("Regen", _hpPanel, 18f, TextAlignmentOptions.MidlineLeft, tl, new Vector2(0f, 0.5f), new Vector2(46f, -46f), new Vector2(150f, 20f), true);
+        _regen.text = "RECOVERING"; _regen.color = Ui.A(Ui.Good, 0f); _regen.characterSpacing = 2f;
+        _runner = Img("Runner", _hpPanel, tl, new Vector2(0f, 0.5f), new Vector2(12f, -62f), new Vector2(22f, 22f), Ui.Text2);
+        _runner.sprite = HudArt.Get("runner");
+        var sb = Img("StaminaBack", _hpPanel, tl, new Vector2(0f, 0.5f), new Vector2(46f, -62f), new Vector2(186f, 7f), new Color(0f, 0f, 0f, 0.55f));
+        _stFill = Bar("StaminaFill", sb.rectTransform, Ui.Text);
+        _stRow = new GameObject[] { _runner.gameObject, sb.gameObject };
+        _name = Text("PlayerName", _hpPanel, 15f, TextAlignmentOptions.MidlineRight, new Vector2(1f, 1f), new Vector2(1f, 0.5f), new Vector2(-12f, -62f), new Vector2(70f, 20f), true);
+        _name.gameObject.SetActive(false);         // the name is on the scoreboard and over your head for the others
     }
 
+    // bottom middle: [primary] [sidearm] [ammo], the gun's name over them; the grenade chip to their left (PC)
     void BuildWeapon()
     {
-        const float W = 524f, H = 138f, X = -30f, Y = 28f;
-        var p = Panel("WeaponPanel", _root, new Vector2(1f, 0f), new Vector2(X, Y), new Vector2(W, H), PanelCol);
-        _gunImg = Img("GunPicture", p, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(14f, 33f), new Vector2(310f, 100f), Color.white);
-        _gunImg.preserveAspect = true;
-        var ol = _gunImg.gameObject.AddComponent<Outline>();          // a faint light rim: dark guns on a dark panel
-        ol.effectColor = new Color(1f, 1f, 1f, 0.22f); ol.effectDistance = new Vector2(1.3f, -1.3f);
-        _gunName = Text("GunName", p, 23f, TextAlignmentOptions.BottomLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(18f, 7f), new Vector2(320f, 28f), true);
-        _ammo = Text("Ammo", p, 66f, TextAlignmentOptions.BaselineRight, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-18f, 46f), new Vector2(200f, 82f), true);
-        _mode = Text("FireMode", p, 19f, TextAlignmentOptions.BottomRight, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-18f, 9f), new Vector2(180f, 26f), true);
-        _mode.color = Accent;
-        _reload = Img("ReloadBar", p, new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, new Vector2(W, 3f), Accent);
-        _reload.type = Image.Type.Filled; _reload.fillMethod = Image.FillMethod.Horizontal; _reload.fillAmount = 0f;
-        _reload.sprite = White();
-
-        // the slots: two guns, a gap, five grenades
+        const float SW0 = 200f, SW1 = 180f, AW = 176f, G = 8f, H = 76f;
+        float W = SW0 + SW1 + AW + 2 * G;
         var row = new GameObject("Slots", typeof(RectTransform)).GetComponent<RectTransform>();
         row.SetParent(_root, false);
-        row.anchorMin = row.anchorMax = new Vector2(1f, 0f); row.pivot = new Vector2(1f, 0f);
-        row.anchoredPosition = new Vector2(X, Y + H + 8f); row.sizeDelta = new Vector2(W, 58f);
-        float x = W - (2 * 98f + 6f + 14f + 5 * 56f + 4 * 6f);
-        for (int i = 0; i < 7; i++)
+        row.anchorMin = row.anchorMax = row.pivot = new Vector2(0.5f, 0f);
+        row.anchoredPosition = new Vector2(0f, 30f); row.sizeDelta = new Vector2(W, H);
+        _chips[0] = MakeChip(row, 0, 0f, SW0, H, "1");
+        _chips[1] = MakeChip(row, 1, SW0 + G, SW1, H, "2");
+
+        var p = Panel("WeaponPanel", row, Vector2.zero, new Vector2(SW0 + SW1 + 2 * G, 0f), new Vector2(AW, H), Ui.A(Ui.Panel, 0.74f));
+        for (int i = 0; i < 3; i++)                                  // three rounds: the ammo mark
         {
-            bool gun = i < 2;
-            float w = gun ? 98f : 56f;
-            _chips[i] = MakeChip(row, i, x, w, gun ? (i + 1).ToString() : (i + 2).ToString());
-            x += w + (i == 1 ? 6f + 14f : 6f);
+            var r = Img("Round_" + i, p, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(14f + i * 8f, -2f), new Vector2(5f, 24f), Ui.Gold);
+            r.sprite = Round(); r.type = Image.Type.Sliced; r.pixelsPerUnitMultiplier = 4f;
         }
+        _ammo = Text("Ammo", p, 44f, TextAlignmentOptions.MidlineRight, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-14f, -2f), new Vector2(136f, 56f), true);
+        _mode = Text("FireMode", p, 15f, TextAlignmentOptions.TopRight, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-12f, -3f), new Vector2(120f, 18f), true);
+        _mode.color = Ui.Gold; _mode.characterSpacing = 2f;
+        _reload = Img("ReloadBar", p, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(AW, 3f), Ui.Gold);
+        _reload.type = Image.Type.Filled; _reload.fillMethod = Image.FillMethod.Horizontal; _reload.fillAmount = 0f;
+        _reload.sprite = White();
+        _gunName = Text("GunName", row, 19f, TextAlignmentOptions.Bottom, new Vector2(0.5f, 1f), new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(W, 24f), true);
+        _gunName.color = Ui.Text2; _gunName.characterSpacing = 2f;
+
+        // the grenade chip (PC): the chosen throwable, how many, its key
+        var n = new Chip();
+        n.bg = Img("NadeSlot", _root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-W * 0.5f - 64f, 30f), new Vector2(82f, 82f), Color.white);
+        n.bg.sprite = HudArt.Get("btn"); if (n.bg.sprite == null) n.bg.color = ChipCol;
+        n.rt = n.bg.rectTransform;
+        n.icon = Img("Icon", n.rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(54f, 54f), Ui.Text);
+        n.icon.preserveAspect = true;
+        n.count = Text("NadeCount", n.rt, 19f, TextAlignmentOptions.BottomRight, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-2f, -2f), new Vector2(30f, 24f), true);
+        n.key = Text("Key", n.rt, 16f, TextAlignmentOptions.Top, new Vector2(0.5f, 1f), new Vector2(0.5f, 0f), new Vector2(0f, 2f), new Vector2(120f, 20f), true);
+        n.key.color = Ui.Text3; n.key.characterSpacing = 1.5f;
+        _nadeChip = n;
     }
 
-    Chip MakeChip(RectTransform row, int i, float x, float w, string key)
+    Chip MakeChip(RectTransform row, int i, float x, float w, float h, string key)
     {
         var c = new Chip();
-        c.bg = Img("Slot_" + i, row, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(x, 0f), new Vector2(w, 58f), ChipCol);
+        c.bg = Img("Slot_" + i, row, Vector2.zero, Vector2.zero, new Vector2(x, 0f), new Vector2(w, h), Ui.A(Ui.Panel, 0.74f));
         c.bg.sprite = Round(); c.bg.type = Image.Type.Sliced;
         c.rt = c.bg.rectTransform;
-        bool gun = i < 2;
-        c.icon = Img("Icon", c.rt, new Vector2(0f, 0f), new Vector2(0f, 0f), gun ? new Vector2(8f, 8f) : new Vector2(8f, 6f), gun ? new Vector2(w - 14f, 36f) : new Vector2(w - 16f, 40f), Color.white);
+        c.frame = Img("Frame", c.rt, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(w, h), Ui.Gold);
+        c.frame.sprite = RoundRing(); c.frame.type = Image.Type.Sliced; c.frame.enabled = false;
+        c.icon = Img("Icon", c.rt, Vector2.zero, Vector2.zero, new Vector2(12f, 8f), new Vector2(w - 24f, h - 16f), Color.white);
         c.icon.preserveAspect = true;
-        c.line = Img("Lit", c.rt, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(6f, 0f), new Vector2(w - 12f, 3f), Accent);
+        var ol = c.icon.gameObject.AddComponent<Outline>();          // a faint light rim: dark guns on a dark slot
+        ol.effectColor = new Color(1f, 1f, 1f, 0.22f); ol.effectDistance = new Vector2(1.3f, -1.3f);
+        c.line = Img("Lit", c.rt, Vector2.zero, Vector2.zero, new Vector2(10f, 0f), new Vector2(w - 20f, 3f), Ui.Gold);
         c.line.enabled = false;
-        c.key = Text("Key", c.rt, 16f, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(6f, -2f), new Vector2(22f, 20f), true);
-        c.key.text = key; c.key.color = DimText;
-        if (!gun)
-        {
-            c.count = Text("NadeCount_" + (i - 2), c.rt, 20f, TextAlignmentOptions.BottomRight, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-5f, 2f), new Vector2(30f, 24f), true);
-            var sp = _cat.grenadeIcons != null && _cat.grenadeIcons.Length > i - 2 ? _cat.grenadeIcons[i - 2] : null;
-            c.icon.sprite = sp != null ? sp : _cat.iconGrenade;
-        }
+        c.key = Text("Key", c.rt, 15f, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(8f, -3f), new Vector2(22f, 20f), true);
+        c.key.text = key; c.key.color = Ui.Text3;
         return c;
     }
+
+    /// <summary>Screen rectangle (pixels) of a gun slot (0 primary, 1 sidearm) while the HUD is up; touch taps on it
+    /// take that gun. Empty when hidden.</summary>
+    public static Rect SlotScreen(int i)
+    {
+        if (_i == null || !Visible || _i._chips[i] == null) return default;
+        _i._chips[i].rt.GetWorldCorners(_corners);
+        return Rect.MinMaxRect(_corners[0].x, _corners[0].y, _corners[2].x, _corners[2].y);
+    }
+    static readonly Vector3[] _corners = new Vector3[4];
 
     Canvas MakeCanvas(string name, int order) => MakeCanvas(transform, name, order);
 
@@ -334,6 +352,27 @@ public class GameHUD : MonoBehaviour
         return _round;
     }
 
+    // a rounded-rectangle outline (the lit gun slot)
+    static Sprite _ring;
+    static Sprite RoundRing()
+    {
+        if (_ring != null) return _ring;
+        const int S = 32; const float R = 9f, T = 2f;
+        var t = new Texture2D(S, S, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "HudRoundRing" };
+        for (int y = 0; y < S; y++)
+            for (int x = 0; x < S; x++)
+            {
+                float px = x + 0.5f, py = y + 0.5f;
+                float dx = Mathf.Max(R - px, px - (S - R), 0f), dy = Mathf.Max(R - py, py - (S - R), 0f);
+                float d = R - Mathf.Sqrt(dx * dx + dy * dy);           // inside distance from the edge
+                float a = Mathf.Clamp01(d + 0.5f) * Mathf.Clamp01(T - d + 0.5f);
+                t.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+            }
+        t.Apply();
+        _ring = Sprite.Create(t, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(R + 1f, R + 1f, R + 1f, R + 1f));
+        return _ring;
+    }
+
     internal static Sprite White()
     {
         if (_white == null) _white = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 100f);
@@ -362,7 +401,7 @@ public class GameHUD : MonoBehaviour
         Fps();
         if (_canvas == null) { Visible = false; return; }
         Bind();
-        bool show = _hp != null && _wc != null && NetworkClient.isConnected && !_hp.IsDead && _wc.CurrentWeapon != null && !MatchIntro.Cinematic;
+        bool show = _hp != null && _wc != null && NetworkClient.isConnected && !_hp.IsDead && _wc.CurrentWeapon != null && !MatchIntro.Cinematic && !ScoreBoard.Shown;
         if (_canvas.enabled != show)
         {
             _canvas.enabled = show;
@@ -420,12 +459,35 @@ public class GameHUD : MonoBehaviour
         if (f >= _trail) _trail = f;
         else if ((_trailWait -= dt) <= 0f) _trail = Mathf.MoveTowards(_trail, f, dt * 0.6f);
         _hpTrail.fillAmount = _trail;
-        _hpFill.color = f > 0.6f ? TextCol : f > 0.3f ? Color.Lerp(Warn, TextCol, (f - 0.3f) / 0.3f) : Bad;
+        // the body figure and the bar: green when healthy, amber when hurt, red when low
+        Color hc = f > 0.6f ? Ui.Good : f > 0.3f ? Color.Lerp(Ui.Warn, Ui.Good, (f - 0.3f) / 0.3f) : Color.Lerp(Ui.Bad, Ui.Warn, f / 0.3f);
+        _hpFill.color = hc;
+        _doll.color = Color.Lerp(hc, Color.white, 0.12f);
 
         int shown = Mathf.CeilToInt(cur);
-        if (shown != _hpShown) { _hpShown = shown; _hpText.text = shown.ToString(); _hpText.color = f > 0.3f ? TextCol : Bad; }
-        float regen = Time.unscaledTime < _regenUntil ? 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 7f) : 0f;
-        _regen.color = new Color(0.55f, 1f, 0.55f, Mathf.MoveTowards(_regen.color.a, regen, dt * 6f));
+        if (shown != _hpShown) { _hpShown = shown; _hpText.text = shown.ToString(); _hpText.color = f > 0.3f ? Ui.Text : Ui.Bad; }
+        bool regen = Time.unscaledTime < _regenUntil;
+        float pulse = regen ? 0.6f + 0.4f * Mathf.Sin(Time.unscaledTime * 7f) : 0f;
+        _plus.color = Color.Lerp(Ui.Text, Ui.Good, pulse);
+        bool st = PlayerMotor.StaminaOn;
+        _regen.color = Ui.A(Ui.Good, Mathf.MoveTowards(_regen.color.a, regen && !st ? 0.9f : 0f, dt * 6f));
+
+        // stamina (Capture and Warfare): the row appears, the panel grows
+        if ((st ? 1 : 0) != _stOn)
+        {
+            _stOn = st ? 1 : 0;
+            foreach (var g in _stRow) g.SetActive(st);
+            _hpPanel.sizeDelta = new Vector2(_hpPanel.sizeDelta.x, st ? 86f : 66f);
+        }
+        if (st)
+        {
+            var mo = _player != null ? _player.GetComponent<PlayerMotor>() : null;
+            float s01 = mo != null ? mo.Stamina01 : 1f;
+            bool out_ = mo != null && mo.Exhausted;
+            _stFill.fillAmount = s01;
+            _stFill.color = out_ ? Ui.Warn : Ui.Text;
+            _runner.color = out_ ? Ui.Warn : s01 < 0.999f ? Ui.Text : Ui.Text2;
+        }
 
         // red edges: a flash on each hit, a slow pulse while low
         _hurt = Mathf.MoveTowards(_hurt, 0f, dt * 1.4f);
@@ -436,34 +498,29 @@ public class GameHUD : MonoBehaviour
         if (n != _nameShown) { _nameShown = n; _name.text = RoomSettings.CleanName(n).ToUpperInvariant(); }
     }
 
-    // the gun (or grenade) in your hands
+    // what is in your hands: the gun's name, rounds and fire mode, the grenade and how many are left, or nothing
     void ShowHands()
     {
-        bool nade = _gt != null && _gt.Active;
-        int held = nade ? 100 + (int)_gt.Selected : _wc.CurrentIndex;
+        bool nade = _gt != null && _gt.Active, hands = !nade && _wc.Hands;
+        int held = nade ? 100 + (int)_gt.Selected : hands ? 50 : _wc.CurrentIndex;
         var cw = _wc.CurrentWeapon;
-        if (held != _held || (!nade && cw != _wShown))
+        if (held != _held || (!nade && !hands && cw != _wShown))
         {
             _held = held; _wShown = cw; _mag = _size = _res = -1;
-            if (nade)
-            {
-                int t = (int)_gt.Selected;
-                _gunImg.sprite = NadeIcon(t);
-                _gunName.text = GrenadeThrower.Names[t] + " GRENADE";
-                _mode.text = "THROW";
-            }
-            else
-            {
-                _gunImg.sprite = GunIcon(cw);
-                _gunName.text = cw != null ? cw.displayName.ToUpperInvariant() : "";
-                _mode.text = ModeOf(cw);
-            }
-            _gunImg.enabled = _gunImg.sprite != null;
+            if (nade) { _gunName.text = GrenadeThrower.Names[(int)_gt.Selected] + (_gt.Selected == GrenadeType.Molotov ? "" : " GRENADE"); _mode.text = "THROW"; }
+            else if (hands) { _gunName.text = "EMPTY HANDS"; _mode.text = ""; }
+            else { _gunName.text = cw != null ? cw.displayName.ToUpperInvariant() : ""; _mode.text = ModeOf(cw); }
         }
         if (nade)
         {
             int c = _gt.CountOf(_gt.Selected);
-            if (c != _mag) { _mag = c; _ammo.text = "<size=66>" + c + "</size><size=26><color=#A4AAB0>  LEFT</color></size>"; _ammo.color = c > 0 ? TextCol : Bad; }
+            if (c != _mag) { _mag = c; _ammo.text = c + "<size=24><color=#A0A7AC>  LEFT</color></size>"; _ammo.color = c > 0 ? Ui.Text : Ui.Bad; }
+            _reload.fillAmount = 0f;
+            return;
+        }
+        if (hands)
+        {
+            if (_mag != -2) { _mag = -2; _ammo.text = "<size=26><color=#A0A7AC>HANDS</color></size>"; _ammo.color = Ui.Text; }
             _reload.fillAmount = 0f;
             return;
         }
@@ -471,13 +528,13 @@ public class GameHUD : MonoBehaviour
         if (mag != _mag || size != _size || res != _res)
         {
             _mag = mag; _size = size; _res = res;
-            _ammo.text = "<size=66>" + mag + "</size><size=30><color=" + (res > 0 ? "#A4AAB0" : "#FF6A5A") + ">  / " + res + "</color></size>";
-            _ammo.color = mag <= 0 ? Bad : mag * 4 <= size ? Warn : TextCol;
+            _ammo.text = mag + "<size=26><color=" + (res > 0 ? "#A0A7AC" : "#D66252") + "> / " + res + "</color></size>";
+            _ammo.color = mag <= 0 ? Ui.Bad : mag * 4 <= size ? Ui.Warn : Ui.Text;
         }
         _reload.fillAmount = _wc.IsReloading ? _wc.ReloadProgress : 0f;
     }
 
-    // the slot row: two guns and five grenades
+    // the two gun slots (the one in your hands framed in gold) and the grenade chip
     void ShowSlots()
     {
         var lo = _wc.Loadout;
@@ -485,24 +542,36 @@ public class GameHUD : MonoBehaviour
         var w1 = lo != null && lo.Length > 1 ? lo[1] : null;
         if (w0 != _w0) { _w0 = w0; _chips[0].icon.sprite = GunIcon(w0); _chips[0].icon.enabled = w0 != null; }
         if (w1 != _w1) { _w1 = w1; _chips[1].icon.sprite = GunIcon(w1); _chips[1].icon.enabled = w1 != null; }
-        int lit = _gt != null && _gt.Active ? 2 + (int)_gt.Selected : Mathf.Clamp(_wc.CurrentIndex, 0, 1);
-        for (int i = 0; i < 7; i++)
+        bool nade = _gt != null && _gt.Active;
+        int lit = nade || _wc.Hands ? -1 : Mathf.Clamp(_wc.CurrentIndex, 0, 1);
+        for (int i = 0; i < 2; i++)
         {
             var c = _chips[i];
-            int count = i < 2 ? 1 : _gt != null ? _gt.CountOf((GrenadeType)(i - 2)) : 0;
-            int state = (i == lit ? 1000 : 0) + count;
+            int state = i == lit ? 1 : 0;
             if (state == c.shown) continue;
             c.shown = state;
             bool on = i == lit;
-            c.bg.color = on ? ChipOn : ChipCol;
+            c.bg.color = on ? new Color(0.17f, 0.16f, 0.13f, 0.82f) : Ui.A(Ui.Panel, 0.74f);
+            c.frame.enabled = on;
+            c.frame.color = Ui.A(Ui.Gold, 0.9f);
             c.line.enabled = on;
-            c.key.color = on ? Accent : DimText;
-            float a = on ? 1f : i < 2 ? 0.55f : count > 0 ? 0.8f : 0.22f;
-            c.icon.color = new Color(1f, 1f, 1f, a);
-            if (c.count != null)
+            c.key.color = on ? Ui.Gold : Ui.Text3;
+            c.icon.color = new Color(1f, 1f, 1f, on ? 1f : 0.7f);
+        }
+        if (_gt != null && _nadeChip.rt.gameObject.activeSelf)
+        {
+            var t = nade ? _gt.Selected : GrenadeThrower.Chosen;
+            int count = _gt.CountOf(t);
+            int state = (int)t * 100 + count * 2 + (nade ? 1 : 0);
+            if (state != _nadeChip.shown)
             {
-                c.count.text = count.ToString();
-                c.count.color = count > 0 ? (on ? Accent : TextCol) : new Color(DimText.r, DimText.g, DimText.b, 0.6f);
+                _nadeChip.shown = state;
+                _nadeChip.icon.sprite = NadeIcon((int)t);
+                _nadeChip.icon.color = count > 0 ? (nade ? Color.white : Ui.A(Color.white, 0.85f)) : Ui.A(Color.white, 0.25f);
+                _nadeChip.bg.sprite = HudArt.Get(nade ? "btn_fire" : "btn") ?? _nadeChip.bg.sprite;
+                _nadeChip.count.text = count.ToString();
+                _nadeChip.count.color = count > 0 ? (nade ? Ui.Gold : Ui.Text) : Ui.Bad;
+                _nadeChip.key.text = "[" + GameInput.Name(Act.Grenade, GameInput.UsingPad) + "]  " + GrenadeThrower.Names[(int)t];
             }
         }
     }
@@ -525,6 +594,8 @@ public class GameHUD : MonoBehaviour
 
     Sprite NadeIcon(int t)
     {
+        var art = t >= 0 && t < HudArt.Nades.Length ? HudArt.Get(HudArt.Nades[t]) : null;     // cut from the HUD sheets
+        if (art != null) return art;
         var sp = _cat.grenadeIcons != null && t >= 0 && t < _cat.grenadeIcons.Length ? _cat.grenadeIcons[t] : null;
         return sp != null ? sp : _cat.iconGrenade;
     }

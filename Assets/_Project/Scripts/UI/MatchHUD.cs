@@ -1,11 +1,11 @@
 using Mirror;
 using UnityEngine;
 
-// Receives the match state from the server (Match / Capture) and shows the kill feed and the scoreboard (hold Tab).
+// Receives the match state from the server (Match / Capture) and shows the kill feed (the scoreboard is ScoreBoard).
 // The score, the clock and the capture points on top of the screen are drawn by BattleHUD.
 public class MatchHUD : MonoBehaviour
 {
-    bool _showBoard, _registered;
+    bool _registered;
     int _lastSeq = -1;
     struct Line { public string text; public float until; }
     readonly System.Collections.Generic.List<Line> _feed = new System.Collections.Generic.List<Line>();
@@ -33,6 +33,8 @@ public class MatchHUD : MonoBehaviour
         {
             NetworkClient.ReplaceHandler<MatchStateMsg>(OnState, false);
             NetworkClient.ReplaceHandler<CaptureMsg>(OnPoints, false);
+            NetworkClient.ReplaceHandler<KillMarkMsg>(m => KillMarks.Add(m.victim, m.pos), false);
+            KillMarks.All.Clear();
             _registered = true;
             _lastSeq = -1; _feed.Clear(); News = "";
             if (!NetworkServer.active) { Match.Over = false; Capture.Clear(); Match.Phase = Match.Playing; Match.PhaseLeft = 0f; }
@@ -75,13 +77,13 @@ public class MatchHUD : MonoBehaviour
         }
     }
 
+    void Awake() { useGUILayout = false; }      // OnGUI never uses GUILayout: no layout pass (half the OnGUI calls)
+
     void OnGUI()
     {
         if (MenuRoot.Covers) return;     // a menu screen (loading, waiting room, pause) is on top
         if (!NetworkClient.isConnected) return; // nothing to show in the menu
 
-        if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Tab) _showBoard = true;
-        if (Event.current.type == EventType.KeyUp && Event.current.keyCode == KeyCode.Tab) _showBoard = false;
 
         if (Match.Over && NetworkServer.active && Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.R)
         {
@@ -94,10 +96,10 @@ public class MatchHUD : MonoBehaviour
         _line.fontSize = Mathf.Max(12, Screen.height / 68);
         if (Event.current.type == EventType.Repaint) _feed.RemoveAll(l => Time.time > l.until);
         float lh = _line.fontSize * 1.5f, y = Screen.height * 0.05f;
-        if (MiniMap.Shown) y = (MiniMap.Margin + MiniMap.Size + 12f) * Screen.height / 1080f;      // under the mini-map
+        if (MiniMap.Shown) y = (MiniMap.Margin + MiniMap.Size + 56f) * Screen.height / 1080f;      // under the mini-map and its clock
         foreach (var l in _feed)
         {
-            if (!ShowFeed) break;
+            if (!ShowFeed || ScoreBoard.Shown) break;
             var r = new Rect(Screen.width - 620f, y, 605f, lh);
             float a = Mathf.Clamp01(l.until - Time.time);
             GUI.color = new Color(0f, 0f, 0f, a * 0.8f); GUI.Label(new Rect(r.x + 1.5f, r.y + 1.5f, r.width, r.height), l.text, _line);
@@ -105,54 +107,5 @@ public class MatchHUD : MonoBehaviour
             y += lh;
         }
         GUI.color = Color.white;
-
-        if (DeployMenu.IsOpen) return;
-        bool board = _showBoard || TouchInput.BoardHeld;           // Tab, or the SCORE touch button held
-        if (board || Match.Over) DrawBoard(true);
-    }
-
-    // Two columns, RED | BLUE, with every player and bot. Header shows head counts.
-    void DrawBoard(bool full)
-    {
-        var red = new System.Collections.Generic.List<PlayerScore>();
-        var blue = new System.Collections.Generic.List<PlayerScore>();
-        var all = new System.Collections.Generic.List<PlayerScore>();
-        foreach (var s in PlayerScore.All) if (s != null) all.Add(s);
-        if (Match.FFA)          // no teams: one ranking over two columns
-        {
-            all.Sort((a, b) => b.Kills != a.Kills ? b.Kills - a.Kills : string.CompareOrdinal(a.DisplayName, b.DisplayName));
-            for (int i = 0; i < all.Count; i++) (i < (all.Count + 1) / 2 ? red : blue).Add(all[i]);
-        }
-        else foreach (var s in all) (s.Team == 0 ? red : blue).Add(s);
-        System.Comparison<PlayerScore> byKills = (a, b) => b.Kills != a.Kills ? b.Kills - a.Kills : string.CompareOrdinal(a.DisplayName, b.DisplayName);
-        if (!Match.FFA) { red.Sort(byKills); blue.Sort(byKills); }
-
-        float colW = 260f, rowH = 20f;
-        int rows = Mathf.Max(red.Count, blue.Count);
-        float w = colW * 2f + 30f, h = 60f + rows * rowH;
-        Rect box = new Rect((Screen.width - w) / 2f, Mathf.Max(70f, Screen.height * (Match.Over ? 0.36f : 0.26f)), w, h);
-        GUI.color = new Color(0.03f, 0.04f, 0.05f, 0.78f); GUI.DrawTexture(box, Texture2D.whiteTexture); GUI.color = Color.white;
-        GUI.Box(box, full ? "SCOREBOARD" : "TEAMS   (hold Tab to see again)");
-
-        var rich = new GUIStyle(GUI.skin.label) { richText = true };
-        DrawColumn(new Rect(box.x + 10f, box.y + 24f, colW, h), Match.FFA ? "#e0a050" : "#e05050", Match.FFA ? "RANKING" : "RED", red, rich, rowH);
-        DrawColumn(new Rect(box.x + 20f + colW, box.y + 24f, colW, h), Match.FFA ? "#e0a050" : "#5080e0", Match.FFA ? "RANKING" : "BLUE", blue, rich, rowH);
-    }
-
-    static void DrawColumn(Rect r, string color, string title, System.Collections.Generic.List<PlayerScore> list, GUIStyle st, float rowH)
-    {
-        int humans = 0;
-        foreach (var s in list) if (!s.IsBot) humans++;
-        GUI.Label(new Rect(r.x, r.y, r.width, rowH),
-            "<color=" + color + "><b>" + title + "</b></color>  " + humans + " players, " + (list.Count - humans) + " bots     K / D", st);
-        float y = r.y + rowH + 4f;
-        foreach (var s in list)
-        {
-            bool me = s.isLocalPlayer;
-            string name = (me ? "<b>> " : "") + s.DisplayName + (s.IsBot ? " <color=#999999>(bot)</color>" : "") + (me ? "</b>" : "");
-            GUI.Label(new Rect(r.x, y, r.width - 60f, rowH), name, st);
-            GUI.Label(new Rect(r.x + r.width - 60f, y, 60f, rowH), s.Kills + " / " + s.Deaths, st);
-            y += rowH;
-        }
-    }
+    }       // the scoreboard (hold Tab / SCORE, and after the match) is ScoreBoard
 }

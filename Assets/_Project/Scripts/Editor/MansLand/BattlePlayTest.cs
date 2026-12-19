@@ -290,6 +290,12 @@ public static partial class BattlePlayTest
             for (int k = 0; k < 60 && !Match.Over; k++) yield return 1f;
         }
         Log($"over {Match.Over} winner {Match.Winner} '{Match.WinnerName}' {State()}; top: {BattleHUD.TopText}");
+        {
+            string cs = "";
+            foreach (var c in Object.FindObjectsByType<Canvas>(FindObjectsInactive.Exclude))
+                if (c.isRootCanvas && c.enabled && c.renderMode == RenderMode.ScreenSpaceOverlay) cs += c.name + "(" + c.sortingOrder + ") ";
+            Log("board " + ScoreBoard.Shown + ", minimap " + MiniMap.Shown + ", canvases on: " + cs);
+        }
         Shot(run + "_end"); yield return 1f;
     }
 
