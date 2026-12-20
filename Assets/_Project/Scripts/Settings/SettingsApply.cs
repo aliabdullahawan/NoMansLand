@@ -507,7 +507,7 @@ public static class SettingsApply
     }
 
     // ------------------------------------------------------------------ game and HUD
-    static readonly Color[] CrossColors =
+    public static readonly Color[] CrossColors =
     {
         new Color(0.55f, 1f, 0.55f), new Color(0.95f, 0.95f, 0.92f), new Color(1f, 0.86f, 0.35f), new Color(0.45f, 0.9f, 1f), new Color(1f, 0.38f, 0.32f),
     };

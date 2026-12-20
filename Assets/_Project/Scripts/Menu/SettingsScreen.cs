@@ -12,8 +12,10 @@ using UnityEngine.UI;
 // changes are heard / seen at once while editing and put back on cancel; key changes too).
 public class SettingsScreen : MenuScreen
 {
-    static readonly string[] PcTabs = { "GAME", "CONTROLS", "CONTROLLER", "GRAPHICS", "AUDIO", "POST-FX" };
-    static readonly string[] PhoneTabs = { "GAME", "CONTROLS", "CONTROLLER", "GRAPHICS", "AUDIO", "POST-FX", "TOUCH" };
+    static readonly string[] PcTabs = { "GAME", "CROSSHAIR", "CONTROLS", "CONTROLLER", "GRAPHICS", "AUDIO", "POST-FX" };
+    static readonly string[] PhoneTabs = { "GAME", "CROSSHAIR", "CONTROLS", "CONTROLLER", "GRAPHICS", "AUDIO", "POST-FX", "TOUCH" };
+    // visible tab -> page id (pages keep their old ids; CROSSHAIR is page 7)
+    static int PageOf(int tab) => tab == 0 ? 0 : tab == 1 ? 7 : tab - 1;
     static string[] TabNames => TouchInput.On ? PhoneTabs : PcTabs;
     static readonly string[] HoldToggle = { "HOLD", "TOGGLE" };
     static readonly string[] OnOff = { "OFF", "ON" };
@@ -29,7 +31,7 @@ public class SettingsScreen : MenuScreen
     W.Btn _reset, _cancel, _apply;
     readonly List<W.Row> _rows = new List<W.Row>();
     readonly List<Selectable> _chain = new List<Selectable>();
-    readonly int[] _subOf = new int[6];
+    readonly int[] _subOf = new int[8];
     string _hint;
     bool _waiting;                        // a rebind is running
     float _revertAt = -1f; SettingsData _revertTo;
@@ -85,9 +87,9 @@ public class SettingsScreen : MenuScreen
         _waiting = false;
         foreach (Transform c in _subHolder) Destroy(c.gameObject);
         _sub = null;
-        string[] subs = i == 0 ? new[] { "GAME & HUD", "CROSSHAIR" }
-                      : i == 1 ? new[] { "MOVEMENT & COMBAT", "GEAR & MENUS", "MOUSE & SENSITIVITY" }
-                      : i == 2 ? new[] { "GENERAL & STICKS", "BUTTON LAYOUT", "AIM SENSITIVITY" } : null;
+        int pg = PageOf(i);
+        string[] subs = pg == 1 ? new[] { "MOVEMENT & COMBAT", "GEAR & MENUS", "MOUSE & SENSITIVITY" }
+                      : pg == 2 ? new[] { "GENERAL & STICKS", "BUTTON LAYOUT", "AIM SENSITIVITY" } : null;
         if (subs != null)
         {
             _sub = W.TabBar(_subHolder, subs, 0, 0, 1820, 42, true);
@@ -104,9 +106,10 @@ public class SettingsScreen : MenuScreen
         W.ResetStripes();
         _hint = null;
         int s = _sub != null ? _sub.Current : 0;
-        switch (_tabs.Current)
+        switch (PageOf(_tabs.Current))
         {
-            case 0: if (s == 1) CrossPage(); else GamePage(); break;
+            case 0: GamePage(); break;
+            case 7: CrossPage(); break;
             case 1: if (s == 2) MousePage(); else KeysPage(s); break;
             case 2: if (s == 0) PadPage(); else if (s == 1) PadLayoutPage(); else PadAimPage(); break;
             case 3: GraphicsPage(); break;
@@ -167,13 +170,18 @@ public class SettingsScreen : MenuScreen
         Add(W.Slider(a, "Arm Length", () => E.crossLength, v => E.crossLength = v, 2f, 20f, 1f, v => Mathf.RoundToInt(v) + " px"), null);
         Add(W.Slider(a, "Thickness", () => E.crossThickness, v => E.crossThickness = v, 1f, 6f, 1f, v => Mathf.RoundToInt(v) + " px"), null);
 
-        var b = Col("HITS, WEAPONS & THROWS", 975, 895);
+        var b = Col("HITS, WEAPONS & THROWS", 975, 895, 220, 330);
         Add(W.Toggle(b, "Hit Colour", () => E.hitColorOn, v => E.hitColorOn = v), "The crosshair flashes another colour when your shot hits.");
         Add(W.Choice(b, "Hit Colour Is", () => CrossNames(), () => E.hitColor, i => E.hitColor = i), null);
         Add(W.Toggle(b, "Hit Marker", () => E.hitMarker, v => E.hitMarker = v), "A small X flashes around the centre when you hit someone.");
         Add(W.Toggle(b, "Sniper Crosshair", () => E.sniperCross, v => E.sniperCross = v), "Show the crosshair at the hip with sniper rifles.");
         Add(W.Toggle(b, "Shotgun Circle", () => E.shotgunCircle, v => E.shotgunCircle = v), "Shotguns: a circle showing the pellet spread with a centre dot, instead of the cross.");
         Add(W.Choice(b, "Throw Line Colour", () => CrossNames(), () => E.throwLineColor, i => E.throwLineColor = i), "Colour of the grenade aim line and landing ring.");
+
+        // live preview of what the crosshair will look like in a match (a hit flashes every 2 s)
+        var pv = Ui.Section(_page, "PREVIEW", 975, 566, 895, 388);
+        CrosshairPreview.Make(pv, 150, 70, "RIFLE / PISTOL", false, () => E);
+        CrosshairPreview.Make(pv, 505, 70, "SHOTGUN", true, () => E);
     }
 
     static string[] CrossNames()
@@ -652,24 +660,22 @@ public class SettingsScreen : MenuScreen
     void ResetTab()
     {
         var d = new SettingsData();
-        int t = _tabs.Current, s = _sub != null ? _sub.Current : 0;
-        string what = TabNames[t];
+        int t = PageOf(_tabs.Current), s = _sub != null ? _sub.Current : 0;
+        string what = TabNames[_tabs.Current];
         Dialog.Ask("RESET " + what, "Put every option on this page back to its default value?", "RESET", () =>
         {
             switch (t)
             {
                 case 0:
-                    if (s == 1)
-                    {
-                        E.crosshairColor = d.crosshairColor; E.crosshairOpacity = d.crosshairOpacity; E.crossOutline = d.crossOutline; E.crossDot = d.crossDot;
-                        E.crossDynamic = d.crossDynamic; E.crossGap = d.crossGap; E.crossLength = d.crossLength; E.crossThickness = d.crossThickness;
-                        E.hitColorOn = d.hitColorOn; E.hitColor = d.hitColor; E.hitMarker = d.hitMarker; E.sniperCross = d.sniperCross;
-                        E.shotgunCircle = d.shotgunCircle; E.throwLineColor = d.throwLineColor;
-                        break;
-                    }
                     E.fov = d.fov; E.weaponBob = d.weaponBob; E.aimToggle = d.aimToggle; E.crouchToggle = d.crouchToggle; E.sprintToggle = d.sprintToggle;
                     E.autoReload = d.autoReload; E.reduceMotion = d.reduceMotion; E.notice = d.notice; E.hudScale = d.hudScale; E.crosshairColor = d.crosshairColor;
                     E.crosshairOpacity = d.crosshairOpacity; E.damageNumbers = d.damageNumbers; E.killFeed = d.killFeed; E.friendNames = d.friendNames; E.showFps = d.showFps; E.fpsColor = d.fpsColor;
+                    break;
+                case 7:
+                    E.crosshairColor = d.crosshairColor; E.crosshairOpacity = d.crosshairOpacity; E.crossOutline = d.crossOutline; E.crossDot = d.crossDot;
+                    E.crossDynamic = d.crossDynamic; E.crossGap = d.crossGap; E.crossLength = d.crossLength; E.crossThickness = d.crossThickness;
+                    E.hitColorOn = d.hitColorOn; E.hitColor = d.hitColor; E.hitMarker = d.hitMarker; E.sniperCross = d.sniperCross;
+                    E.shotgunCircle = d.shotgunCircle; E.throwLineColor = d.throwLineColor;
                     break;
                 case 1:
                     if (s == 2) { E.mouseSensX = d.mouseSensX; E.mouseSensY = d.mouseSensY; E.mouseMul = d.mouseMul; E.mouseAccel = d.mouseAccel; E.mouseAccelMul = d.mouseAccelMul; E.mouseInvertY = d.mouseInvertY; E.adsMouse = d.adsMouse; }

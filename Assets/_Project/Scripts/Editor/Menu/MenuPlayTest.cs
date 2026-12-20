@@ -271,7 +271,7 @@ public static partial class MenuPlayTest
         Log("touch on " + TouchInput.On + " mobile " + GraphicsLevels.Mobile + " recommended " + GraphicsLevels.Names[GraphicsLevels.Recommended()]);
         if (phone)
         {
-            SettingsScreen.StartTab = 3;
+            SettingsScreen.StartTab = 4;
             MenuRoot.I.Push<SettingsScreen>();
             yield return 1.5f;
             Shot(px + "gfx");

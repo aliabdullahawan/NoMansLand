@@ -28,7 +28,7 @@ public class PauseScreen : MenuScreen
         float y = 160;
         _resume = Item(col, "RESUME", () => PauseMenu.Close(), ref y);
         Item(col, "SETTINGS", () => { SettingsScreen.StartTab = 0; Root.Push<SettingsScreen>(); }, ref y);
-        Item(col, GameInput.UsingPad ? "CONTROLLER" : "CONTROLS", () => { SettingsScreen.StartTab = GameInput.UsingPad ? 2 : 1; Root.Push<SettingsScreen>(); }, ref y);
+        Item(col, GameInput.UsingPad ? "CONTROLLER" : "CONTROLS", () => { SettingsScreen.StartTab = GameInput.UsingPad ? 3 : 2; Root.Push<SettingsScreen>(); }, ref y);
         Item(col, NetworkServer.active ? "END MATCH & LEAVE" : "LEAVE MATCH", AskLeave, ref y);
 
         // right: the state of the match
