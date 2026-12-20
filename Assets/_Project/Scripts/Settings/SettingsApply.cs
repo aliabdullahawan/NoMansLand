@@ -526,6 +526,13 @@ public static class SettingsApply
         var c = CrossColors[Mathf.Clamp(d.crosshairColor, 0, CrossColors.Length - 1)];
         c.a = 0.95f * Mathf.Clamp01(d.crosshairOpacity);
         Crosshair.Color = c;
+        Crosshair.CenterDot = d.crossDot; Crosshair.Dynamic = d.crossDynamic; Crosshair.Outline = d.crossOutline;
+        Crosshair.Gap = d.crossGap; Crosshair.Length = d.crossLength; Crosshair.Thickness = d.crossThickness;
+        var h = CrossColors[Mathf.Clamp(d.hitColor, 0, CrossColors.Length - 1)]; h.a = c.a;
+        Crosshair.HitColor = h; Crosshair.HitColorOn = d.hitColorOn; Crosshair.HitMarker = d.hitMarker;
+        Crosshair.SniperCross = d.sniperCross; Crosshair.ShotgunCircle = d.shotgunCircle;
+        var l = CrossColors[Mathf.Clamp(d.throwLineColor, 0, CrossColors.Length - 1)]; l.a = 0.95f;
+        GrenadeThrower.ArcColor = l;
     }
 
     class Runner : MonoBehaviour

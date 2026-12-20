@@ -23,6 +23,16 @@ public class SettingsData
     public bool friendNames = true;
     public float crosshairOpacity = 1f;
     public int crosshairColor;               // 0 green, 1 white, 2 yellow, 3 cyan, 4 red
+    public bool crossDot = true;             // centre dot
+    public bool crossDynamic = true;         // arms open with the spread (off: fixed gap)
+    public float crossGap = 4f, crossLength = 6f, crossThickness = 2f;   // pixels at 1080p
+    public bool crossOutline = true;
+    public bool hitColorOn = true;           // crosshair changes colour on a hit
+    public int hitColor = 4;                 // same colour list, red
+    public bool hitMarker = true;            // an X flashes on a hit
+    public bool sniperCross = true;          // crosshair at the hip with sniper rifles
+    public bool shotgunCircle;               // shotguns: circle + centre dot instead of the cross
+    public int throwLineColor = 4;           // grenade arc colour, same list
     public bool reduceMotion;                // menus: no slides or fades
     public bool notice = true;               // show the notice screen at start
 

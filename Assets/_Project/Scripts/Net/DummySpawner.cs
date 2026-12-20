@@ -15,6 +15,8 @@ public class DummySpawner : NetworkBehaviour
 
     public override void OnStartServer()
     {
+        return;                         // testing is over: no training dummy in any match
+#pragma warning disable CS0162
         if (_dummyPrefab == null) return;
 
         for (int i = 0; i < _count; i++)
@@ -43,5 +45,6 @@ public class DummySpawner : NetworkBehaviour
             GameObject dummy = Instantiate(_dummyPrefab, pos, rot);
             NetworkServer.Spawn(dummy);
         }
+#pragma warning restore CS0162
     }
 }

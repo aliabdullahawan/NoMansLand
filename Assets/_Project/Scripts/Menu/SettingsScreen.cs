@@ -85,7 +85,8 @@ public class SettingsScreen : MenuScreen
         _waiting = false;
         foreach (Transform c in _subHolder) Destroy(c.gameObject);
         _sub = null;
-        string[] subs = i == 1 ? new[] { "MOVEMENT & COMBAT", "GEAR & MENUS", "MOUSE & SENSITIVITY" }
+        string[] subs = i == 0 ? new[] { "GAME & HUD", "CROSSHAIR" }
+                      : i == 1 ? new[] { "MOVEMENT & COMBAT", "GEAR & MENUS", "MOUSE & SENSITIVITY" }
                       : i == 2 ? new[] { "GENERAL & STICKS", "BUTTON LAYOUT", "AIM SENSITIVITY" } : null;
         if (subs != null)
         {
@@ -105,7 +106,7 @@ public class SettingsScreen : MenuScreen
         int s = _sub != null ? _sub.Current : 0;
         switch (_tabs.Current)
         {
-            case 0: GamePage(); break;
+            case 0: if (s == 1) CrossPage(); else GamePage(); break;
             case 1: if (s == 2) MousePage(); else KeysPage(s); break;
             case 2: if (s == 0) PadPage(); else if (s == 1) PadLayoutPage(); else PadAimPage(); break;
             case 3: GraphicsPage(); break;
@@ -148,13 +149,31 @@ public class SettingsScreen : MenuScreen
 
         var b = Col("HUD & INTERFACE", 975, 895);
         Add(W.Slider(b, "HUD Size", () => E.hudScale, v => E.hudScale = v, 0.8f, 1.2f, 0.05f, Ui.Pct), "Size of the in-game HUD (health, ammo, map, score).");
-        Add(W.Choice(b, "Crosshair Colour", () => CrossNames(), () => E.crosshairColor, i => E.crosshairColor = i), "Colour of the crosshair at the hip.");
-        Add(W.Slider(b, "Crosshair Opacity", () => E.crosshairOpacity, v => E.crosshairOpacity = v, 0.2f, 1f, 0.05f, Ui.Pct), null);
-        Add(W.Toggle(b, "Damage Numbers", () => E.damageNumbers, v => E.damageNumbers = v), "Numbers that pop up where your shots hit.");
         Add(W.Toggle(b, "Kill Feed", () => E.killFeed, v => E.killFeed = v), "The list of who eliminated whom, top right.");
         Add(W.Toggle(b, "Friendly Names", () => E.friendNames, v => E.friendNames = v), "Names above your team-mates.");
         Add(W.Toggle(b, "FPS Counter", () => E.showFps, v => E.showFps = v), "Frames per second, small in the top-left corner, on every screen.");
         Add(W.Choice(b, "FPS Counter Colour", () => FpsMeter.ColorNames, () => E.fpsColor, i => E.fpsColor = i), "Colour of the frames-per-second number.");
+    }
+
+    void CrossPage()
+    {
+        var a = Col("CROSSHAIR", 50, 895);
+        Add(W.Choice(a, "Colour", () => CrossNames(), () => E.crosshairColor, i => E.crosshairColor = i), "Colour of the crosshair at the hip.");
+        Add(W.Slider(a, "Opacity", () => E.crosshairOpacity, v => E.crosshairOpacity = v, 0.2f, 1f, 0.05f, Ui.Pct), "How see-through the crosshair is.");
+        Add(W.Toggle(a, "Outline", () => E.crossOutline, v => E.crossOutline = v), "A thin dark edge so it shows on bright ground.");
+        Add(W.Toggle(a, "Centre Dot", () => E.crossDot, v => E.crossDot = v), "A dot in the middle of the crosshair.");
+        Add(W.Choice(a, "Style", () => new[] { "STATIC", "DYNAMIC" }, () => E.crossDynamic ? 1 : 0, i => E.crossDynamic = i == 1), "DYNAMIC: the arms open when you move, jump or spray.  STATIC: they stay put.");
+        Add(W.Slider(a, "Gap", () => E.crossGap, v => E.crossGap = v, 0f, 20f, 1f, v => Mathf.RoundToInt(v) + " px"), "Distance from the centre to the arms (the smallest gap when dynamic).");
+        Add(W.Slider(a, "Arm Length", () => E.crossLength, v => E.crossLength = v, 2f, 20f, 1f, v => Mathf.RoundToInt(v) + " px"), null);
+        Add(W.Slider(a, "Thickness", () => E.crossThickness, v => E.crossThickness = v, 1f, 6f, 1f, v => Mathf.RoundToInt(v) + " px"), null);
+
+        var b = Col("HITS, WEAPONS & THROWS", 975, 895);
+        Add(W.Toggle(b, "Hit Colour", () => E.hitColorOn, v => E.hitColorOn = v), "The crosshair flashes another colour when your shot hits.");
+        Add(W.Choice(b, "Hit Colour Is", () => CrossNames(), () => E.hitColor, i => E.hitColor = i), null);
+        Add(W.Toggle(b, "Hit Marker", () => E.hitMarker, v => E.hitMarker = v), "A small X flashes around the centre when you hit someone.");
+        Add(W.Toggle(b, "Sniper Crosshair", () => E.sniperCross, v => E.sniperCross = v), "Show the crosshair at the hip with sniper rifles.");
+        Add(W.Toggle(b, "Shotgun Circle", () => E.shotgunCircle, v => E.shotgunCircle = v), "Shotguns: a circle showing the pellet spread with a centre dot, instead of the cross.");
+        Add(W.Choice(b, "Throw Line Colour", () => CrossNames(), () => E.throwLineColor, i => E.throwLineColor = i), "Colour of the grenade aim line and landing ring.");
     }
 
     static string[] CrossNames()
@@ -640,6 +659,14 @@ public class SettingsScreen : MenuScreen
             switch (t)
             {
                 case 0:
+                    if (s == 1)
+                    {
+                        E.crosshairColor = d.crosshairColor; E.crosshairOpacity = d.crosshairOpacity; E.crossOutline = d.crossOutline; E.crossDot = d.crossDot;
+                        E.crossDynamic = d.crossDynamic; E.crossGap = d.crossGap; E.crossLength = d.crossLength; E.crossThickness = d.crossThickness;
+                        E.hitColorOn = d.hitColorOn; E.hitColor = d.hitColor; E.hitMarker = d.hitMarker; E.sniperCross = d.sniperCross;
+                        E.shotgunCircle = d.shotgunCircle; E.throwLineColor = d.throwLineColor;
+                        break;
+                    }
                     E.fov = d.fov; E.weaponBob = d.weaponBob; E.aimToggle = d.aimToggle; E.crouchToggle = d.crouchToggle; E.sprintToggle = d.sprintToggle;
                     E.autoReload = d.autoReload; E.reduceMotion = d.reduceMotion; E.notice = d.notice; E.hudScale = d.hudScale; E.crosshairColor = d.crosshairColor;
                     E.crosshairOpacity = d.crosshairOpacity; E.damageNumbers = d.damageNumbers; E.killFeed = d.killFeed; E.friendNames = d.friendNames; E.showFps = d.showFps; E.fpsColor = d.fpsColor;

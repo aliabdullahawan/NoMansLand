@@ -58,6 +58,7 @@ public class GrenadeThrower : NetworkBehaviour
     const float ChargeTime = 1.1f, MinSpeed = 6f, MaxSpeed = 23f;
 
     LineRenderer _arc, _ring;
+    public static Color ArcColor = new Color(1f, 0.12f, 0.08f, 0.95f);
     readonly Vector3[] _buf = new Vector3[160];
     Transform _cam;
     Health _health;
@@ -276,6 +277,8 @@ public class GrenadeThrower : NetworkBehaviour
     void DrawArc(Vector3 o, Vector3 v)
     {
         int n = ProjectileSim.Predict(o, v, Impact(Selected) ? 0f : 0.33f, transform, _buf, out Vector3 land, out Vector3 nrm);
+        _arc.startColor = ArcColor; _arc.endColor = new Color(ArcColor.r, ArcColor.g, ArcColor.b, 0.55f);
+        _ring.startColor = _ring.endColor = ArcColor;
         _arc.positionCount = n;
         _arc.SetPositions(_buf);
         _arc.enabled = n > 1;

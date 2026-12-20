@@ -897,17 +897,13 @@ public class WeaponController : NetworkBehaviour
     [Server]
     void SpawnPopup(Vector3 worldPos, float damage, bool headshot)
     {
-        if (!_showDamageNumbers) return;
         if (connectionToClient != null) TargetShowPopup(connectionToClient, worldPos, damage, headshot);
     }
 
     [TargetRpc]
     void TargetShowPopup(NetworkConnectionToClient target, Vector3 worldPos, float damage, bool headshot)
     {
-        if (_damagePopupPrefab == null) return;
-        if (!ShowDamageNumbers) return;
-        var go = Instantiate(_damagePopupPrefab, worldPos + Vector3.up * _popupHeight, Quaternion.identity);
-        go.GetComponent<DamagePopup>()?.Show(damage, headshot);
+        Crosshair.OnHit(headshot);       // no damage numbers any more: the crosshair shows the hit
     }
 
     static bool IsHeadshot(Collider col)
